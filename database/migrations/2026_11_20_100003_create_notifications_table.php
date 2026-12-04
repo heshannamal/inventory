@@ -17,11 +17,11 @@ return new class extends Migration
                 ->constrained('users')
                 ->onDelete('cascade');
             $table->unsignedBigInteger('notification_template_id')->nullable()->index();
-            $table->string('target_notification_field')->nullable()->index();
+            $table->string('target_notification_field', 191)->nullable()->index();
             $table->string('notification_title');
             $table->string('modal_title')->nullable();
             $table->longText('notification_message');
-            $table->string('category')->nullable()->index();
+            $table->string('category', 191)->nullable()->index();
             $table->unsignedBigInteger('order_id')->nullable()->index();
             $table->unsignedBigInteger('inventory_order_id')->nullable()->index();
             $table->unsignedBigInteger('stock_adjustment_id')->nullable();
