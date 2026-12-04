@@ -1430,6 +1430,13 @@
         </div>
       </li>
       @endif
+      @can('manage system api')
+      <li class="nav-item" title="Shopify">
+        <a class="nav-link {{ request()->routeIs('shopify.*') ? 'active' : '' }}" href="{{ route('shopify.index') }}">
+          <div><i class="fa-solid fa-bag-shopping"></i><span>Shopify</span></div>
+        </a>
+      </li>
+      @endcan
 
     </ul>
   </div>

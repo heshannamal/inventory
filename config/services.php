@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'shopify' => [
+        'store' => env('SHOPIFY_STORE'),
+        'token' => env('SHOPIFY_ACCESS_TOKEN'),
+        'client_id' => env('SHOPIFY_CLIENT_ID'),
+        'client_secret' => env('SHOPIFY_CLIENT_SECRET'),
+    ],
+
 
     /*
     |--------------------------------------------------------------------------

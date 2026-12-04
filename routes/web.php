@@ -20,6 +20,12 @@ Route::get('/no-permission', function () {
 
 Route::group(['middleware' => ['auth', 'not.customer']], function () {
 
+    Route::middleware('can:manage system api')->prefix('shopify')->name('shopify.')->group(function () {
+        Route::get('/', [App\Http\Controllers\ShopifyController::class, 'index'])->name('index');
+        Route::post('/inventory', [App\Http\Controllers\ShopifyController::class, 'updateInventory'])->name('inventory.update');
+    });
+
+
     Route::get('/', [App\Http\Controllers\DashboardController::class, 'dashboard'])->name('dashboard');
     Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'dashboard'])->name('dashboard');
     Route::get('/dashboard/api/summary', [App\Http\Controllers\DashboardController::class, 'getSummaryData'])->name('dashboard.api.summary');
