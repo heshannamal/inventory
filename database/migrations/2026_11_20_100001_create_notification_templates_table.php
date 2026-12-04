@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('notification_templates', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('template_key')->unique();
+            $table->string('template_key', 191)->unique();
             $table->string('function_name');
             $table->string('controller');
             $table->string('title');
