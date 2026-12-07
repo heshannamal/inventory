@@ -20,7 +20,15 @@ Route::get('/no-permission', function () {
 
 Route::group(['middleware' => ['auth', 'not.customer']], function () {
 
-    Route::prefix('shopify')->name('shopify.')->group(function () {
+    Route::middleware('can:manage system api')->prefix('shopify')->name('shopify.')->group(function () {
+        Route::get('/products', [App\Http\Controllers\ShopifySyncController::class, 'products'])->name('products');
+        Route::get('/inventory', [App\Http\Controllers\ShopifySyncController::class, 'inventory'])->name('inventory');
+        Route::get('/activity', [App\Http\Controllers\ShopifySyncController::class, 'activity'])->name('activity');
+        Route::get('/product/{id}', [App\Http\Controllers\ShopifySyncController::class, 'product'])->whereNumber('id')->name('product');
+        Route::post('/product/{id}/match', [App\Http\Controllers\ShopifySyncController::class, 'matchProduct'])->whereNumber('id')->name('match');
+        Route::post('/product/{id}/channel', [App\Http\Controllers\ShopifySyncController::class, 'channel'])->whereNumber('id')->name('channel');
+        Route::get('/local-products', [App\Http\Controllers\ShopifySyncController::class, 'localProducts'])->name('local-products');
+        Route::post('/sync-stock', [App\Http\Controllers\ShopifySyncController::class, 'stock'])->name('sync-stock');
         Route::get('/', [App\Http\Controllers\ShopifyController::class, 'index'])->name('index');
         Route::post('/inventory', [App\Http\Controllers\ShopifyController::class, 'updateInventory'])->name('inventory.update');
     });

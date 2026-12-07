@@ -1431,10 +1431,17 @@
       </li>
       @endif
       @can('manage system api')
-      <li class="nav-item" title="Shopify">
-        <a class="nav-link {{ request()->routeIs('shopify.*') ? 'active' : '' }}" href="{{ route('shopify.index') }}">
-          <div><i class="fa-solid fa-bag-shopping"></i><span>Shopify</span></div>
+      <li class="nav-item">
+        <a class="nav-link" href="#shopify-panel" data-toggle="collapse" role="button" aria-expanded="{{ request()->routeIs('shopify.*') ? 'true' : 'false' }}">
+          <div><i class="fa-solid fa-bag-shopping"></i><span>Shopify</span></div><i class="fas fa-chevron-down menu-arrow"></i>
         </a>
+        <div id="shopify-panel" class="collapse{{ request()->routeIs('shopify.*') ? ' show' : '' }}">
+          <ul class="nav nav-sm flex-column">
+          @foreach(['products'=>'Products','inventory'=>'Inventory','activity'=>'Activity History'] as $key=>$label)
+          <li class="nav-item"><a class="nav-link {{ request()->routeIs('shopify.'.$key) || ($key==='products' && request()->routeIs('shopify.product')) ? 'active' : '' }}" style="padding-left:2rem" href="{{ route('shopify.'.$key) }}">{{ $label }}</a></li>
+          @endforeach
+          </ul>
+        </div>
       </li>
       @endcan
 

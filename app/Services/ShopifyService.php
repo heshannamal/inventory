@@ -8,7 +8,7 @@ use RuntimeException;
 
 class ShopifyService
 {
-    private function store(): string
+    public function store(): string
     {
         $store = strtolower(trim((string) config('services.shopify.store')));
         if (!preg_match('/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/D', $store)) {
