@@ -110,6 +110,7 @@ class ShopifySyncService
                 $stocks=MasterStock::where('sub_product_id',$sub)->where('inventory_type_id',$type)->where('size_id',$size)->where('color_master_id',$color)->lockForUpdate()->get();
                 if ($stocks->count()>1) throw new RuntimeException('Duplicate local stock rows require review before synchronization.');
                 $stock=$stocks->first(); $before=(int)($stock->stock_qty??0); $delta=$qty-$before;
+                if ((int)$row['expected_local']!==$before) throw new RuntimeException('Local stock changed. Refresh the preview and confirm again.');
                 if ((int)$row['expected_shopify']!==$qty) throw new RuntimeException('Shopify stock changed. Refresh and confirm again.');
                 if ($delta!==0){
                     $reason=now()->format('Y-m-d H:i:s').' shippo sync by user '.auth()->user()->name;

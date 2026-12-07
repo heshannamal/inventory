@@ -28,6 +28,7 @@ Route::group(['middleware' => ['auth', 'not.customer']], function () {
         Route::post('/product/{id}/match', [App\Http\Controllers\ShopifySyncController::class, 'matchProduct'])->whereNumber('id')->name('match');
         Route::post('/product/{id}/channel', [App\Http\Controllers\ShopifySyncController::class, 'channel'])->whereNumber('id')->name('channel');
         Route::get('/local-products', [App\Http\Controllers\ShopifySyncController::class, 'localProducts'])->name('local-products');
+        Route::get('/stock-preview', [App\Http\Controllers\ShopifySyncController::class, 'preview'])->name('stock-preview');
         Route::post('/sync-stock', [App\Http\Controllers\ShopifySyncController::class, 'stock'])->name('sync-stock');
         Route::get('/', [App\Http\Controllers\ShopifyController::class, 'index'])->name('index');
         Route::post('/inventory', [App\Http\Controllers\ShopifyController::class, 'updateInventory'])->name('inventory.update');
