@@ -25,7 +25,9 @@
 @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
 @if($error)<div class="alert alert-warning">{{ $error }}</div>@endif
 @if($product)
-@php($match=$matches->get($product['id']))
+@php
+    $match=$matches->get($product['id']);
+@endphp
 <div class="border rounded p-3 mb-3"><div class="d-flex align-items-start">
 @if(!empty($product['featuredImage']['url']))<img src="{{ $product['featuredImage']['url'] }}" alt="" width="100" class="mr-3">@endif
 <div><b>{{ $product['title'] }}</b><p>{{ $product['description'] }}</p><small>{{ $product['status'] }}</small></div></div>
@@ -45,10 +47,14 @@
 </form>
 @if($listing)
 @if($mode==='products')
-@php($products=$location?collect($listing['nodes'])->pluck('product')->unique('id'):collect($listing['nodes']))
+@php
+    $products=$location?collect($listing['nodes'])->pluck('product')->unique('id'):collect($listing['nodes']);
+@endphp
 <div class="table-responsive"><table class="table table-hover table-sm"><thead><tr><th>Product</th><th>Status</th><th>Price</th><th>Match / Channel</th><th></th></tr></thead><tbody>
 @forelse($products as $p)
-@php($m=$matches->get($p['id']))
+@php
+    $m=$matches->get($p['id']);
+@endphp
 <tr><td><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb mr-2" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td><span class="sync-badge {{ $p['status']==='ACTIVE'?'ok':'' }}">{{ ucfirst(strtolower($p['status'])) }}</span></td><td>{{ $p['priceRangeV2']['minVariantPrice']['amount'] }} {{ $p['priceRangeV2']['minVariantPrice']['currencyCode'] }}</td><td><span class="sync-badge {{ $m?($m->sales_channel_id?'ok':'ready'):'pending' }}">{{ $m?($m->sales_channel_id?'Synced':'Matched'):'Not matched' }}</span></td><td><a class="btn btn-sm btn-outline-secondary" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">Details</a></td></tr>
 @empty<tr><td colspan="5">No products found.</td></tr>@endforelse
 </tbody></table></div>
@@ -56,7 +62,10 @@
 <div class="d-flex justify-content-end mb-2">@can('manage stock adjustment')<button id="open-stock-modal" type="button" class="btn btn-sync btn-sm" disabled>Sync selected stock</button>@endcan</div>
 
 <div class="table-responsive"><table class="table table-sm"><thead><tr><th style="width:70px"><input type="checkbox" id="select-all" @cannot('manage stock adjustment') disabled @endcannot aria-label="Select all eligible stocks"></th><th>Product / Variants</th><th>Size / SKU</th><th>Inventory</th><th>Price</th><th>Sync status</th></tr></thead><tbody>
-@forelse(collect($listing['nodes'])->groupBy('product.id') as $group)
+@php
+    $productGroups = collect($listing['nodes'])->groupBy('product.id');
+@endphp
+@forelse($productGroups as $group)
 @php
 $p=$group->first()['product']; $m=$matches->get($p['id']); $groupId='p'.basename($p['id']);
 $available=$group->pluck('inventoryItem.inventoryLevel.quantities.0.quantity')->filter(fn($q)=>$q!==null);
@@ -66,7 +75,9 @@ $colorGroups=$group->groupBy(fn($variant)=>collect($variant['selectedOptions'])-
 <td colspan="2"><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td>{{ $available->isNotEmpty()?$available->sum().' in stock':'—' }}<br><small class="text-muted">{{ $group->count() }} variants on this page</small></td><td>{{ $p['priceRangeV2']['minVariantPrice']['amount'] }}</td><td><span class="sync-badge {{ ($m->sales_channel_id??null)?'ok':'pending' }}">{{ ($m->sales_channel_id??null)?'Synced':'Not synced' }}</span></td></tr>
 <tr class="variant-head" data-parent="{{ $groupId }}" @unless($product) hidden @endunless><td></td><td>Variants</td><td>Size / SKU</td><td>Stock</td><td>Prices</td><td>Sync status</td></tr>
 @foreach($colorGroups as $colorName=>$colorGroup)
-@php($colorId=$groupId.'c'.$loop->index)
+@php
+    $colorId=$groupId.'c'.$loop->index;
+@endphp
 <tr class="color-head" data-parent="{{ $groupId }}" @unless($product) hidden @endunless><td><button type="button" class="expand-stock" data-expand="{{ $colorId }}" aria-expanded="true" aria-label="Toggle color sizes"><i class="fas fa-chevron-down"></i></button><input type="checkbox" class="group-choice" @cannot('manage stock adjustment') disabled @endcannot data-group="{{ $colorId }}" aria-label="Select color stock"></td><td colspan="2">{{ $colorName }}</td><td>{{ $colorGroup->sum(fn($v)=>$v['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??0) }} in stock</td><td></td><td></td></tr>
 @foreach($colorGroup as $v)
 @php
