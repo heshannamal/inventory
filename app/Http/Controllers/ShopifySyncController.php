@@ -38,8 +38,14 @@ class ShopifySyncController extends Controller
     }
     public function matchProduct(Request $r,ShopifySyncService $s,string $id)
     {
-        $d=$r->validate(['sub_product_id'=>'required|integer']);
-        return $this->perform(fn()=>$s->matchProduct('gid://shopify/Product/'.$id,$d['sub_product_id']),'Product match saved.');
+        $d=$r->validate(['sub_product_id'=>'required|integer','sales_channel_id'=>'required|integer']);
+        return $this->perform(function() use($s,$id,$d){
+            DB::transaction(function() use($s,$id,$d){
+                $gid='gid://shopify/Product/'.$id;
+                $s->matchProduct($gid,$d['sub_product_id']);
+                $s->channel($gid,$d['sales_channel_id']);
+            });
+        },'Product and sales channel saved.');
     }
     public function channel(Request $r,ShopifySyncService $s,string $id)
     {
