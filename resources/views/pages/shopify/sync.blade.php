@@ -2,6 +2,7 @@
 @section('topic')<span class="top_topic_text">Shopify {{ ucfirst($mode) }}</span>@endsection
 @section('back')<a href="{{ route('shopify.products') }}" class="back-link"><i class="fas fa-arrow-left"></i> Products</a>@endsection
 @section('content')
+@include('pages.shopify.theme')
 <style>
 .shopify-sync{border:0!important;border-radius:0!important;background:#fff;padding:24px!important;margin:0 12px}
 .shopify-sync .table th{background:#333;color:#fff;font-size:11px;font-weight:500;padding:9px;border:0}
@@ -20,7 +21,7 @@
 @media(max-width:767px){.shopify-sync{margin:0;padding:12px!important}.shopify-sync .filter-bar{align-items:stretch!important}#stock-sync-modal .modal-dialog{width:calc(100% - 16px)}}
 </style>
 <div class="shopify-sync p-3">
-<div class="d-flex justify-content-end mb-2"><a href="{{ route('shopify.index',['tab'=>'orders']) }}" class="btn btn-sm btn-outline-secondary">Customer Orders</a></div>
+
 @if(session('shopify_error'))<div class="alert alert-danger">{{ session('shopify_error') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
 @if($error)<div class="alert alert-warning">{{ $error }}</div>@endif
@@ -36,7 +37,7 @@
 <div class="col-lg-7 mb-2"><label class="small font-weight-bold">Matching local product</label><select id="local-product" name="sub_product_id" class="form-control" style="width:100%" required>@if($local)<option value="{{ $local->id }}" selected>{{ $local->product_name }} ({{ $local->sub_product_no }})</option>@endif</select></div>
 <div class="col-lg-3 mb-2"><label class="small font-weight-bold">Sales channel</label><select name="sales_channel_id" class="form-control" required><option value="">Select sales channel</option>@foreach($channels as $channel)<option value="{{ $channel->id }}" @if(($match->sales_channel_id??null)==$channel->id) selected @endif>{{ $channel->name }}</option>@endforeach</select></div>
 <div class="col-lg-2 mb-2"><button class="btn btn-sync w-100" type="submit"><i class="fas fa-check"></i> Save</button></div>
-</div><span class="sync-badge {{ ($match->sales_channel_id??null)?'ok':'pending' }}">{{ ($match->sales_channel_id??null)?'Synced':'Not synced' }}</span>
+</div>@include('pages.shopify.status',['label'=>$completion[$product['id']]??'Not synced'])
 </form>
 </div>
 @endif
@@ -55,7 +56,7 @@
 @php
     $m=$matches->get($p['id']);
 @endphp
-<tr><td><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb mr-2" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td><span class="sync-badge {{ $p['status']==='ACTIVE'?'ok':'' }}">{{ ucfirst(strtolower($p['status'])) }}</span></td><td>{{ $p['priceRangeV2']['minVariantPrice']['amount'] }} {{ $p['priceRangeV2']['minVariantPrice']['currencyCode'] }}</td><td><span class="sync-badge {{ $m?($m->sales_channel_id?'ok':'ready'):'pending' }}">{{ $m?($m->sales_channel_id?'Synced':'Matched'):'Not matched' }}</span></td><td><a class="btn btn-sm btn-outline-secondary" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">Details</a></td></tr>
+<tr><td><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb mr-2" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td><span class="sync-badge {{ $p['status']==='ACTIVE'?'ok':'' }}">{{ ucfirst(strtolower($p['status'])) }}</span></td><td>{{ $p['priceRangeV2']['minVariantPrice']['amount'] }} {{ $p['priceRangeV2']['minVariantPrice']['currencyCode'] }}</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td><td><a class="btn btn-sm btn-outline-secondary" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">Details</a></td></tr>
 @empty<tr><td colspan="5">No products found.</td></tr>@endforelse
 </tbody></table></div>
 @else
@@ -72,7 +73,7 @@ $available=$group->pluck('inventoryItem.inventoryLevel.quantities.0.quantity')->
 $colorGroups=$group->groupBy(fn($variant)=>collect($variant['selectedOptions'])->first(fn($option)=>in_array(strtolower($option['name']),['color','colour']))['value']??'Common');
 @endphp
 <tr class="group-head"><td><button type="button" class="expand-stock" data-expand="{{ $groupId }}" aria-expanded="{{ $product?'true':'false' }}" aria-label="Toggle variants"><i class="fas fa-chevron-{{ $product?'down':'right' }}"></i></button><input type="checkbox" class="group-choice" @cannot('manage stock adjustment') disabled @endcannot data-group="{{ $groupId }}" aria-label="Select product stock"></td>
-<td colspan="2"><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td>{{ $available->isNotEmpty()?$available->sum().' in stock':'—' }}<br><small class="text-muted">{{ $group->count() }} variants on this page</small></td><td>{{ $p['priceRangeV2']['minVariantPrice']['amount'] }}</td><td><span class="sync-badge {{ ($m->sales_channel_id??null)?'ok':'pending' }}">{{ ($m->sales_channel_id??null)?'Synced':'Not synced' }}</span></td></tr>
+<td colspan="2"><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td>{{ $available->isNotEmpty()?$available->sum().' in stock':'—' }}<br><small class="text-muted">{{ $group->count() }} variants on this page</small></td><td>{{ $p['priceRangeV2']['minVariantPrice']['amount'] }}</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td></tr>
 <tr class="variant-head" data-parent="{{ $groupId }}" @unless($product) hidden @endunless><td></td><td>Variants</td><td>Size / SKU</td><td>Stock</td><td>Prices</td><td>Sync status</td></tr>
 @foreach($colorGroups as $colorName=>$colorGroup)
 @php
@@ -83,10 +84,10 @@ $colorGroups=$group->groupBy(fn($variant)=>collect($variant['selectedOptions'])-
 @php
 $qty=$v['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??null;
 $mapping=$saved->get($v['id']);
-$eligible=$m && $m->sales_channel_id && $qty!==null && $qty>=0 && $v['inventoryItem']['tracked'];
+$eligible=$m && $m->sales_channel_id && $qty!==null && $qty>0 && !$mapping && $v['inventoryItem']['tracked'];
 $sizeName=collect($v['selectedOptions'])->first(fn($option)=>strtolower($option['name'])==='size')['value']??$v['title'];
 @endphp
-<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??'' }}" data-size="{{ $mapping->size_id??'' }}" data-color="{{ $mapping->color_master_id??'' }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $mapping?'ok':($eligible?'ready':'pending') }}">{{ $mapping?'Previously synced':($eligible?'Ready':'Not synced') }}</span></td></tr>
+<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??'' }}" data-size="{{ $mapping->size_id??'' }}" data-color="{{ $mapping->color_master_id??'' }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $mapping?'ok':($eligible?'ready':'pending') }}">{{ $mapping?'Synced':($qty===0?'No stock':($eligible?'Ready':'Not synced')) }}</span></td></tr>
 @endforeach
 @endforeach
 @empty<tr><td colspan="6">No inventory for this location.</td></tr>@endforelse
@@ -139,10 +140,7 @@ if(window.jQuery&&typeof window.jQuery.fn.modal==='function'){
 </script>
 @endcan
 @endif
-<div class="d-flex justify-content-between mt-2">
-@if($cursor)<a class="btn btn-outline-secondary btn-sm" href="{{ request()->fullUrlWithoutQuery('cursor') }}">First page</a>@else<span></span>@endif
-@if($listing['pageInfo']['hasNextPage'])<a class="btn btn-outline-secondary btn-sm" href="{{ request()->fullUrlWithQuery(['cursor'=>$listing['pageInfo']['endCursor']]) }}">Next page</a>@endif
-</div>
+@include('pages.shopify.cursor-pagination')
 @endif
 </div>
 @if($product)

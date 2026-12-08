@@ -40,6 +40,39 @@ class ShopifySyncService
         return $this->api->query('query($location:ID!,$after:String,$q:String){productVariants(first:25,after:$after,query:$q){nodes{id title sku price selectedOptions{name value} product{id title status featuredImage{url} priceRangeV2{minVariantPrice{amount currencyCode}}} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity name}}}} pageInfo{hasNextPage endCursor}}}', ['location'=>$location,'after'=>$cursor,'q'=>implode(' AND ',$terms)])['productVariants'];
     }
 
+    /**
+     * Compute import completion across every positive, tracked variant at the
+     * requested locations, not just variants visible on the current page.
+     */
+    public function completion(array $productIds, $matches, array $locations): array
+    {
+        $result = [];
+        foreach ($productIds as $id) {
+            $match = $matches->get($id);
+            $result[$id] = 'Not synced';
+            if (!$match || !$match->sales_channel_id) continue;
+            $imported = DB::table('shopify_stock_matches')->where('product_match_id',$match->id)->get()
+                ->keyBy(fn($row)=>$row->variant_gid.'|'.$row->location_gid);
+            $done=0; $pending=0;
+            foreach ($locations as $location) {
+                $after=null;
+                do {
+                    $page=$this->variants($location['id'],$id,$after);
+                    foreach ($page['nodes'] as $variant) {
+                        if ($variant['product']['id']!==$id) continue;
+                        $key=$variant['id'].'|'.$location['id'];
+                        $qty=$variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??null;
+                        if ($imported->has($key)) $done++;
+                        elseif (($variant['inventoryItem']['tracked']??false) && $qty>0) $pending++;
+                    }
+                    $after=$page['pageInfo']['endCursor'];
+                } while ($page['pageInfo']['hasNextPage']);
+            }
+            $result[$id]=$done>0&&$pending===0?'Synced':'Partially synced';
+        }
+        return $result;
+    }
+
     public function activity(string $action, string $description, array $details=[]): void
     {
         DB::table('shopify_sync_activities')->insert(['store'=>$this->api->store(),'action'=>$action,'user_id'=>auth()->id(),'description'=>$description,'details'=>json_encode($details,JSON_THROW_ON_ERROR),'created_at'=>now(),'updated_at'=>now()]);
@@ -92,7 +125,7 @@ class ShopifySyncService
             foreach($rows as $row){
                 $variant=$remote->get($row['variant']);
                 $qty=$variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
-                if (!$variant || !($variant['inventoryItem']['tracked'] ?? false) || !is_int($qty) || $qty<0) throw new RuntimeException('Unavailable, untracked or negative Shopify stock cannot be imported.');
+                if (!$variant || !($variant['inventoryItem']['tracked'] ?? false) || !is_int($qty) || $qty<=0) throw new RuntimeException('Only tracked Shopify stock with a positive quantity can be imported.');
                 $match=$this->matches()->where('product_gid',$variant['product']['id'])->lockForUpdate()->first();
                 if (!$match || !$match->sales_channel_id || !SalesChannelSubProduct::where('sales_channel_id',$match->sales_channel_id)->where('sub_product_id',$match->sub_product_id)->where('is_active',1)->exists()) throw new RuntimeException('Sync the product to a sales channel first.');
                 $sub=(int)$match->sub_product_id;
@@ -104,7 +137,7 @@ class ShopifySyncService
                 $source=hash('sha256',$this->api->store().'|'.$row['variant'].'|'.$location);
                 $target=hash('sha256',implode('|',[$sub,$type,$size,$color??'null']));
                 $saved=DB::table('shopify_stock_matches')->where('source_key',$source)->lockForUpdate()->first();
-                if ($saved && $saved->target_key!==$target) throw new RuntimeException('This variant already has a different destination.');
+                if ($saved) throw new RuntimeException('This Shopify variant and location have already been synchronized.');
                 if (DB::table('shopify_stock_matches')->where('target_key',$target)->where('source_key','!=',$source)->exists()) throw new RuntimeException('Another Shopify variant or location already uses this destination.');
                 DB::table('shopify_stock_matches')->updateOrInsert(['source_key'=>$source],['target_key'=>$target,'product_match_id'=>$match->id,'variant_gid'=>$row['variant'],'location_gid'=>$location,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'created_at'=>$saved->created_at??now(),'updated_at'=>now()]);
                 $stocks=MasterStock::where('sub_product_id',$sub)->where('inventory_type_id',$type)->where('size_id',$size)->where('color_master_id',$color)->lockForUpdate()->get();
