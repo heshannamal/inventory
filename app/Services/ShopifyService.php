@@ -51,7 +51,7 @@ class ShopifyService
         return $response->json('data');
     }
 
-    public function listing(string $tab, ?string $cursor, ?string $search): array
+    public function listing(string $tab, ?string $cursor, ?string $search, int $first = 25): array
     {
         $fields = match ($tab) {
             'products' => 'id title description status featuredImage { url altText } priceRangeV2 { minVariantPrice { amount currencyCode } maxVariantPrice { amount currencyCode } }',
@@ -59,8 +59,8 @@ class ShopifyService
             'orders' => 'id name createdAt displayFinancialStatus displayFulfillmentStatus totalPriceSet { shopMoney { amount currencyCode } }',
         };
         $connection = match ($tab) { 'products' => 'products', 'inventory' => 'productVariants', 'orders' => 'orders' };
-        $query = 'query($after: String, $search: String) { '.$connection.'(first: 25, after: $after, query: $search) { nodes { '.$fields.' } pageInfo { hasNextPage endCursor } } }';
-        return $this->query($query, ['after' => $cursor, 'search' => $search])[$connection];
+        $query = 'query($after: String, $search: String, $first: Int!) { '.$connection.'(first: $first, after: $after, query: $search) { nodes { '.$fields.' } pageInfo { hasNextPage endCursor } } }';
+        return $this->query($query, ['after' => $cursor, 'search' => $search, 'first' => $first])[$connection];
     }
 
     public function variants(string $id, ?string $cursor): array
@@ -75,7 +75,7 @@ class ShopifyService
 
     public function order(string $id, ?string $cursor): array
     {
-        return $this->query('query($id: ID!, $after: String) { order(id: $id) { name createdAt displayFinancialStatus displayFulfillmentStatus lineItems(first: 25, after: $after) { nodes { title variantTitle sku quantity originalUnitPriceSet { shopMoney { amount currencyCode } } } pageInfo { hasNextPage endCursor } } } }', ['id'=>$id, 'after'=>$cursor])['order'] ?? throw new RuntimeException('Order not found.');
+        return $this->query('query($id: ID!, $after: String) { order(id: $id) { name createdAt displayFinancialStatus displayFulfillmentStatus lineItems(first: 25, after: $after) { nodes { id title variantTitle sku quantity originalUnitPriceSet { shopMoney { amount currencyCode } } } pageInfo { hasNextPage endCursor } } } }', ['id'=>$id, 'after'=>$cursor])['order'] ?? throw new RuntimeException('Order not found.');
     }
 
     public function update(array $data): void

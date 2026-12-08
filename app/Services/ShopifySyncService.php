@@ -31,45 +31,63 @@ class ShopifySyncService
         return $this->api->query('query($id:ID!){product(id:$id){id title description status featuredImage{url} priceRangeV2{minVariantPrice{amount currencyCode}}}}',['id'=>$id])['product'] ?? throw new RuntimeException('Product not found.');
     }
 
-    public function variants(string $location, ?string $product, ?string $cursor, string $search='', string $status=''): array
+    public function variants(string $location, ?string $product, ?string $cursor, string $search='', string $status='', int $first=25): array
     {
         $terms = ['location_id:'.basename($location)];
         if ($product) $terms[] = 'product_id:'.basename($product);
         if ($status) $terms[] = 'product_status:'.$status;
         if ($search !== '') $terms[] = '"'.addcslashes($search,'"\\').'"';
-        return $this->api->query('query($location:ID!,$after:String,$q:String){productVariants(first:25,after:$after,query:$q){nodes{id title sku price selectedOptions{name value} product{id title status featuredImage{url} priceRangeV2{minVariantPrice{amount currencyCode}}} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity name}}}} pageInfo{hasNextPage endCursor}}}', ['location'=>$location,'after'=>$cursor,'q'=>implode(' AND ',$terms)])['productVariants'];
+        return $this->api->query('query($location:ID!,$after:String,$q:String,$first:Int!){productVariants(first:$first,after:$after,query:$q){nodes{id title sku price selectedOptions{name value} product{id title status featuredImage{url} priceRangeV2{minVariantPrice{amount currencyCode}}} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity name}}}} pageInfo{hasNextPage endCursor}}}', ['location'=>$location,'after'=>$cursor,'q'=>implode(' AND ',$terms),'first'=>$first])['productVariants'];
     }
 
     /**
      * Compute import completion across every positive, tracked variant at the
      * requested locations, not just variants visible on the current page.
      */
-    public function completion(array $productIds, $matches, array $locations): array
+    public function completion(array $productIds, $matches, array $locations, ShopifyPaginationService $pagination): array
     {
-        $result = [];
-        foreach ($productIds as $id) {
-            $match = $matches->get($id);
-            $result[$id] = 'Not synced';
-            if (!$match || !$match->sales_channel_id) continue;
-            $imported = DB::table('shopify_stock_matches')->where('product_match_id',$match->id)->get()
-                ->keyBy(fn($row)=>$row->variant_gid.'|'.$row->location_gid);
-            $done=0; $pending=0;
-            foreach ($locations as $location) {
-                $after=null;
-                do {
-                    $page=$this->variants($location['id'],$id,$after);
-                    foreach ($page['nodes'] as $variant) {
-                        if ($variant['product']['id']!==$id) continue;
-                        $key=$variant['id'].'|'.$location['id'];
-                        $qty=$variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??null;
-                        if ($imported->has($key)) $done++;
-                        elseif (($variant['inventoryItem']['tracked']??false) && $qty>0) $pending++;
-                    }
-                    $after=$page['pageInfo']['endCursor'];
-                } while ($page['pageInfo']['hasNextPage']);
-            }
-            $result[$id]=$done>0&&$pending===0?'Synced':'Partially synced';
+        $result = array_fill_keys($productIds, 'Not synced');
+        $mapped = $matches->only($productIds)->filter(fn ($match) => $match->sales_channel_id);
+
+        if ($mapped->isEmpty()) {
+            return $result;
         }
+
+        $imports = DB::table('shopify_stock_matches')
+            ->whereIn('product_match_id', $mapped->pluck('id'))
+            ->get()
+            ->keyBy(fn ($row) => $row->product_match_id.'|'.$row->variant_gid.'|'.$row->location_gid);
+
+        $done = [];
+        $pending = [];
+
+        foreach ($locations as $location) {
+            $locationId = $location['id'];
+            $variants = $pagination->records(['location-variants', $locationId, null, '', ''],
+                fn ($cursor) => $this->variants($locationId, null, $cursor, '', '', 100));
+
+            foreach ($variants as $variant) {
+                $id = $variant['product']['id'];
+                $match = $mapped->get($id);
+                if (!$match) {
+                    continue;
+                }
+
+                $key = $match->id.'|'.$variant['id'].'|'.$locationId;
+                $qty = $variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
+                if ($imports->has($key)) {
+                    $done[$id] = ($done[$id] ?? 0) + 1;
+                } elseif (($variant['inventoryItem']['tracked'] ?? false) && $qty > 0) {
+                    $pending[$id] = ($pending[$id] ?? 0) + 1;
+                }
+            }
+        }
+
+        foreach ($mapped as $id => $match) {
+            $result[$id] = ($done[$id] ?? 0) > 0 && ($pending[$id] ?? 0) === 0
+                ? 'Synced' : 'Partially synced';
+        }
+
         return $result;
     }
 

@@ -91,10 +91,7 @@
             @endforelse
             </tbody></table>
         </div>
-        <div class="d-flex justify-content-between">
-            @if($cursor)<a class="btn btn-outline-secondary btn-sm" href="{{ route('shopify.index',array_filter(['tab'=>$tab,'detail'=>$detail,'search'=>$search])) }}">First page</a>@else<span></span>@endif
-            @if($listing['pageInfo']['hasNextPage'])<a class="btn btn-outline-dark btn-sm" href="{{ route('shopify.index',array_filter(['tab'=>$tab,'detail'=>$detail,'search'=>$search,'cursor'=>$listing['pageInfo']['endCursor']])) }}">Next page</a>@endif
-        </div>
+        <div class="d-flex justify-content-center mt-3">{{ $paginator->links() }}</div>
         @endif
     </div>
 </div>

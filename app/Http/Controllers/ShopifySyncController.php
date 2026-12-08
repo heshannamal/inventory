@@ -3,39 +3,97 @@ namespace App\Http\Controllers;
 
 use App\Models\{SubProduct,SalesChannel,InventoryType,Size,ColorMaster,User};
 use App\Services\ShopifySyncService;
+use App\Services\ShopifyPaginationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ShopifySyncController extends Controller
 {
-    private function page(Request $request, ShopifySyncService $sync,string $mode,?string $id=null)
+    private function page(Request $request, ShopifySyncService $sync, string $mode, ?string $id = null)
     {
-        $filters=$request->validate(['location'=>'nullable|regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D','status'=>'nullable|in:ACTIVE,DRAFT,ARCHIVED,UNLISTED','search'=>'nullable|string|max:150','cursor'=>'nullable|string|max:2048','page'=>'nullable|integer|min:1']);
-        $location=$filters['location']??null; $status=$filters['status']??''; $search=$filters['search']??''; $cursor=$filters['cursor']??null;
-        $pageNumber=(int)($filters['page']??1);$completion=[];$product=null;$listing=null;$locations=[];$matches=collect();$saved=collect();$error=null;$local=null;$channels=collect();$types=collect();$sizes=collect();$colors=collect();
-        $paginationKey='shopify.pages.'.hash('sha256',json_encode([$mode,$id,$location,$status,$search]));
-        $previousCursor=$pageNumber>1?$request->session()->get($paginationKey.'.'.($pageNumber-1)):null;
-        if($pageNumber===1)$request->session()->forget($paginationKey);
-        $request->session()->put($paginationKey.'.'.$pageNumber,$cursor??'');
-        try{
-            $locations=$sync->locations();
-            if ($mode!=='products' && !$location) $location=$locations[0]['id']??null;
-            $matches=$sync->matches()->get()->keyBy('product_gid');
-            if($id){$product=$sync->product('gid://shopify/Product/'.$id);$match=$matches->get($product['id']);$local=$match?SubProduct::find($match->sub_product_id):null;}
-            if($location){$listing=$sync->variants($location,$product['id']??null,$cursor,$search,$status);}
-            elseif($mode==='products'){$listing=$sync->api->listing('products',$cursor,implode(' AND ',array_filter([$status?'status:'.strtolower($status):null,$search!==''?'"'.addcslashes($search,'"\\').'"':null])));}
-            if ($listing) {
-                $productIds=collect($listing['nodes'])->map(fn($row)=>$row['product']['id']??$row['id'])->unique()->values()->all();
-                $completion=$sync->completion($productIds,$matches,$location?array_values(array_filter($locations,fn($loc)=>$loc['id']===$location)):$locations);
+        $filters = $request->validate([
+            'location' => 'nullable|regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D',
+            'status' => 'nullable|in:ACTIVE,DRAFT,ARCHIVED,UNLISTED',
+            'search' => 'nullable|string|max:150',
+            'page' => 'nullable|integer|min:1',
+        ]);
+
+        $location = $filters['location'] ?? null;
+        $status = $filters['status'] ?? '';
+        $search = $filters['search'] ?? '';
+        $pagination = app(ShopifyPaginationService::class);
+        $product = $listing = $paginator = $local = $error = null;
+        $completion = $locations = [];
+        $matches = $saved = $channels = $types = $sizes = $colors = collect();
+
+        try {
+            $locations = $sync->locations();
+            if ($mode !== 'products' && !$location) {
+                $location = $locations[0]['id'] ?? null;
             }
-            $saved=DB::table('shopify_stock_matches')->whereIn('product_match_id',$matches->pluck('id'))->where('location_gid',$location)->get()->keyBy('variant_gid');
-            $channels=SalesChannel::where('is_active',1)->orderBy('name')->get();
-            $types=InventoryType::where('is_active',1)->orderBy('name')->get();
-            $sizes=Size::where('active',1)->whereIn('size_type',[1,2])->whereNotIn('id',[17,18,19,20,21,22])->orderBy('size_name')->get();
-            $colors=ColorMaster::orderBy('pantone_code')->get();
-        }catch(\Throwable $e){report($e);$error='Unable to load Shopify or local catalog. Check credentials, database migrations and logs.';}
-        return view('pages.shopify.sync',compact('mode','id','product','listing','locations','location','status','search','cursor','matches','saved','local','channels','types','sizes','colors','error','completion','pageNumber','previousCursor'));
+            $matches = $sync->matches()->get()->keyBy('product_gid');
+
+            if ($id) {
+                $product = $sync->product('gid://shopify/Product/'.$id);
+                $match = $matches->get($product['id']);
+                $local = $match ? SubProduct::find($match->sub_product_id) : null;
+            }
+
+            if ($location) {
+                $productId = $product['id'] ?? null;
+                $records = $pagination->records(
+                    ['location-variants', $location, $productId, $search, $status],
+                    fn ($cursor) => $sync->variants($location, $productId, $cursor, $search, $status, 100)
+                );
+
+                if ($mode === 'products') {
+                    $records = $records->pluck('product')->unique('id')->values();
+                }
+            } elseif ($mode === 'products') {
+                $query = implode(' AND ', array_filter([
+                    $status ? 'status:'.strtolower($status) : null,
+                    $search !== '' ? '"'.addcslashes($search, '"\\').'"' : null,
+                ]));
+                $records = $pagination->records(['products', $query],
+                    fn ($cursor) => $sync->api->listing('products', $cursor, $query, 100));
+            } else {
+                $records = collect();
+            }
+
+            $paginator = $pagination->paginate($records, $request);
+            $listing = ['nodes' => $paginator->items()];
+
+            $productIds = collect($listing['nodes'])
+                ->map(fn ($row) => $row['product']['id'] ?? $row['id'])
+                ->unique()->values()->all();
+            if ($product) {
+                $productIds = array_values(array_unique([...$productIds, $product['id']]));
+            }
+            $completion = $sync->completion($productIds, $matches,
+                $location ? array_values(array_filter($locations, fn ($loc) => $loc['id'] === $location)) : $locations,
+                $pagination);
+
+            $saved = DB::table('shopify_stock_matches')
+                ->whereIn('product_match_id', $matches->pluck('id'))
+                ->where('location_gid', $location)->get()->keyBy('variant_gid');
+            $channels = SalesChannel::where('is_active', 1)->orderBy('name')->get();
+            $types = InventoryType::where('is_active', 1)->orderBy('name')->get();
+            $sizes = Size::where('active', 1)->whereIn('size_type', [1,2])
+                ->whereNotIn('id', [17,18,19,20,21,22])->orderBy('size_name')->get();
+            $colors = ColorMaster::orderBy('pantone_code')->get();
+        } catch (\Throwable $e) {
+            report($e);
+            $listing = $paginator = null;
+            $error = 'Unable to load Shopify or local catalog. Check credentials, database migrations and logs.';
+        }
+
+        return view('pages.shopify.sync', compact(
+            'mode', 'id', 'product', 'listing', 'paginator', 'locations', 'location',
+            'status', 'search', 'matches', 'saved', 'local', 'channels', 'types',
+            'sizes', 'colors', 'error', 'completion'
+        ));
     }
+
     public function products(Request $r,ShopifySyncService $s){return $this->page($r,$s,'products');}
     public function inventory(Request $r,ShopifySyncService $s){return $this->page($r,$s,'inventory');}
     public function product(Request $r,ShopifySyncService $s,string $id){return $this->page($r,$s,'detail',$id);}
@@ -83,21 +141,36 @@ class ShopifySyncController extends Controller
         catch(\RuntimeException $e){report($e);return back()->with('shopify_error',get_class($e)===\RuntimeException::class?$e->getMessage():'Synchronization failed. Check application logs.');}
         catch(\Throwable $e){report($e);return back()->with('shopify_error','Synchronization failed. Check application logs.');}
     }
-    public function orders(Request $r,ShopifySyncService $s)
+    public function orders(Request $request, ShopifySyncService $sync, ShopifyPaginationService $pagination)
     {
-        $data=$r->validate(['search'=>'nullable|string|max:200','cursor'=>'nullable|string|max:2048','detail'=>'nullable|regex:/^gid:\/\/shopify\/Order\/[0-9]+$/D','page'=>'nullable|integer|min:1']);
-        $search=$data['search']??'';$cursor=$data['cursor']??null;$detail=$data['detail']??null;$pageNumber=(int)($data['page']??1);
-        $key='shopify.order-pages.'.hash('sha256',json_encode([$search,$detail]));
-        $previousCursor=$pageNumber>1?$r->session()->get($key.'.'.($pageNumber-1)):null;
-        if($pageNumber===1)$r->session()->forget($key);
-        $r->session()->put($key.'.'.$pageNumber,$cursor??'');
-        $listing=null;$record=null;$error=null;
-        try{
-            if($detail){$record=$s->api->order($detail,$cursor);$listing=$record['lineItems'];}
-            else{$listing=$s->api->listing('orders',$cursor,$search);}
-        }catch(\Throwable $e){report($e);$error='Unable to retrieve Shopify orders. Check API permissions and connection.';}
-        return view('pages.shopify.orders',compact('search','cursor','detail','listing','record','error','pageNumber','previousCursor'));
+        $data = $request->validate([
+            'search' => 'nullable|string|max:200',
+            'detail' => 'nullable|regex:/^gid:\/\/shopify\/Order\/[0-9]+$/D',
+            'page' => 'nullable|integer|min:1',
+        ]);
+        $search = $data['search'] ?? '';
+        $detail = $data['detail'] ?? null;
+        $listing = $record = $paginator = $error = null;
+
+        try {
+            if ($detail) {
+                $record = $sync->api->order($detail, null);
+                $records = $pagination->records(['order-lines', $detail],
+                    fn ($cursor) => $sync->api->order($detail, $cursor)['lineItems']);
+            } else {
+                $records = $pagination->records(['orders', $search],
+                    fn ($cursor) => $sync->api->listing('orders', $cursor, $search, 100));
+            }
+            $paginator = $pagination->paginate($records, $request);
+            $listing = ['nodes' => $paginator->items()];
+        } catch (\Throwable $e) {
+            report($e);
+            $error = 'Unable to retrieve Shopify orders. Check API permissions and connection.';
+        }
+
+        return view('pages.shopify.orders', compact('search', 'detail', 'listing', 'record', 'error', 'paginator'));
     }
+
     public function activity(Request $r,ShopifySyncService $s)
     {
         $activity=DB::table('shopify_sync_activities')->where('store',$s->api->store())->latest('id')->paginate(30);

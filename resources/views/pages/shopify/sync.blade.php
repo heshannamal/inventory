@@ -49,7 +49,7 @@
 @if($listing)
 @if($mode==='products')
 @php
-    $products=$location?collect($listing['nodes'])->pluck('product')->unique('id'):collect($listing['nodes']);
+    $products=collect($listing['nodes']);
 @endphp
 <div class="table-responsive"><table class="table table-hover table-sm"><thead><tr><th>Product</th><th>Status</th><th>Price</th><th>Match / Channel</th><th></th></tr></thead><tbody>
 @forelse($products as $p)
@@ -140,7 +140,9 @@ if(window.jQuery&&typeof window.jQuery.fn.modal==='function'){
 </script>
 @endcan
 @endif
-@include('pages.shopify.cursor-pagination')
+<div class="d-flex justify-content-center mt-3">
+    {{ $paginator->links() }}
+</div>
 @endif
 </div>
 @if($product)
