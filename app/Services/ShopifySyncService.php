@@ -113,7 +113,7 @@ class ShopifySyncService
                 if ((int)$row['expected_local']!==$before) throw new RuntimeException('Local stock changed. Refresh the preview and confirm again.');
                 if ((int)$row['expected_shopify']!==$qty) throw new RuntimeException('Shopify stock changed. Refresh and confirm again.');
                 if ($delta!==0){
-                    $reason=now()->format('Y-m-d H:i:s').' shippo sync by user '.auth()->user()->name;
+                    $reason=' Synced from shopify.('.now()->format('Y-m-d H:i:s').')';
                     $payload=['inventory_type_id'=>$type,'sub_product_id'=>$sub,'size_id'=>$size,'color_master_id'=>$color,'quantity'=>$delta,'reason'=>$reason];
                     if ($stock){$stock->stock_qty=$qty;$stock->save();}
                     else {$stock=InventoryStockFacade::addStock($payload+['stock_qty'=>$qty]);}
