@@ -6,7 +6,8 @@
     <a href="{{ route('dashboard') }}" class="back-link"><i class="fas fa-arrow-left"></i> Home</a>
 @endsection
 @section('content')
-<div class="container-fluid py-3">
+@include('pages.shopify.theme')
+<div class="container-fluid py-3 shopify-page">
     <div class="card shadow-sm p-3">
         <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
             <div><h4 class="mb-1">Shopify</h4><small class="text-muted">Live store products, inventory and orders</small></div>
@@ -91,7 +92,7 @@
             @endforelse
             </tbody></table>
         </div>
-        <div class="d-flex justify-content-center mt-3">{{ $paginator->links() }}</div>
+        <div class="d-flex justify-content-center mt-3">{{ $paginator->onEachSide(1)->links('includes.pagination') }}</div>
         @endif
     </div>
 </div>

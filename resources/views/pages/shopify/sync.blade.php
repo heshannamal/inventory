@@ -141,7 +141,7 @@ if(window.jQuery&&typeof window.jQuery.fn.modal==='function'){
 @endcan
 @endif
 <div class="d-flex justify-content-center mt-3">
-    {{ $paginator->links() }}
+    {{ $paginator->onEachSide(1)->links('includes.pagination') }}
 </div>
 @endif
 </div>

@@ -12,6 +12,9 @@
 .shopify-page .green_button,.shopify-sync .green_button{background:#40cdb0;border:1px solid #40cdb0;padding:4px 12px;color:white;font-size:12px}
 .shopify-page .font_13_gray,.shopify-sync .font_13_gray{font-size:13px;color:#5c656d}
 .shopify-page .gray_button:disabled,.shopify-sync .gray_button:disabled{opacity:.5}
-.shopify-cursor{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid #d6d8da;padding:15px 0}
+.shopify-page #pagination-container,.shopify-sync #pagination-container{flex-wrap:wrap;gap:10px}
+.shopify-page #pagination-controls,.shopify-sync #pagination-controls{flex-wrap:wrap}
+.shopify-page #pagination-controls .green_button,.shopify-sync #pagination-controls .green_button{background:#47D6B6;color:#fff;box-shadow:0 3px 16px #196F6F29}
+.shopify-page #pagination-controls .gray_button,.shopify-sync #pagination-controls .gray_button{box-shadow:0 3px 8px #9CA7A729}
 @media(max-width:767px){.shopify-page{padding:12px;margin:0}}
 </style>

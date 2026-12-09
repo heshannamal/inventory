@@ -26,7 +26,7 @@
 @empty<tr><td colspan="6" class="text-center text-muted">No orders found.</td></tr>@endforelse
 </tbody></table></div>
 <div class="d-flex justify-content-center mt-3">
-    {{ $paginator->links() }}
+    {{ $paginator->onEachSide(1)->links('includes.pagination') }}
 </div>
 @endif
 </div>

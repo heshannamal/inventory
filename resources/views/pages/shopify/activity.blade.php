@@ -9,5 +9,5 @@
 @forelse($activity as $row)
 <tr><td>{{ \Carbon\Carbon::parse($row->created_at)->format('m/d/Y H:i') }}</td><td><span class="sync-badge ok">{{ ucwords(str_replace('_',' ',$row->action)) }}</span></td><td>{{ $row->description }}</td><td>{{ $users[$row->user_id]??'Unknown' }}</td><td><details><summary>View</summary><pre style="white-space:pre-wrap;font-size:11px">{{ json_encode(json_decode($row->details??'{}'),JSON_PRETTY_PRINT) }}</pre></details></td></tr>
 @empty<tr><td colspan="5" class="text-center text-muted">No synchronization activity yet.</td></tr>@endforelse
-</tbody></table></div><div class="d-flex justify-content-center mt-3">{{ $activity->links() }}</div></div>
+</tbody></table></div><div class="d-flex justify-content-center mt-3">{{ $activity->onEachSide(1)->links('includes.pagination') }}</div></div>
 @endsection
