@@ -36,7 +36,7 @@ class InventoryNoteService
         ?string $referenceType = null,
         ?string $note = null
     ): InventoryTransactionLog {
-        return InventoryTransactionLog::create([
+        $log = InventoryTransactionLog::create([
             'transaction_type_id' => $transactionTypeId,
             'reference_id' => $referenceId,
             'reference_type' => $referenceType,
@@ -52,6 +52,10 @@ class InventoryNoteService
             'performed_by' => Auth::id(),
             'note' => $note,
         ]);
+        if (\Illuminate\Support\Facades\Schema::hasTable('shopify_inventory_sync_jobs')) {
+            \domain\Facades\ShopifyFacade\ShopifyQueueFacade::capture($log);
+        }
+        return $log;
     }
 
     public function getLogsForStock(

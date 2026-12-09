@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withSchedule(function (Schedule $schedule): void {
+        $schedule->command('shopify:process-sync')->everyMinute()->withoutOverlapping(30)->when(fn () => config('services.shopify.automatic_sync'));
         // $schedule->command('quickbooks:auto-sync')->daily()->at('00:10')->timezone('America/Los_Angeles')->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {

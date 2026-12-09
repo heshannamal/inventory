@@ -36,7 +36,7 @@ class ShopifyWebhookController extends Controller
         // Order source is checked again from the Admin API before a future import.
         // No stock or order mutations are performed during webhook receipt.
         $orderId = str_starts_with($topic, 'orders/') ? ($payload['id'] ?? null) : ($payload['order_id'] ?? null);
-        $status = str_starts_with($topic, 'orders/') && ($payload['source_name'] ?? null) !== 'pos' ? 'ignored_non_pos' : 'pending';
+        $status = str_starts_with($topic, 'orders/') && isset($payload['source_name']) && $payload['source_name'] !== 'pos' ? 'ignored_non_pos' : 'pending';
         $event = new ShopifyWebhookEvent([
             'store' => $store,
             'event_id' => $eventId,
@@ -48,7 +48,7 @@ class ShopifyWebhookController extends Controller
         ]);
         $event->created_at = now();
         $event->updated_at = now();
-        DB::table('shopify_webhook_events')->upsert($event->getAttributes() ? [$event->getAttributes()] : [], ['event_key'], ['event_key']);
+        DB::table('shopify_webhook_events')->upsert([$event->getAttributes()], ['event_key'], ['event_key']);
 
         return response()->json(['status' => 'accepted']);
     }

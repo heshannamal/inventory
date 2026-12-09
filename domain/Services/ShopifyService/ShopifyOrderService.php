@@ -15,7 +15,7 @@ class ShopifyOrderService
     {
     }
 
-    public function import(string $gid): Order
+    public function import(string $gid, bool $automatic = false): Order
     {
         $store = $this->sync->api->store();
         $key = hash('sha256', $store.'|'.$gid);
@@ -61,7 +61,7 @@ class ShopifyOrderService
         $paid = $this->money($transaction['amountSet']);
         if (abs($paid - $total) > 0.005) throw new RuntimeException('Payment does not match the order total.');
 
-        return DB::transaction(function () use ($remote, $lines, $gid, $store, $key, $created, $location, $customer, $paymentId, $method, $transaction, $total, $tax, $discount, $shipping, $paid) {
+        return DB::transaction(function () use ($remote, $lines, $gid, $store, $key, $created, $location, $customer, $paymentId, $method, $transaction, $total, $tax, $discount, $shipping, $paid, $automatic) {
             $existing = Order::withTrashed()->where('external_order_key', $key)->lockForUpdate()->first();
             if ($existing) {
                 if ($existing->trashed()) throw new RuntimeException('Imported order was deleted.');
@@ -96,6 +96,10 @@ class ShopifyOrderService
                 $price = $this->money($line['originalUnitPriceSet']);
                 $subtotal += $price * $qty;
                 $historical = $created->lte($mapping->initialized_at);
+                if ($automatic && (!$mapping->sync_requested_at || !$mapping->outbound_enabled_at || $mapping->paused_at)) {
+                    throw new RuntimeException('Automatic import requires active synchronization for every order item.');
+                }
+                if ($automatic && ($historical || $created->lte($mapping->outbound_enabled_at))) throw new RuntimeException('Orders before automatic cutover require manual review.');
                 if (!$historical && (!$mapping->sync_requested_at || $mapping->paused_at)) {
                     throw new RuntimeException('Request synchronization for all post-baseline variants before importing.');
                 }

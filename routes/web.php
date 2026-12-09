@@ -25,6 +25,10 @@ Route::group(['middleware' => ['auth', 'not.customer']], function () {
         Route::post('/mapping', [App\Http\Controllers\ShopifyOnboardingController::class, 'saveProducts'])->name('mapping.save');
         Route::get('/options', [App\Http\Controllers\ShopifyOnboardingController::class, 'options'])->name('options');
         Route::post('/options', [App\Http\Controllers\ShopifyOnboardingController::class, 'saveOption'])->name('options.save');
+        Route::get('/queue', [App\Http\Controllers\ShopifyOnboardingController::class, 'queue'])->name('queue');
+        Route::post('/queue/{id}/retry', [App\Http\Controllers\ShopifyOnboardingController::class, 'retryJob'])->whereNumber('id')->name('queue.retry');
+        Route::post('/events/{id}/retry', [App\Http\Controllers\ShopifyOnboardingController::class, 'retryEvent'])->whereNumber('id')->name('events.retry');
+        Route::post('/outbound', [App\Http\Controllers\ShopifyOnboardingController::class, 'outbound'])->name('outbound');
         Route::get('/events', [App\Http\Controllers\ShopifyOnboardingController::class, 'events'])->name('events');
         Route::get('/products', [App\Http\Controllers\ShopifySyncController::class, 'products'])->name('products');
         Route::get('/inventory', [App\Http\Controllers\ShopifySyncController::class, 'inventory'])->name('inventory');

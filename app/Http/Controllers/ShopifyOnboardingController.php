@@ -69,6 +69,44 @@ class ShopifyOnboardingController extends Controller
         }
     }
 
+    public function queue(Request $request, ShopifySyncService $sync)
+    {
+        $jobs = \App\Models\ShopifyInventorySyncJob::where('store', $sync->api->store())->latest('id')->paginate(25);
+        return view('pages.shopify.queue', compact('jobs'));
+    }
+
+    public function retryEvent(Request $request, ShopifySyncService $sync, int $id)
+    {
+        abort_unless($request->user()->can('manage stock adjustment'), 403);
+        ShopifyWebhookEvent::where('store', $sync->api->store())->where('id', $id)
+            ->whereIn('topic', ['orders/create', 'orders/paid'])->whereIn('status', ['retry', 'review'])
+            ->update(['status' => 'pending', 'attempts' => 0, 'next_attempt_at' => null]);
+        return back();
+    }
+
+    public function retryJob(Request $request, ShopifySyncService $sync, int $id)
+    {
+        abort_unless($request->user()->can('manage stock adjustment'), 403);
+        \App\Models\ShopifyInventorySyncJob::where('store', $sync->api->store())->where('id', $id)
+            ->whereIn('status', ['retry', 'review'])
+            ->where(fn ($q) => $q->whereNull('first_attempt_at')->orWhere('first_attempt_at', '>', now()->subHours(20)))
+            ->update(['status' => 'pending', 'attempts' => 0, 'next_attempt_at' => null]);
+        return back();
+    }
+
+    public function outbound(Request $request)
+    {
+        abort_unless($request->user()->can('manage stock adjustment'), 403);
+        $data = $request->validate(['ids' => 'required|array|min:1|max:25', 'ids.*' => 'required|integer|distinct', 'verified' => 'accepted']);
+        try {
+            \domain\Facades\ShopifyFacade\ShopifyActivationFacade::enableOutbound($data['ids']);
+            return back();
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->with('shopify_error', get_class($e) === \RuntimeException::class ? $e->getMessage() : 'Activation failed. Check application logs.');
+        }
+    }
+
     public function events(Request $request, ShopifySyncService $sync)
     {
         $events = ShopifyWebhookEvent::where('store', $sync->api->store())->latest('id')->paginate(25);

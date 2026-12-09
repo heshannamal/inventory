@@ -2,6 +2,7 @@
 
 return [
     'shopify' => [
+        'automatic_sync' => env('SHOPIFY_AUTOMATIC_SYNC', false),
         'store' => env('SHOPIFY_STORE'),
         'token' => env('SHOPIFY_ACCESS_TOKEN'),
         'client_id' => env('SHOPIFY_CLIENT_ID'),

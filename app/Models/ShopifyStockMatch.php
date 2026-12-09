@@ -13,5 +13,6 @@ class ShopifyStockMatch extends Model
         'initial_quantity' => 'integer',
         'sync_requested_at' => 'datetime',
         'paused_at' => 'datetime',
+        'outbound_enabled_at' => 'datetime',
     ];
 }

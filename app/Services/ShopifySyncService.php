@@ -189,8 +189,8 @@ class ShopifySyncService
                 if ($saved && ($saved->target_key !== $target || (int) $saved->product_match_id !== (int) $match->id)) {
                     throw new RuntimeException('Use the previously saved inventory destination for this variant.');
                 }
-                if ($saved && $saved->sync_requested_at && !$saved->paused_at) {
-                    throw new RuntimeException('Pause synchronization before manually reconciling this variant.');
+                if ($saved && ($saved->outbound_enabled_at || ($saved->sync_requested_at && !$saved->paused_at))) {
+                    throw new RuntimeException('Manual reconciliation is blocked for activated outbound stock; review pending movements first.');
                 }
                 if ((!$saved || !$saved->initialized_at) && !$verifyBaseline) {
                     throw new RuntimeException('Confirm the initial stock baseline before synchronizing.');
