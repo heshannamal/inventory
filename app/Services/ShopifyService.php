@@ -56,7 +56,7 @@ class ShopifyService
         $fields = match ($tab) {
             'products' => 'id title description status featuredImage { url altText } priceRangeV2 { minVariantPrice { amount currencyCode } maxVariantPrice { amount currencyCode } }',
             'inventory' => 'id title sku price selectedOptions { name value } product { title featuredImage { url } } inventoryItem { id tracked } inventoryQuantity',
-            'orders' => 'id name createdAt displayFinancialStatus displayFulfillmentStatus totalPriceSet { shopMoney { amount currencyCode } }',
+            'orders' => 'id name sourceName createdAt displayFinancialStatus displayFulfillmentStatus totalPriceSet { shopMoney { amount currencyCode } }',
         };
         $connection = match ($tab) { 'products' => 'products', 'inventory' => 'productVariants', 'orders' => 'orders' };
         $query = 'query($after: String, $search: String, $first: Int!) { '.$connection.'(first: $first, after: $after, query: $search) { nodes { '.$fields.' } pageInfo { hasNextPage endCursor } } }';
@@ -75,7 +75,7 @@ class ShopifyService
 
     public function order(string $id, ?string $cursor): array
     {
-        return $this->query('query($id: ID!, $after: String) { order(id: $id) { name createdAt displayFinancialStatus displayFulfillmentStatus lineItems(first: 25, after: $after) { nodes { id title variantTitle sku quantity originalUnitPriceSet { shopMoney { amount currencyCode } } } pageInfo { hasNextPage endCursor } } } }', ['id'=>$id, 'after'=>$cursor])['order'] ?? throw new RuntimeException('Order not found.');
+        return $this->query('query($id: ID!, $after: String) { order(id: $id) { name sourceName createdAt displayFinancialStatus displayFulfillmentStatus lineItems(first: 25, after: $after) { nodes { id title variantTitle sku quantity originalUnitPriceSet { shopMoney { amount currencyCode } } } pageInfo { hasNextPage endCursor } } } }', ['id'=>$id, 'after'=>$cursor])['order'] ?? throw new RuntimeException('Order not found.');
     }
 
     public function update(array $data): void

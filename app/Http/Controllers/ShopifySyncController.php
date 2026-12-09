@@ -155,17 +155,27 @@ class ShopifySyncController extends Controller
         try {
             if ($detail) {
                 $record = $sync->api->order($detail, null);
+                if (($record['sourceName'] ?? null) !== 'pos') {
+                    abort(404, 'POS order not found.');
+                }
                 $records = $pagination->records(['order-lines', $detail],
                     fn ($cursor) => $sync->api->order($detail, $cursor)['lineItems']);
             } else {
-                $records = $pagination->records(['orders', $search],
-                    fn ($cursor) => $sync->api->listing('orders', $cursor, $search, 100));
+                $query = 'source_name:pos';
+                if ($search !== '') {
+                    $query .= ' AND "'.addcslashes($search, '"\\').'"';
+                }
+                $records = $pagination->records(['pos-orders', $query],
+                    fn ($cursor) => $sync->api->listing('orders', $cursor, $query, 100))
+                    ->filter(fn ($order) => ($order['sourceName'] ?? null) === 'pos')->values();
             }
             $paginator = $pagination->paginate($records, $request);
             $listing = ['nodes' => $paginator->items()];
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
-            $error = 'Unable to retrieve Shopify orders. Check API permissions and connection.';
+            $error = 'Unable to retrieve Shopify POS orders. Check API permissions and connection.';
         }
 
         return view('pages.shopify.orders', compact('search', 'detail', 'listing', 'record', 'error', 'paginator'));
