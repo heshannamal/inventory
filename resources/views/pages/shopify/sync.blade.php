@@ -84,10 +84,13 @@ $colorGroups=$group->groupBy(fn($variant)=>collect($variant['selectedOptions'])-
 @php
 $qty=$v['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??null;
 $mapping=$saved->get($v['id']);
-$eligible=$m && $m->sales_channel_id && $qty!==null && $qty>0 && !$mapping && $v['inventoryItem']['tracked'];
+$localQty=$mapping?($localQuantities[$mapping->id]??null):null;
+$active=$p['status']==='ACTIVE';
+$eligible=$active && $m && $m->sales_channel_id && $qty!==null && $qty>=0 && $v['inventoryItem']['tracked'] && ($mapping?($localQty!==null && $localQty!==$qty):$qty>0);
+$stockStatus=!$active?'Inactive':($mapping?($localQty===null?'Review required':($localQty===$qty?'Synced':'Out of sync')):($qty===0?'No stock':($eligible?'Ready':'Not synced')));
 $sizeName=collect($v['selectedOptions'])->first(fn($option)=>strtolower($option['name'])==='size')['value']??$v['title'];
 @endphp
-<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??'' }}" data-size="{{ $mapping->size_id??'' }}" data-color="{{ $mapping->color_master_id??'' }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $mapping?'ok':($eligible?'ready':'pending') }}">{{ $mapping?'Synced':($qty===0?'No stock':($eligible?'Ready':'Not synced')) }}</span></td></tr>
+<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??'' }}" data-size="{{ $mapping->size_id??'' }}" data-color="{{ $mapping->color_master_id??'' }}" data-mapped="{{ $mapping?'1':'0' }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }} @if($mapping)<small class="text-muted d-block">Local: {{ $localQty??'Review required' }}</small>@endif</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $stockStatus==='Synced'?'ok':($eligible?'ready':'pending') }}">{{ $stockStatus }}</span></td></tr>
 @endforeach
 @endforeach
 @empty<tr><td colspan="6">No inventory for this location.</td></tr>@endforelse
@@ -124,7 +127,13 @@ const update=async()=>{const version=++revision;const local=tr.querySelector('[d
 const params=new URLSearchParams({product:c.dataset.product});for(const key of ['inventory_type_id','size_id','color_master_id'])params.set(key,tr.querySelector('[data-field="'+key+'"]').value);
 if(!params.get('inventory_type_id')||!params.get('size_id'))return;
 try{const response=await fetch(@json(route('shopify.stock-preview'))+'?'+params.toString(),{headers:{Accept:'application/json'}});if(!response.ok)throw Error('preview');const result=await response.json();if(version!==revision||!tr.isConnected)return;local.value=result.quantity;current.textContent=result.quantity;const difference=Number(c.dataset.qty)-result.quantity;delta.textContent=(difference>0?'+':'')+difference;confirmButton.disabled=Array.from(body.querySelectorAll('[data-field="expected_local"]')).some(el=>el.value==='');}catch(e){if(version===revision)current.textContent='Unavailable';}};
-tr.querySelectorAll('select').forEach(el=>el.addEventListener('change',update));body.append(row);update();
+tr.querySelectorAll('select').forEach(el=>{
+    if(c.dataset.mapped==='1'){
+        const hidden=document.createElement('input');hidden.type='hidden';hidden.name=el.name;hidden.value=el.value;
+        el.after(hidden);el.disabled=true;
+    }
+    el.addEventListener('change',update);
+});body.append(row);update();
 });const modal=document.getElementById('stock-sync-modal');
 document.body.appendChild(modal);
 if(window.jQuery&&typeof window.jQuery.fn.modal==='function'){

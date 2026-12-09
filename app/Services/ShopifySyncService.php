@@ -35,13 +35,13 @@ class ShopifySyncService
     {
         $terms = ['location_id:'.basename($location)];
         if ($product) $terms[] = 'product_id:'.basename($product);
-        if ($status) $terms[] = 'product_status:'.$status;
+        if ($status) $terms[] = 'product_status:'.strtolower($status);
         if ($search !== '') $terms[] = '"'.addcslashes($search,'"\\').'"';
         return $this->api->query('query($location:ID!,$after:String,$q:String,$first:Int!){productVariants(first:$first,after:$after,query:$q){nodes{id title sku price selectedOptions{name value} product{id title status featuredImage{url} priceRangeV2{minVariantPrice{amount currencyCode}}} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity name}}}} pageInfo{hasNextPage endCursor}}}', ['location'=>$location,'after'=>$cursor,'q'=>implode(' AND ',$terms),'first'=>$first])['productVariants'];
     }
 
     /**
-     * Compute import completion across every positive, tracked variant at the
+     * Compute import completion across every tracked variant at the
      * requested locations, not just variants visible on the current page.
      */
     public function completion(array $productIds, $matches, array $locations, ShopifyPaginationService $pagination): array
@@ -58,26 +58,32 @@ class ShopifySyncService
             ->get()
             ->keyBy(fn ($row) => $row->product_match_id.'|'.$row->variant_gid.'|'.$row->location_gid);
 
+        $stocks = $this->mappedStocks($imports->values(), $mapped);
         $done = [];
         $pending = [];
 
         foreach ($locations as $location) {
             $locationId = $location['id'];
             $variants = $pagination->records(['location-variants', $locationId, null, '', ''],
-                fn ($cursor) => $this->variants($locationId, null, $cursor, '', '', 100));
+                fn ($cursor) => $this->variants($locationId, null, $cursor, '', '', 100), false);
 
             foreach ($variants as $variant) {
                 $id = $variant['product']['id'];
                 $match = $mapped->get($id);
-                if (!$match) {
+                if (!$match || $variant['product']['status'] !== 'ACTIVE') {
                     continue;
                 }
 
                 $key = $match->id.'|'.$variant['id'].'|'.$locationId;
                 $qty = $variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
-                if ($imports->has($key)) {
+                if (!($variant['inventoryItem']['tracked'] ?? false) || !is_int($qty) || $qty < 0) {
+                    continue;
+                }
+
+                $mapping = $imports->get($key);
+                if ($mapping && array_key_exists($mapping->id, $stocks) && $stocks[$mapping->id] === $qty) {
                     $done[$id] = ($done[$id] ?? 0) + 1;
-                } elseif (($variant['inventoryItem']['tracked'] ?? false) && $qty > 0) {
+                } elseif ($mapping || $qty > 0) {
                     $pending[$id] = ($pending[$id] ?? 0) + 1;
                 }
             }
@@ -88,6 +94,30 @@ class ShopifySyncService
                 ? 'Synced' : 'Partially synced';
         }
 
+        return $result;
+    }
+
+    /**
+     * Current local quantity for each saved mapping. Null denotes an ambiguous
+     * destination (duplicate master stock rows), which must not be adjusted.
+     */
+    public function mappedStocks($mappings, $matches): array
+    {
+        $matchesById = $matches->keyBy('id')->only($mappings->pluck('product_match_id')->unique()->all());
+        $stocks = MasterStock::whereIn('sub_product_id', $matchesById->pluck('sub_product_id')->unique())
+            ->get()->groupBy(fn ($stock) => implode('|', [
+                $stock->sub_product_id, $stock->inventory_type_id, $stock->size_id,
+                $stock->color_master_id ?? 'null',
+            ]));
+        $result = [];
+        foreach ($mappings as $mapping) {
+            $match = $matchesById->get($mapping->product_match_id);
+            if (!$match) continue;
+            $key = implode('|', [$match->sub_product_id, $mapping->inventory_type_id,
+                $mapping->size_id, $mapping->color_master_id ?? 'null']);
+            $rows = $stocks->get($key, collect());
+            $result[$mapping->id] = $rows->count() > 1 ? null : (int) ($rows->first()->stock_qty ?? 0);
+        }
         return $result;
     }
 
@@ -136,14 +166,15 @@ class ShopifySyncService
     {
         // Retrieve authoritative quantities before opening local transactions.
         $ids=array_column($rows,'variant');
-        $nodes=$this->api->query('query($ids:[ID!]!,$location:ID!){nodes(ids:$ids){... on ProductVariant{id product{id} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity}}}}}}',['ids'=>$ids,'location'=>$location])['nodes'];
+        $nodes=$this->api->query('query($ids:[ID!]!,$location:ID!){nodes(ids:$ids){... on ProductVariant{id product{id status} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity}}}}}}',['ids'=>$ids,'location'=>$location])['nodes'];
         $remote=collect($nodes)->filter()->keyBy('id');
         return DB::transaction(function() use($rows,$location,$remote){
             $count=0;
             foreach($rows as $row){
                 $variant=$remote->get($row['variant']);
                 $qty=$variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
-                if (!$variant || !($variant['inventoryItem']['tracked'] ?? false) || !is_int($qty) || $qty<=0) throw new RuntimeException('Only tracked Shopify stock with a positive quantity can be imported.');
+                if (!$variant || !($variant['inventoryItem']['tracked'] ?? false) || !is_int($qty) || $qty<0) throw new RuntimeException('Only tracked Shopify stock with a non-negative quantity can be synchronized.');
+                if (($variant['product']['status'] ?? null) !== 'ACTIVE') throw new RuntimeException('Only ACTIVE Shopify products can be synchronized.');
                 $match=$this->matches()->where('product_gid',$variant['product']['id'])->lockForUpdate()->first();
                 if (!$match || !$match->sales_channel_id || !SalesChannelSubProduct::where('sales_channel_id',$match->sales_channel_id)->where('sub_product_id',$match->sub_product_id)->where('is_active',1)->exists()) throw new RuntimeException('Sync the product to a sales channel first.');
                 $sub=(int)$match->sub_product_id;
@@ -155,7 +186,12 @@ class ShopifySyncService
                 $source=hash('sha256',$this->api->store().'|'.$row['variant'].'|'.$location);
                 $target=hash('sha256',implode('|',[$sub,$type,$size,$color??'null']));
                 $saved=DB::table('shopify_stock_matches')->where('source_key',$source)->lockForUpdate()->first();
-                if ($saved) throw new RuntimeException('This Shopify variant and location have already been synchronized.');
+                if ($saved && ($saved->target_key !== $target || (int) $saved->product_match_id !== (int) $match->id)) {
+                    throw new RuntimeException('Use the previously saved inventory destination for this variant.');
+                }
+                if (!$saved && $qty === 0) {
+                    throw new RuntimeException('A zero-stock variant must already have a saved destination before reconciliation.');
+                }
                 if (DB::table('shopify_stock_matches')->where('target_key',$target)->where('source_key','!=',$source)->exists()) throw new RuntimeException('Another Shopify variant or location already uses this destination.');
                 DB::table('shopify_stock_matches')->updateOrInsert(['source_key'=>$source],['target_key'=>$target,'product_match_id'=>$match->id,'variant_gid'=>$row['variant'],'location_gid'=>$location,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'created_at'=>$saved->created_at??now(),'updated_at'=>now()]);
                 $stocks=MasterStock::where('sub_product_id',$sub)->where('inventory_type_id',$type)->where('size_id',$size)->where('color_master_id',$color)->lockForUpdate()->get();
@@ -173,7 +209,7 @@ class ShopifySyncService
                     InventoryNoteFacade::logTransaction($transactionType,$stock,$before,$qty,$delta,$adjustment->id,'stock_adjustments',$reason);
                     $count++;
                 }
-                $this->activity('stock_sync','Stock synchronized: '.$before.' → '.$qty,['variant'=>$row['variant'],'location'=>$location,'sub_product_id'=>$sub,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'before'=>$before,'after'=>$qty,'adjustment'=>$delta,'stock_adjustment_id'=>$delta!==0?$adjustment->id:null]);
+                $this->activity($saved?'stock_resync':'stock_sync','Stock synchronized: '.$before.' → '.$qty,['variant'=>$row['variant'],'location'=>$location,'sub_product_id'=>$sub,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'before'=>$before,'after'=>$qty,'adjustment'=>$delta,'stock_adjustment_id'=>$delta!==0?$adjustment->id:null]);
             }
             return $count;
         },3);

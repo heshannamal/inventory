@@ -19,11 +19,11 @@ class ShopifySyncController extends Controller
         ]);
 
         $location = $filters['location'] ?? null;
-        $status = $filters['status'] ?? '';
+        $status = $filters['status'] ?? ($mode === 'inventory' ? 'ACTIVE' : '');
         $search = $filters['search'] ?? '';
         $pagination = app(ShopifyPaginationService::class);
         $product = $listing = $paginator = $local = $error = null;
-        $completion = $locations = [];
+        $completion = $locations = $localQuantities = [];
         $matches = $saved = $channels = $types = $sizes = $colors = collect();
 
         try {
@@ -43,7 +43,8 @@ class ShopifySyncController extends Controller
                 $productId = $product['id'] ?? null;
                 $records = $pagination->records(
                     ['location-variants', $location, $productId, $search, $status],
-                    fn ($cursor) => $sync->variants($location, $productId, $cursor, $search, $status, 100)
+                    fn ($cursor) => $sync->variants($location, $productId, $cursor, $search, $status, 100),
+                    $mode === 'products'
                 );
 
                 if ($mode === 'products') {
@@ -76,6 +77,7 @@ class ShopifySyncController extends Controller
             $saved = DB::table('shopify_stock_matches')
                 ->whereIn('product_match_id', $matches->pluck('id'))
                 ->where('location_gid', $location)->get()->keyBy('variant_gid');
+            $localQuantities = $sync->mappedStocks($saved->values(), $matches);
             $channels = SalesChannel::where('is_active', 1)->orderBy('name')->get();
             $types = InventoryType::where('is_active', 1)->orderBy('name')->get();
             $sizes = Size::where('active', 1)->whereIn('size_type', [1,2])
@@ -90,7 +92,7 @@ class ShopifySyncController extends Controller
         return view('pages.shopify.sync', compact(
             'mode', 'id', 'product', 'listing', 'paginator', 'locations', 'location',
             'status', 'search', 'matches', 'saved', 'local', 'channels', 'types',
-            'sizes', 'colors', 'error', 'completion'
+            'sizes', 'colors', 'error', 'completion', 'localQuantities'
         ));
     }
 
@@ -131,7 +133,7 @@ class ShopifySyncController extends Controller
     public function stock(Request $r,ShopifySyncService $s)
     {
         abort_unless($r->user()->can('manage stock adjustment'),403);
-        $d=$r->validate(['location'=>['required','regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D'],'items'=>'required|array|min:1|max:25','items.*.variant'=>['required','distinct','regex:/^gid:\/\/shopify\/ProductVariant\/[0-9]+$/D'],'items.*.inventory_type_id'=>'required|integer','items.*.size_id'=>'required|integer','items.*.color_master_id'=>'nullable|integer','items.*.expected_shopify'=>'required|integer|min:1','items.*.expected_local'=>'required|integer']);
+        $d=$r->validate(['location'=>['required','regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D'],'items'=>'required|array|min:1|max:25','items.*.variant'=>['required','distinct','regex:/^gid:\/\/shopify\/ProductVariant\/[0-9]+$/D'],'items.*.inventory_type_id'=>'required|integer','items.*.size_id'=>'required|integer','items.*.color_master_id'=>'nullable|integer','items.*.expected_shopify'=>'required|integer|min:0','items.*.expected_local'=>'required|integer']);
         return $this->perform(fn()=>$s->sync($d['items'],$d['location']),'Selected stock synchronized. Only quantity differences create adjustments.');
     }
     private function perform(callable $work,string $message)
