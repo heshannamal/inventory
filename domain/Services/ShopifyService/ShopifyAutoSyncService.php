@@ -79,6 +79,28 @@ class ShopifyAutoSyncService
         }
     }
 
+    public function acknowledgeReconciliation(): void
+    {
+        $store = $this->sync->api->store();
+        $lock = Cache::lock('shopify.auto.'.hash('sha256',$store),1800);
+        if (!$lock->get()) throw new RuntimeException('Synchronization is currently processing.');
+        try {
+            if ($this->readiness->setting()?->automatic_sync) throw new RuntimeException('Turn automatic synchronization OFF first.');
+            if (!$this->readiness->snapshot()['complete']) throw new RuntimeException('Reconcile stock and import pending POS orders before closing reviewed movements.');
+            DB::transaction(function () use ($store) {
+                $rows = ShopifyAutoMovement::where('store',$store)->where('status','!=','completed')->lockForUpdate()->get();
+                foreach ($rows as $row) {
+                    $row->status = 'completed';
+                    $row->error = 'Manually reconciled by administrator #'.auth()->id().'; not automatically replayed.';
+                    $row->save();
+                    $this->log($store,'manual_reconciliation','success','Transaction #'.$row->transaction_log_id.' manually reconciled by administrator #'.auth()->id());
+                }
+            });
+        } finally {
+            $lock->release();
+        }
+    }
+
     private function enabled(ShopifySyncSetting $setting): bool
     {
         return ShopifySyncSetting::whereKey($setting->id)->where('automatic_sync',true)->where('enabled_at',$setting->enabled_at)->exists();
@@ -111,7 +133,7 @@ class ShopifyAutoSyncService
     private function send(ShopifyAutoMovement $movement,$comparison): void
     {
         try {
-            $row = $comparison->first(fn ($row)=>($row['mapping']->id??null)===$movement->stock_match_id);
+            $row = $comparison->first(fn ($row)=>(int)($row['mapping']->id??0)===(int)$movement->stock_match_id);
             if (!$row || !$row['mapped']) throw new RuntimeException('Stock destination no longer available.');
             if ($movement->attempted_at && $movement->attempted_at->lt(now()->subHours(20))) throw new RuntimeException('Uncertain stock request expired; verify manually.');
             if (!$movement->request_data) {

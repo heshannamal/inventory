@@ -29,6 +29,19 @@ class ShopifySynchronizationController extends Controller
         return view('pages.shopify.synchronization',compact('tab','rows','counts','error','complete','automatic','channelActive'));
     }
 
+    public function acknowledgeAutoMovements(Request $request, \domain\Services\ShopifyService\ShopifyAutoSyncService $worker)
+    {
+        abort_unless($request->user()->can('manage orders') && $request->user()->can('manage stock adjustment'),403);
+        $request->validate(['verified'=>'accepted']);
+        try {
+            $worker->acknowledgeReconciliation();
+            return back()->with('success','Reviewed movements closed without replay.');
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->with('shopify_error',get_class($e)===\RuntimeException::class?$e->getMessage():'Unable to close reviewed movements.');
+        }
+    }
+
     public function autoLogs(ShopifySyncService $sync)
     {
         $logs = \App\Models\ShopifyAutoSyncLog::where('store',$sync->api->store())->latest('id')->paginate(25);

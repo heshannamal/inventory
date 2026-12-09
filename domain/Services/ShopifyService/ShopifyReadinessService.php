@@ -69,6 +69,17 @@ class ShopifyReadinessService
 
     public function setAutomatic(bool $enabled): void
     {
+        $lock = \Illuminate\Support\Facades\Cache::lock('shopify.auto.'.hash('sha256',$this->sync->api->store()),1800);
+        if (!$lock->get()) throw new RuntimeException('Synchronization is currently processing. Try again after this cycle.');
+        try {
+            $this->saveAutomatic($enabled);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function saveAutomatic(bool $enabled): void
+    {
         if ($enabled && $this->setting()?->automatic_sync) return;
         if ($enabled && \App\Models\ShopifyAutoMovement::where('store',$this->sync->api->store())->where('status','!=','completed')->exists()) {
             throw new RuntimeException('Resolve outstanding automatic stock movements before enabling synchronization.');

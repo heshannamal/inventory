@@ -134,6 +134,9 @@ class ShopifySyncService
 
     public function sync(array $rows,string $location): int
     {
+        if (\App\Models\ShopifySyncSetting::where('store',$this->api->store())->where('automatic_sync',true)->exists()) {
+            throw new RuntimeException('Turn automatic synchronization OFF before initial stock synchronization.');
+        }
         // Retrieve authoritative quantities before opening local transactions.
         $ids=array_column($rows,'variant');
         $nodes=$this->api->query('query($ids:[ID!]!,$location:ID!){nodes(ids:$ids){... on ProductVariant{id product{id status} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity}}}}}}',['ids'=>$ids,'location'=>$location])['nodes'];
