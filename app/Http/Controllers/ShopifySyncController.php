@@ -23,7 +23,7 @@ class ShopifySyncController extends Controller
         $search = $filters['search'] ?? '';
         $pagination = app(ShopifyPaginationService::class);
         $product = $listing = $paginator = $local = $error = null;
-        $completion = $locations = $localQuantities = [];
+        $completion = $locations = $localQuantities = $variantDefaults = [];
         $matches = $saved = $channels = $types = $sizes = $colors = collect();
 
         try {
@@ -78,6 +78,9 @@ class ShopifySyncController extends Controller
                 ->whereIn('product_match_id', $matches->pluck('id'))
                 ->where('location_gid', $location)->get()->keyBy('variant_gid');
             $localQuantities = $sync->mappedStocks($saved->values(), $matches);
+            if ($mode !== 'products') {
+                $variantDefaults = \domain\Facades\ShopifyFacade\ShopifyMappingFacade::defaults($listing['nodes'], $location);
+            }
             $channels = SalesChannel::where('is_active', 1)->orderBy('name')->get();
             $types = InventoryType::where('is_active', 1)->orderBy('name')->get();
             $sizes = Size::where('active', 1)->whereIn('size_type', [1,2])
@@ -92,7 +95,7 @@ class ShopifySyncController extends Controller
         return view('pages.shopify.sync', compact(
             'mode', 'id', 'product', 'listing', 'paginator', 'locations', 'location',
             'status', 'search', 'matches', 'saved', 'local', 'channels', 'types',
-            'sizes', 'colors', 'error', 'completion', 'localQuantities'
+            'sizes', 'colors', 'error', 'completion', 'localQuantities', 'variantDefaults'
         ));
     }
 

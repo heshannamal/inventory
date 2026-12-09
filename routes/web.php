@@ -21,6 +21,11 @@ Route::get('/no-permission', function () {
 Route::group(['middleware' => ['auth', 'not.customer']], function () {
 
     Route::middleware('can:manage system api')->prefix('shopify')->name('shopify.')->group(function () {
+        Route::get('/mapping', [App\Http\Controllers\ShopifyOnboardingController::class, 'products'])->name('mapping');
+        Route::post('/mapping', [App\Http\Controllers\ShopifyOnboardingController::class, 'saveProducts'])->name('mapping.save');
+        Route::get('/options', [App\Http\Controllers\ShopifyOnboardingController::class, 'options'])->name('options');
+        Route::post('/options', [App\Http\Controllers\ShopifyOnboardingController::class, 'saveOption'])->name('options.save');
+        Route::get('/events', [App\Http\Controllers\ShopifyOnboardingController::class, 'events'])->name('events');
         Route::get('/products', [App\Http\Controllers\ShopifySyncController::class, 'products'])->name('products');
         Route::get('/inventory', [App\Http\Controllers\ShopifySyncController::class, 'inventory'])->name('inventory');
         Route::get('/orders', [App\Http\Controllers\ShopifySyncController::class, 'orders'])->name('orders');

@@ -1437,7 +1437,7 @@
         </a>
         <div id="shopify-panel" class="collapse{{ request()->routeIs('shopify.*') ? ' show' : '' }}">
           <ul class="nav nav-sm flex-column">
-          @foreach(['products'=>'Products','inventory'=>'Inventory','orders'=>'Customer Orders','synchronization'=>'Synchronization','activity'=>'Activity History'] as $key=>$label)
+          @foreach(['products'=>'Products','mapping'=>'Product Mapping','options'=>'Size / Color / Location Mapping','inventory'=>'Inventory','orders'=>'Customer Orders','synchronization'=>'Synchronization','events'=>'Webhook Events','activity'=>'Activity History'] as $key=>$label)
           <li class="nav-item"><a class="nav-link {{ request()->routeIs('shopify.'.$key) || ($key==='products' && request()->routeIs('shopify.product')) ? 'active' : '' }}" style="padding-left:2rem" href="{{ route('shopify.'.$key) }}">{{ $label }}</a></li>
           @endforeach
           </ul>
