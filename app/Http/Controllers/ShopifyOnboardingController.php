@@ -53,7 +53,26 @@ class ShopifyOnboardingController extends Controller
         $colors = ColorMaster::orderBy('pantone_code')->get();
         $types = InventoryType::where('is_active', 1)->orderBy('name')->get();
         $locations = $sync->locations();
-        return view('pages.shopify.options', compact('mappings', 'sizes', 'colors', 'types', 'locations'));
+        $sizeNames = $sizes->pluck('size_name', 'id');
+        $colorNames = $colors->mapWithKeys(fn ($color) => [$color->id => $color->pantone_code ?? $color->hex]);
+        $typeNames = $types->pluck('name', 'id');
+        $locationNames = collect($locations)->pluck('name', 'id');
+
+        $mappings->getCollection()->transform(function ($mapping) use ($sizeNames, $colorNames, $typeNames, $locationNames) {
+            $mapping->local_label = match ($mapping->kind) {
+                'size' => $sizeNames->get($mapping->local_id),
+                'color' => $colorNames->get($mapping->local_id),
+                'location' => $typeNames->get($mapping->local_id),
+                default => null,
+            };
+            $mapping->remote_label = $mapping->kind === 'location'
+                ? $locationNames->get($mapping->remote_value, $mapping->remote_value)
+                : $mapping->remote_value;
+            return $mapping;
+        });
+
+        $mappingKinds = ['size' => 'Size', 'color' => 'Color', 'location' => 'Location'];
+        return view('pages.shopify.options', compact('mappings', 'sizes', 'colors', 'types', 'locations', 'mappingKinds'));
     }
 
     public function saveOption(Request $request)
