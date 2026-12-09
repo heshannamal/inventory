@@ -1,0 +1,80 @@
+<?php
+
+namespace domain\Services\ShopifyService;
+
+use App\Services\{ShopifySyncService, ShopifyPaginationService};
+use App\Models\ShopifySyncSetting;
+use domain\Facades\ShopifyFacade\ShopifyOrderFacade;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+class ShopifyReadinessService
+{
+    public function __construct(private ShopifySyncService $sync, private ShopifyPaginationService $pagination)
+    {
+    }
+
+    public function snapshot(): array
+    {
+        $sync = $this->sync;
+        $pagination = $this->pagination;
+            $matches = $sync->matches()->get()->keyBy('product_gid');
+            $localIds = \App\Models\SubProduct::where('active',1)->whereIn('id',$matches->pluck('sub_product_id'))->pluck('id')->flip();
+            $channelIds = \App\Models\SalesChannelSubProduct::where('sales_channel_id',2)->where('is_active',1)->whereIn('sub_product_id',$matches->pluck('sub_product_id'))->pluck('sub_product_id')->flip();
+            $validMatches = $matches->filter(fn ($match) => (int)$match->sales_channel_id===2 && $localIds->has($match->sub_product_id) && $channelIds->has($match->sub_product_id));
+            $saved = DB::table('shopify_stock_matches')->whereIn('product_match_id',$matches->pluck('id'))->get()
+                ->keyBy(fn ($row) => $row->variant_gid.'|'.$row->location_gid);
+            $products = $pagination->records(['products','status:active'],fn ($cursor) => $sync->api->listing('products',$cursor,'status:active',100),false)
+                ->filter(fn ($product) => $product['status']==='ACTIVE');
+            $pendingProducts = $products->reject(fn ($product) => $validMatches->has($product['id']))->values();
+            $orders = $pagination->records(['pos-orders','source_name:pos'],fn ($cursor) => $sync->api->listing('orders',$cursor,'source_name:pos',100),false)
+                ->filter(fn ($order) => ($order['sourceName']??null)==='pos');
+            $links = ShopifyOrderFacade::imported()->get();
+            $existingOrders = \App\Models\Order::whereIn('id',$links->pluck('order_id'))->where('sales_channel_id',2)->pluck('id')->flip();
+            $imported = $links->filter(fn ($link) => $existingOrders->has($link->order_id))->pluck('order_gid')->flip();
+            $pendingOrders = $orders->reject(fn ($order) => $imported->has($order['id']))->values();
+            $pendingStock = collect();
+            $localStocks = \App\Models\MasterStock::whereIn('sub_product_id',$matches->pluck('sub_product_id'))->get()->groupBy(fn ($stock) => hash('sha256',implode('|',[$stock->sub_product_id,$stock->inventory_type_id,$stock->size_id,$stock->color_master_id??'null'])));
+            $locations = $sync->locations();
+            if (!$locations || $products->isEmpty()) throw new \RuntimeException('No active products or locations available for verification.');
+            foreach ($locations as $location) {
+                $variants = $pagination->records(['location-variants',$location['id'],null,'',''],fn ($cursor) => $sync->variants($location['id'],null,$cursor,'','',100),false);
+                foreach ($variants as $variant) {
+                    $qty = $variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
+                    if ($variant['product']['status'] !== 'ACTIVE' || !($variant['inventoryItem']['tracked']??false) || ($variant['inventoryItem']['inventoryLevel']??null)===null) continue;
+                    $mapping = $saved->get($variant['id'].'|'.$location['id']);
+                    $stockRows = $mapping ? $localStocks->get($mapping->target_key,collect()) : collect();
+                    $validMatch = $validMatches->get($variant['product']['id']);
+                    if ($mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $stockRows->count()===1 && is_int($qty) && $qty>=0 && (int)$stockRows->first()->stock_qty===$qty) continue;
+                    $issue = !$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : 'Stock or mapping mismatch');
+                    $pendingStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>$issue]);
+                }
+            }
+            $counts = ['orders'=>$pendingOrders->count(),'products'=>$pendingProducts->count(),'inventory'=>$pendingStock->count(),'synced_orders'=>$orders->count()-$pendingOrders->count()];
+
+        $channelActive = \App\Models\SalesChannel::where('is_active',1)->whereKey(2)->exists();
+        $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0;
+        return compact('counts','pendingOrders','pendingProducts','pendingStock','complete','channelActive');
+    }
+
+    public function setting(): ?ShopifySyncSetting
+    {
+        return ShopifySyncSetting::where('store',$this->sync->api->store())->first();
+    }
+
+    public function setAutomatic(bool $enabled): void
+    {
+        if ($enabled && !$this->snapshot()['complete']) {
+            throw new RuntimeException('Complete all initial synchronization checks before enabling automatic synchronization.');
+        }
+
+        DB::transaction(function () use ($enabled) {
+            ShopifySyncSetting::updateOrCreate(['store'=>$this->sync->api->store()],[
+                'automatic_sync'=>$enabled,
+                'updated_by'=>auth()->id(),
+                'enabled_at'=>$enabled?now():null,
+            ]);
+            $this->sync->activity('automatic_sync_setting',$enabled?'Automatic synchronization preference enabled':'Automatic synchronization preference disabled',['enabled'=>$enabled,'sales_channel_id'=>2]);
+        });
+    }
+}

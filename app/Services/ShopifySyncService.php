@@ -77,7 +77,7 @@ class ShopifySyncService
                 $qty = $variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
                 if ($imports->has($key)) {
                     $done[$id] = ($done[$id] ?? 0) + 1;
-                } elseif (($variant['inventoryItem']['tracked'] ?? false) && $qty > 0) {
+                } elseif (($variant['inventoryItem']['tracked'] ?? false) && is_int($qty) && $qty >= 0) {
                     $pending[$id] = ($pending[$id] ?? 0) + 1;
                 }
             }
@@ -136,14 +136,15 @@ class ShopifySyncService
     {
         // Retrieve authoritative quantities before opening local transactions.
         $ids=array_column($rows,'variant');
-        $nodes=$this->api->query('query($ids:[ID!]!,$location:ID!){nodes(ids:$ids){... on ProductVariant{id product{id} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity}}}}}}',['ids'=>$ids,'location'=>$location])['nodes'];
+        $nodes=$this->api->query('query($ids:[ID!]!,$location:ID!){nodes(ids:$ids){... on ProductVariant{id product{id status} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity}}}}}}',['ids'=>$ids,'location'=>$location])['nodes'];
         $remote=collect($nodes)->filter()->keyBy('id');
         return DB::transaction(function() use($rows,$location,$remote){
             $count=0;
             foreach($rows as $row){
                 $variant=$remote->get($row['variant']);
                 $qty=$variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
-                if (!$variant || !($variant['inventoryItem']['tracked'] ?? false) || !is_int($qty) || $qty<=0) throw new RuntimeException('Only tracked Shopify stock with a positive quantity can be imported.');
+                if (!$variant || !($variant['inventoryItem']['tracked'] ?? false) || !is_int($qty) || $qty<0) throw new RuntimeException('Only tracked Shopify stock with a non-negative quantity can be imported.');
+                if (($variant['product']['status']??null)!=='ACTIVE') throw new RuntimeException('Only active Shopify products can be synchronized.');
                 $match=$this->matches()->where('product_gid',$variant['product']['id'])->lockForUpdate()->first();
                 if (!$match || !$match->sales_channel_id || !SalesChannelSubProduct::where('sales_channel_id',$match->sales_channel_id)->where('sub_product_id',$match->sub_product_id)->where('is_active',1)->exists()) throw new RuntimeException('Sync the product to a sales channel first.');
                 $sub=(int)$match->sub_product_id;
@@ -163,6 +164,9 @@ class ShopifySyncService
                 $stock=$stocks->first(); $before=(int)($stock->stock_qty??0); $delta=$qty-$before;
                 if ((int)$row['expected_local']!==$before) throw new RuntimeException('Local stock changed. Refresh the preview and confirm again.');
                 if ((int)$row['expected_shopify']!==$qty) throw new RuntimeException('Shopify stock changed. Refresh and confirm again.');
+                if (!$stock && $delta===0) {
+                    $stock=InventoryStockFacade::addStock(['inventory_type_id'=>$type,'sub_product_id'=>$sub,'size_id'=>$size,'color_master_id'=>$color,'stock_qty'=>0]);
+                }
                 if ($delta!==0){
                     $reason=' Synced from shopify.('.now()->format('Y-m-d H:i:s').')';
                     $payload=['inventory_type_id'=>$type,'sub_product_id'=>$sub,'size_id'=>$size,'color_master_id'=>$color,'quantity'=>$delta,'reason'=>$reason];
