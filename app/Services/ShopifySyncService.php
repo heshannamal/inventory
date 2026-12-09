@@ -19,11 +19,11 @@ class ShopifySyncService
     {
         $all = []; $after = null;
         do {
-            $page = $this->api->query('query($after:String){ locations(first:100,after:$after){ nodes{id name} pageInfo{hasNextPage endCursor} } }', ['after'=>$after])['locations'];
+            $page = $this->api->query('query($after:String){ locations(first:100,after:$after){ nodes{id name isActive} pageInfo{hasNextPage endCursor} } }', ['after'=>$after])['locations'];
             $all = array_merge($all,$page['nodes']);
             $after = $page['pageInfo']['endCursor'];
         } while ($page['pageInfo']['hasNextPage']);
-        return $all;
+        return array_values(array_filter($all, fn ($location) => $location['isActive'] === true));
     }
 
     public function product(string $id): array
@@ -35,13 +35,20 @@ class ShopifySyncService
     {
         $terms = ['location_id:'.basename($location)];
         if ($product) $terms[] = 'product_id:'.basename($product);
-        if ($status) $terms[] = 'product_status:'.$status;
+        $terms[] = 'product_status:active';
         if ($search !== '') $terms[] = '"'.addcslashes($search,'"\\').'"';
         return $this->api->query('query($location:ID!,$after:String,$q:String,$first:Int!){productVariants(first:$first,after:$after,query:$q){nodes{id title sku price selectedOptions{name value} product{id title status featuredImage{url} priceRangeV2{minVariantPrice{amount currencyCode}}} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity name}}}} pageInfo{hasNextPage endCursor}}}', ['location'=>$location,'after'=>$cursor,'q'=>implode(' AND ',$terms),'first'=>$first])['productVariants'];
     }
 
+    public function activeStock(array $variant): bool
+    {
+        return ($variant['product']['status'] ?? null) === 'ACTIVE'
+            && ($variant['inventoryItem']['tracked'] ?? false)
+            && ($variant['inventoryItem']['inventoryLevel'] ?? null) !== null;
+    }
+
     /**
-     * Compute import completion across every positive, tracked variant at the
+     * Compute import completion across every active, tracked variant at the
      * requested locations, not just variants visible on the current page.
      */
     public function completion(array $productIds, $matches, array $locations, ShopifyPaginationService $pagination): array
@@ -67,6 +74,7 @@ class ShopifySyncService
                 fn ($cursor) => $this->variants($locationId, null, $cursor, '', '', 100));
 
             foreach ($variants as $variant) {
+                if (!$this->activeStock($variant)) continue;
                 $id = $variant['product']['id'];
                 $match = $mapped->get($id);
                 if (!$match) {
@@ -99,6 +107,7 @@ class ShopifySyncService
     public function matchProduct(string $gid, int $sub): void
     {
         $product=$this->product($gid);
+        if ($product['status'] !== 'ACTIVE') throw new RuntimeException('Only active Shopify products can be matched.');
         $local=SubProduct::where('active',1)->findOrFail($sub);
         DB::transaction(function() use($gid,$sub,$product,$local){
             $key=hash('sha256',$this->api->store().'|'.$gid);
@@ -164,7 +173,9 @@ class ShopifySyncService
                 DB::table('shopify_stock_matches')->updateOrInsert(['source_key'=>$source],['target_key'=>$target,'product_match_id'=>$match->id,'variant_gid'=>$row['variant'],'location_gid'=>$location,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'created_at'=>$saved->created_at??now(),'updated_at'=>now()]);
                 $stocks=MasterStock::where('sub_product_id',$sub)->where('inventory_type_id',$type)->where('size_id',$size)->where('color_master_id',$color)->lockForUpdate()->get();
                 if ($stocks->count()>1) throw new RuntimeException('Duplicate local stock rows require review before synchronization.');
-                $stock=$stocks->first(); $before=(int)($stock->stock_qty??0); $delta=$qty-$before;
+                $stock=$stocks->first();
+                if ($stock && !(bool)$stock->is_active) throw new RuntimeException('The mapped local stock record is inactive. Activate it before synchronization.');
+                $before=(int)($stock->stock_qty??0); $delta=$qty-$before;
                 if ((int)$row['expected_local']!==$before) throw new RuntimeException('Local stock changed. Refresh the preview and confirm again.');
                 if ((int)$row['expected_shopify']!==$qty) throw new RuntimeException('Shopify stock changed. Refresh and confirm again.');
                 if (!$stock && $delta===0) {

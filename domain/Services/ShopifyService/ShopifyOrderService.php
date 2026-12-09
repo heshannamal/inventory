@@ -101,6 +101,7 @@ class ShopifyOrderService
             $stockRows = ($lock ? $stocks->lockForUpdate() : $stocks)->get();
             if ($stockRows->count() !== 1) throw new RuntimeException($label.': missing or duplicate local stock.');
             $stock = $stockRows->first();
+            if (!(bool)$stock->is_active) throw new RuntimeException($label.': local stock is inactive.');
             // One-time initial import already includes earlier Shopify sales.
             $historical = $created->lte(Carbon::parse($mapping->created_at, config('app.timezone')));
             if (!$historical) {

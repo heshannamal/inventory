@@ -43,7 +43,7 @@
 @endif
 <form method="GET" class="d-flex flex-wrap mb-3 align-items-center filter-bar" style="gap:8px">
 <select name="location" class="form-control filter" style="width:auto"><option value="">{{ $mode==='products'?'All locations':'Select location' }}</option>@foreach($locations as $loc)<option value="{{ $loc['id'] }}" @if($loc['id']===$location) selected @endif>{{ $loc['name'] }}</option>@endforeach</select>
-@if(!$product)<select name="status" class="form-control filter" style="width:auto"><option value="">All statuses</option>@foreach(['ACTIVE','DRAFT','ARCHIVED','UNLISTED'] as $st)<option @if($status===$st) selected @endif>{{ $st }}</option>@endforeach</select>@endif
+@if(!$product)<span class="sync-badge ok">Active only</span>@endif
 @if(!$product)<input name="search" class="form-control filter" style="width:auto;flex:1" value="{{ $search }}" placeholder="Search items...">@endif<button class="btn btn-outline-secondary btn-sm">Filter</button>
 </form>
 @if($listing)

@@ -28,7 +28,7 @@ class ShopifyAutoSyncService
             }
             $snapshot = $this->readiness->snapshot();
             if (!$snapshot['channelActive'] || $snapshot['counts']['products'] || $snapshot['comparison']->contains(fn ($row)=>!$row['mapped'])) {
-                $this->pause($setting,'New products or inventory mappings require synchronization.');
+                $this->pause($setting,'New products or active inventory mappings require synchronization.');
                 return;
             }
             // Never overwrite a Shopify sale by pushing a local absolute balance.

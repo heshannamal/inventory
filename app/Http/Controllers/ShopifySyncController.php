@@ -13,13 +13,13 @@ class ShopifySyncController extends Controller
     {
         $filters = $request->validate([
             'location' => 'nullable|regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D',
-            'status' => 'nullable|in:ACTIVE,DRAFT,ARCHIVED,UNLISTED',
+            'status' => 'nullable|string|max:20',
             'search' => 'nullable|string|max:150',
             'page' => 'nullable|integer|min:1',
         ]);
 
         $location = $filters['location'] ?? null;
-        $status = $filters['status'] ?? '';
+        $status = 'ACTIVE';
         $search = $filters['search'] ?? '';
         $pagination = app(ShopifyPaginationService::class);
         $product = $listing = $paginator = $local = $error = null;
@@ -35,6 +35,7 @@ class ShopifySyncController extends Controller
 
             if ($id) {
                 $product = $sync->product('gid://shopify/Product/'.$id);
+                abort_unless($product['status'] === 'ACTIVE', 404);
                 $match = $matches->get($product['id']);
                 $local = $match ? SubProduct::find($match->sub_product_id) : null;
             }
@@ -46,6 +47,7 @@ class ShopifySyncController extends Controller
                     fn ($cursor) => $sync->variants($location, $productId, $cursor, $search, $status, 100)
                 );
 
+                $records = $records->filter(fn ($row) => $sync->activeStock($row))->values();
                 if ($mode === 'products') {
                     $records = $records->pluck('product')->unique('id')->values();
                 }
@@ -55,7 +57,8 @@ class ShopifySyncController extends Controller
                     $search !== '' ? '"'.addcslashes($search, '"\\').'"' : null,
                 ]));
                 $records = $pagination->records(['products', $query],
-                    fn ($cursor) => $sync->api->listing('products', $cursor, $query, 100));
+                    fn ($cursor) => $sync->api->listing('products', $cursor, $query, 100))
+                    ->filter(fn ($row) => ($row['status'] ?? null) === 'ACTIVE')->values();
             } else {
                 $records = collect();
             }
@@ -81,6 +84,8 @@ class ShopifySyncController extends Controller
             $sizes = Size::where('active', 1)->whereIn('size_type', [1,2])
                 ->whereNotIn('id', [17,18,19,20,21,22])->orderBy('size_name')->get();
             $colors = ColorMaster::orderBy('pantone_code')->get();
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
             $listing = $paginator = null;

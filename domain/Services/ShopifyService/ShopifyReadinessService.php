@@ -42,15 +42,15 @@ class ShopifyReadinessService
                 $variants = $pagination->records(['location-variants',$location['id'],null,'',''],fn ($cursor) => $sync->variants($location['id'],null,$cursor,'','',100),false);
                 foreach ($variants as $variant) {
                     $qty = $variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
-                    if ($variant['product']['status'] !== 'ACTIVE' || !($variant['inventoryItem']['tracked']??false) || ($variant['inventoryItem']['inventoryLevel']??null)===null) continue;
+                    if (!$sync->activeStock($variant)) continue;
                     $mapping = $saved->get($variant['id'].'|'.$location['id']);
                     $stockRows = $mapping ? $localStocks->get($mapping->target_key,collect()) : collect();
                     $validMatch = $validMatches->get($variant['product']['id']);
-                    $localQty = $stockRows->count()===1 ? (int)$stockRows->first()->stock_qty : null;
-                    $mapped = $mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $stockRows->count()===1 && is_int($qty) && $qty>=0;
+                    $localQty = $stockRows->count()===1 && (bool)$stockRows->first()->is_active ? (int)$stockRows->first()->stock_qty : null;
+                    $mapped = $mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0;
                     $comparison->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'options'=>$variant['selectedOptions']??[],'qty'=>$qty,'local'=>$localQty,'location'=>$location,'mapping'=>$mapping,'mapped'=>(bool)$mapped]);
                     if ($mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $stockRows->count()===1 && is_int($qty) && $qty>=0 && (int)$stockRows->first()->stock_qty===$qty) continue;
-                    $issue = !$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : 'Stock or mapping mismatch');
+                    $issue = !$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : (!(bool)$stockRows->first()->is_active ? 'Local stock inactive' : 'Stock or mapping mismatch'));
                     $pendingStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>$issue]);
                 }
             }
