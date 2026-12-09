@@ -81,9 +81,9 @@ class ShopifySyncService
                 }
 
                 $mapping = $imports->get($key);
-                if ($mapping && array_key_exists($mapping->id, $stocks) && $stocks[$mapping->id] === $qty) {
+                if ($mapping && $mapping->initialized_at && array_key_exists($mapping->id, $stocks) && $stocks[$mapping->id] === $qty) {
                     $done[$id] = ($done[$id] ?? 0) + 1;
-                } elseif ($mapping || $qty > 0) {
+                } else {
                     $pending[$id] = ($pending[$id] ?? 0) + 1;
                 }
             }
@@ -162,13 +162,13 @@ class ShopifySyncService
         });
     }
 
-    public function sync(array $rows,string $location): int
+    public function sync(array $rows,string $location, bool $verifyBaseline = false): int
     {
         // Retrieve authoritative quantities before opening local transactions.
         $ids=array_column($rows,'variant');
         $nodes=$this->api->query('query($ids:[ID!]!,$location:ID!){nodes(ids:$ids){... on ProductVariant{id product{id status} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity}}}}}}',['ids'=>$ids,'location'=>$location])['nodes'];
         $remote=collect($nodes)->filter()->keyBy('id');
-        return DB::transaction(function() use($rows,$location,$remote){
+        return DB::transaction(function() use($rows,$location,$remote,$verifyBaseline){
             $count=0;
             foreach($rows as $row){
                 $variant=$remote->get($row['variant']);
@@ -189,8 +189,11 @@ class ShopifySyncService
                 if ($saved && ($saved->target_key !== $target || (int) $saved->product_match_id !== (int) $match->id)) {
                     throw new RuntimeException('Use the previously saved inventory destination for this variant.');
                 }
-                if (!$saved && $qty === 0) {
-                    throw new RuntimeException('A zero-stock variant must already have a saved destination before reconciliation.');
+                if ($saved && $saved->sync_requested_at && !$saved->paused_at) {
+                    throw new RuntimeException('Pause synchronization before manually reconciling this variant.');
+                }
+                if ((!$saved || !$saved->initialized_at) && !$verifyBaseline) {
+                    throw new RuntimeException('Confirm the initial stock baseline before synchronizing.');
                 }
                 if (DB::table('shopify_stock_matches')->where('target_key',$target)->where('source_key','!=',$source)->exists()) throw new RuntimeException('Another Shopify variant or location already uses this destination.');
                 DB::table('shopify_stock_matches')->updateOrInsert(['source_key'=>$source],['target_key'=>$target,'product_match_id'=>$match->id,'variant_gid'=>$row['variant'],'location_gid'=>$location,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'created_at'=>$saved->created_at??now(),'updated_at'=>now()]);
@@ -208,6 +211,14 @@ class ShopifySyncService
                     $transactionType=InventoryNoteFacade::getTransactionTypeId($delta>0?'adjustment_add':'adjustment_deduct');
                     InventoryNoteFacade::logTransaction($transactionType,$stock,$before,$qty,$delta,$adjustment->id,'stock_adjustments',$reason);
                     $count++;
+                }
+                if (!$saved || !$saved->initialized_at) {
+                    DB::table('shopify_stock_matches')->where('source_key',$source)->update([
+                        'initialized_at'=>now(), 'initial_quantity'=>$qty, 'initialized_by'=>auth()->id(),
+                    ]);
+                    $this->activity('initial_sync_verified','Initial inventory baseline verified',[
+                        'variant'=>$row['variant'],'location'=>$location,'quantity'=>$qty,
+                    ]);
                 }
                 $this->activity($saved?'stock_resync':'stock_sync','Stock synchronized: '.$before.' → '.$qty,['variant'=>$row['variant'],'location'=>$location,'sub_product_id'=>$sub,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'before'=>$before,'after'=>$qty,'adjustment'=>$delta,'stock_adjustment_id'=>$delta!==0?$adjustment->id:null]);
             }

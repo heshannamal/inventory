@@ -24,6 +24,8 @@ Route::group(['middleware' => ['auth', 'not.customer']], function () {
         Route::get('/products', [App\Http\Controllers\ShopifySyncController::class, 'products'])->name('products');
         Route::get('/inventory', [App\Http\Controllers\ShopifySyncController::class, 'inventory'])->name('inventory');
         Route::get('/orders', [App\Http\Controllers\ShopifySyncController::class, 'orders'])->name('orders');
+        Route::get('/synchronization', [App\Http\Controllers\ShopifySyncController::class, 'synchronization'])->name('synchronization');
+        Route::post('/synchronization', [App\Http\Controllers\ShopifySyncController::class, 'activation'])->name('activation');
         Route::get('/activity', [App\Http\Controllers\ShopifySyncController::class, 'activity'])->name('activity');
         Route::get('/product/{id}', [App\Http\Controllers\ShopifySyncController::class, 'product'])->whereNumber('id')->name('product');
         Route::post('/product/{id}/match', [App\Http\Controllers\ShopifySyncController::class, 'matchProduct'])->whereNumber('id')->name('match');

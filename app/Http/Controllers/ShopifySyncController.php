@@ -130,11 +130,36 @@ class ShopifySyncController extends Controller
         abort_if($rows->count()>1,422,'Duplicate local stocks require review.');
         return response()->json(['quantity'=>(int)($rows->first()->stock_qty??0)]);
     }
+    public function synchronization(Request $request, ShopifySyncService $sync)
+    {
+        $matches = $sync->matches()->get()->keyBy('id');
+        $rows = \App\Models\ShopifyStockMatch::whereIn('product_match_id', $matches->keys())
+            ->orderByDesc('id')->paginate(25)->withQueryString();
+        $products = SubProduct::whereIn('id', $matches->pluck('sub_product_id')->unique())->get()->keyBy('id');
+        $quantities = $sync->mappedStocks(collect($rows->items()), $matches);
+
+        return view('pages.shopify.synchronization', compact('rows', 'matches', 'products', 'quantities'));
+    }
+
+    public function activation(Request $request)
+    {
+        abort_unless($request->user()->can('manage stock adjustment'), 403);
+        $data = $request->validate([
+            'ids' => 'required|array|min:1|max:25',
+            'ids.*' => 'required|integer|distinct',
+            'action' => 'required|in:request,pause',
+        ]);
+        return $this->perform(
+            fn () => \domain\Facades\ShopifyFacade\ShopifyActivationFacade::requestActivation($data['ids'], $data['action'] === 'request'),
+            'Synchronization settings saved.'
+        );
+    }
+
     public function stock(Request $r,ShopifySyncService $s)
     {
         abort_unless($r->user()->can('manage stock adjustment'),403);
-        $d=$r->validate(['location'=>['required','regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D'],'items'=>'required|array|min:1|max:25','items.*.variant'=>['required','distinct','regex:/^gid:\/\/shopify\/ProductVariant\/[0-9]+$/D'],'items.*.inventory_type_id'=>'required|integer','items.*.size_id'=>'required|integer','items.*.color_master_id'=>'nullable|integer','items.*.expected_shopify'=>'required|integer|min:0','items.*.expected_local'=>'required|integer']);
-        return $this->perform(fn()=>$s->sync($d['items'],$d['location']),'Selected stock synchronized. Only quantity differences create adjustments.');
+        $d=$r->validate(['location'=>['required','regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D'],'items'=>'required|array|min:1|max:25','items.*.variant'=>['required','distinct','regex:/^gid:\/\/shopify\/ProductVariant\/[0-9]+$/D'],'items.*.inventory_type_id'=>'required|integer','items.*.size_id'=>'required|integer','items.*.color_master_id'=>'nullable|integer','items.*.expected_shopify'=>'required|integer|min:0','items.*.expected_local'=>'required|integer','verify_baseline'=>'nullable|accepted']);
+        return $this->perform(fn()=>$s->sync($d['items'],$d['location'],$r->boolean('verify_baseline')),'Selected stock synchronized. Only quantity differences create adjustments.');
     }
     private function perform(callable $work,string $message)
     {
