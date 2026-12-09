@@ -14,7 +14,7 @@ class ShopifyReadinessService
     {
     }
 
-    public function snapshot(): array
+    public function catalogSnapshot(bool $fresh = true): array
     {
         $sync = $this->sync;
         $pagination = $this->pagination;
@@ -24,15 +24,9 @@ class ShopifyReadinessService
             $validMatches = $matches->filter(fn ($match) => (int)$match->sales_channel_id===2 && $localIds->has($match->sub_product_id) && $channelIds->has($match->sub_product_id));
             $saved = DB::table('shopify_stock_matches')->whereIn('product_match_id',$matches->pluck('id'))->get()
                 ->keyBy(fn ($row) => $row->variant_gid.'|'.$row->location_gid);
-            $products = $pagination->records(['products','status:active'],fn ($cursor) => $sync->api->listing('products',$cursor,'status:active',100),false)
+            $products = $pagination->records(['products','status:active'],fn ($cursor) => $sync->api->listing('products',$cursor,'status:active',100),!$fresh)
                 ->filter(fn ($product) => $product['status']==='ACTIVE');
             $pendingProducts = $products->reject(fn ($product) => $validMatches->has($product['id']))->values();
-            $orders = $pagination->records(['pos-orders','source_name:pos'],fn ($cursor) => $sync->api->listing('orders',$cursor,'source_name:pos',100),false)
-                ->filter(fn ($order) => ($order['sourceName']??null)==='pos');
-            $links = ShopifyOrderFacade::imported()->get();
-            $existingOrders = \App\Models\Order::whereIn('id',$links->pluck('order_id'))->where('sales_channel_id',2)->pluck('id')->flip();
-            $imported = $links->filter(fn ($link) => $existingOrders->has($link->order_id))->pluck('order_gid')->flip();
-            $pendingOrders = $orders->reject(fn ($order) => $imported->has($order['id']))->values();
             $pendingStock = collect();
             $blockedStock = collect();
             $comparison = collect();
@@ -40,7 +34,7 @@ class ShopifyReadinessService
             $locations = $sync->locations();
             if (!$locations || $products->isEmpty()) throw new \RuntimeException('No active products or locations available for verification.');
             foreach ($locations as $location) {
-                $variants = $pagination->records(['location-variants',$location['id'],null,'',''],fn ($cursor) => $sync->variants($location['id'],null,$cursor,'','',100),false);
+                $variants = $pagination->records(['location-variants',$location['id'],null,'',''],fn ($cursor) => $sync->variants($location['id'],null,$cursor,'','',100),!$fresh);
                 foreach ($variants as $variant) {
                     $qty = $variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
                     if (!$sync->activeStock($variant)) continue;
@@ -59,12 +53,43 @@ class ShopifyReadinessService
                     $pendingStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>$issue]);
                 }
             }
-            $counts = ['orders'=>$pendingOrders->count(),'products'=>$pendingProducts->count(),'inventory'=>$pendingStock->count(),'synced_orders'=>$orders->count()-$pendingOrders->count(),'blocked_inventory'=>$blockedStock->count()];
+        $counts = ['products'=>$pendingProducts->count(),'inventory'=>$pendingStock->count(),'blocked_inventory'=>$blockedStock->count()];
+        \Illuminate\Support\Facades\Cache::put($this->countKey(),$counts,now()->addMinutes(10));
+        return compact('counts','pendingProducts','pendingStock','comparison','blockedStock');
+    }
 
+    public function countKey(): string
+    {
+        return 'shopify.pending.active.v2.'.hash('sha256',$this->sync->api->store());
+    }
+
+    public function pendingCounts(): array
+    {
+        $cache = \Illuminate\Support\Facades\Cache::get($this->countKey());
+        if (is_array($cache)) return $cache;
+        return $this->catalogSnapshot(false)['counts'];
+    }
+
+    public function invalidateCounts(): void
+    {
+        \Illuminate\Support\Facades\Cache::forget($this->countKey());
+    }
+
+    public function snapshot(): array
+    {
+        $catalog = $this->catalogSnapshot();
+        $sync = $this->sync;
+        $pagination = $this->pagination;
+            $orders = $pagination->records(['pos-orders','source_name:pos'],fn ($cursor) => $sync->api->listing('orders',$cursor,'source_name:pos',100),false)
+                ->filter(fn ($order) => ($order['sourceName']??null)==='pos');
+            $links = ShopifyOrderFacade::imported()->get();
+            $existingOrders = \App\Models\Order::whereIn('id',$links->pluck('order_id'))->where('sales_channel_id',2)->pluck('id')->flip();
+            $imported = $links->filter(fn ($link) => $existingOrders->has($link->order_id))->pluck('order_gid')->flip();
+            $pendingOrders = $orders->reject(fn ($order) => $imported->has($order['id']))->values();
+        $counts = $catalog['counts'] + ['orders'=>$pendingOrders->count(),'synced_orders'=>$orders->count()-$pendingOrders->count()];
         $channelActive = \App\Models\SalesChannel::where('is_active',1)->whereKey(2)->exists();
-        $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0 && $blockedStock->isEmpty();
-        \Illuminate\Support\Facades\Cache::put('shopify.pending.active.v2.'.hash('sha256',$sync->api->store()),$counts,now()->addMinutes(10));
-        return compact('counts','pendingOrders','pendingProducts','pendingStock','complete','channelActive','comparison','blockedStock');
+        $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0 && $catalog['blockedStock']->isEmpty();
+        return array_merge($catalog, compact('counts','pendingOrders','complete','channelActive'));
     }
 
     public function setting(): ?ShopifySyncSetting

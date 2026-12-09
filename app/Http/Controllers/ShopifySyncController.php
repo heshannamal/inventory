@@ -144,7 +144,7 @@ class ShopifySyncController extends Controller
     }
     private function perform(callable $work,string $message)
     {
-        try{$work();return back()->with('success',$message);}
+        try{$work();app(\domain\Services\ShopifyService\ShopifyReadinessService::class)->invalidateCounts();return back()->with('success',$message);}
         catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){throw $e;}
         catch(\RuntimeException $e){report($e);return back()->with('shopify_error',get_class($e)===\RuntimeException::class?$e->getMessage():'Synchronization failed. Check application logs.');}
         catch(\Throwable $e){report($e);return back()->with('shopify_error','Synchronization failed. Check application logs.');}

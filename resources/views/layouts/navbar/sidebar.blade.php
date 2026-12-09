@@ -1441,11 +1441,20 @@
               $shopifyCounts = [];
               $shopifyStore = strtolower(trim((string)config('services.shopify.store')));
               if ($shopifyStore !== '') {
-                  $shopifyCounts = \Illuminate\Support\Facades\Cache::get('shopify.pending.active.v2.'.hash('sha256',$shopifyStore),[]);
+                  try {
+                      $shopifyCounts = \Illuminate\Support\Facades\Cache::get('shopify.pending.active.v2.'.hash('sha256',$shopifyStore));
+                      if (!is_array($shopifyCounts) && request()->routeIs('shopify.*')) {
+                          $shopifyCounts = app(\domain\Services\ShopifyService\ShopifyReadinessService::class)->pendingCounts();
+                      }
+                      $shopifyCounts = is_array($shopifyCounts) ? $shopifyCounts : [];
+                  } catch (\Throwable $e) {
+                      report($e);
+                      $shopifyCounts = [];
+                  }
               }
           @endphp
           @foreach(['products'=>'Products','inventory'=>'Inventory','orders'=>'POS Orders','synchronization'=>'Synchronization','auto-sync'=>'Auto Sync','comparison'=>'Inventory Comparison','activity'=>'Activity History'] as $key=>$label)
-          <li class="nav-item"><a class="nav-link {{ request()->routeIs('shopify.'.$key) || ($key==='products' && request()->routeIs('shopify.product')) ? 'active' : '' }}" style="padding-left:2rem" href="{{ route('shopify.'.$key) }}">{{ $label }} @if(in_array($key,['products','inventory']) && !empty($shopifyCounts[$key]))<span class="badge bg-danger ml-auto">{{ $shopifyCounts[$key] }}</span>@endif</a></li>
+          <li class="nav-item"><a class="nav-link {{ request()->routeIs('shopify.'.$key) || ($key==='products' && request()->routeIs('shopify.product')) ? 'active' : '' }}" style="padding-left:2rem" href="{{ route('shopify.'.$key) }}">{{ $label }} @if(in_array($key,['products','inventory']) && array_key_exists($key,$shopifyCounts))<span class="badge {{ $shopifyCounts[$key]>0?'bg-danger':'bg-secondary' }} ml-auto">{{ $shopifyCounts[$key] }}</span>@endif</a></li>
           @endforeach
           </ul>
         </div>
