@@ -67,6 +67,11 @@ class Order extends Model
         'shipping_phone',
     ];
 
+    public function shopifyOrderMatch()
+    {
+        return $this->hasOne(ShopifyOrderMatch::class, 'order_id');
+    }
+
     public function orderItems()
     {
         return $this->hasMany(OrderItem::class, 'order_id', 'id');

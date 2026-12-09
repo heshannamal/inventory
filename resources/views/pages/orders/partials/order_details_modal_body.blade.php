@@ -6,6 +6,9 @@
 
         <div class="col-auto">
             <span class="font_12_white">Order #{{ $odHelper->order_number($order->id) }}</span>
+            @if($order->shopifyOrderMatch)
+                <span class="badge bg-info">POS {{ $order->shopifyOrderMatch->order_number }}</span>
+            @endif
         </div>
 
         {{-- <div class="col-auto ml-auto">

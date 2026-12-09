@@ -1,0 +1,38 @@
+@extends('layouts.app')
+@section('topic')<span class="top_topic_text">Shopify Synchronization</span>@endsection
+@section('content')
+@include('pages.shopify.theme')
+<div class="shopify-page">
+@include('pages.shopify.order-results')
+@if($error)<div class="alert alert-warning">{{ $error }}</div>@endif
+@if($rows)
+    <div class="filter-bar">
+        @foreach(['orders'=>'Pending POS Orders','products'=>'Unmatched Products','inventory'=>'Pending Stock'] as $key=>$label)
+            <a class="{{ $tab===$key?'green_button':'gray_button' }}" href="{{ route('shopify.synchronization',['tab'=>$key]) }}">{{ $label }} ({{ $counts[$key] }})</a>
+        @endforeach
+        <span class="font_13_gray ml-auto">Synced POS orders: {{ $counts['synced_orders'] }}</span>
+    </div>
+    <div class="table-responsive"><table class="table table-sm">
+        <thead><tr><th>{{ $tab==='orders'?'Order':'Product' }}</th><th>Details</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+        @if($rows->isEmpty())
+            <tr><td colspan="4" class="text-center text-muted">No pending records.</td></tr>
+        @else
+            @foreach($rows as $row)
+                <tr>
+                    @if($tab==='orders')
+                        <td>{{ $row['name'] }}</td><td>{{ $row['displayFinancialStatus'] }} / {{ $row['displayFulfillmentStatus'] }}</td><td><span class="sync-badge pending">Not synced</span></td><td><a class="gray_button" href="{{ route('shopify.orders',['detail'=>$row['id']]) }}">Validate / Sync</a></td>
+                    @elseif($tab==='products')
+                        <td>{{ $row['title'] }}</td><td>{{ $row['status'] }}</td><td><span class="sync-badge pending">Not matched</span></td><td><a class="gray_button" href="{{ route('shopify.product',['id'=>basename($row['id'])]) }}">Match Product</a></td>
+                    @else
+                        <td>{{ $row['product']['title'] }}</td><td>{{ $row['title'] }} / {{ $row['location']['name'] }} / {{ $row['qty'] }} in stock</td><td><span class="sync-badge pending">Not synced</span></td><td><a class="gray_button" href="{{ route('shopify.product',['id'=>basename($row['product']['id']),'location'=>$row['location']['id']]) }}">Sync Inventory</a></td>
+                    @endif
+                </tr>
+            @endforeach
+        @endif
+        </tbody>
+    </table></div>
+    {{ $rows->onEachSide(1)->links('includes.pagination') }}
+@endif
+</div>
+@endsection

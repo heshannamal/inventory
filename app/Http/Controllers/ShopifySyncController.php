@@ -151,6 +151,7 @@ class ShopifySyncController extends Controller
         $search = $data['search'] ?? '';
         $detail = $data['detail'] ?? null;
         $listing = $record = $paginator = $error = null;
+        $orderStatuses = [];
 
         try {
             if ($detail) {
@@ -171,6 +172,10 @@ class ShopifySyncController extends Controller
             }
             $paginator = $pagination->paginate($records, $request);
             $listing = ['nodes' => $paginator->items()];
+            $ids = $detail ? [$detail] : collect($listing['nodes'])->pluck('id')->all();
+            foreach ($ids as $gid) {
+                $orderStatuses[$gid] = \domain\Facades\ShopifyFacade\ShopifyOrderFacade::readiness($gid);
+            }
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             throw $e;
         } catch (\Throwable $e) {
@@ -178,7 +183,7 @@ class ShopifySyncController extends Controller
             $error = 'Unable to retrieve Shopify POS orders. Check API permissions and connection.';
         }
 
-        return view('pages.shopify.orders', compact('search', 'detail', 'listing', 'record', 'error', 'paginator'));
+        return view('pages.shopify.orders', compact('search', 'detail', 'listing', 'record', 'error', 'paginator', 'orderStatuses'));
     }
 
     public function activity(Request $r,ShopifySyncService $s)
