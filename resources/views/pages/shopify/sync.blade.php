@@ -84,15 +84,10 @@ $colorGroups=$group->groupBy(fn($variant)=>collect($variant['selectedOptions'])-
 @php
 $qty=$v['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??null;
 $mapping=$saved->get($v['id']);
-$localQty=$mapping?($localQuantities[$mapping->id]??null):null;
-$active=$p['status']==='ACTIVE';
-$initialized=$mapping && $mapping->initialized_at;
-$requested=$mapping && $mapping->sync_requested_at && !$mapping->paused_at;
-$eligible=$active && $m && $m->sales_channel_id && $qty!==null && $qty>=0 && $v['inventoryItem']['tracked'] && !$requested && ($mapping?($localQty!==null && (!$initialized || $localQty!==$qty)):true);
-$stockStatus=!$active?'Inactive':($requested?'Activation pending':($mapping?($localQty===null?'Review required':(!$initialized?'Verify baseline':($localQty===$qty?'Synced':'Out of sync'))):($eligible?'Initial sync pending':'Not synced')));
+$eligible=$m && $m->sales_channel_id && $qty!==null && $qty>0 && !$mapping && $v['inventoryItem']['tracked'];
 $sizeName=collect($v['selectedOptions'])->first(fn($option)=>strtolower($option['name'])==='size')['value']??$v['title'];
 @endphp
-<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??($variantDefaults[$v['id']]['inventory_type_id']??'') }}" data-size="{{ $mapping->size_id??($variantDefaults[$v['id']]['size_id']??'') }}" data-color="{{ $mapping?($mapping->color_master_id??''):($variantDefaults[$v['id']]['color_master_id']??'') }}" data-mapped="{{ $mapping?'1':'0' }}" data-initialized="{{ $initialized?'1':'0' }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }} @if($mapping)<small class="text-muted d-block">Local: {{ $localQty??'Review required' }}</small>@endif</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $stockStatus==='Synced'?'ok':($eligible?'ready':'pending') }}">{{ $stockStatus }}</span></td></tr>
+<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??'' }}" data-size="{{ $mapping->size_id??'' }}" data-color="{{ $mapping->color_master_id??'' }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $mapping?'ok':($eligible?'ready':'pending') }}">{{ $mapping?'Synced':($qty===0?'No stock':($eligible?'Ready':'Not synced')) }}</span></td></tr>
 @endforeach
 @endforeach
 @empty<tr><td colspan="6">No inventory for this location.</td></tr>@endforelse
@@ -108,7 +103,7 @@ expanders.forEach(button=>button.addEventListener('click',()=>{const next=button
 <div class="modal-header"><h5 class="modal-title">Adjust Stock (Shopify Sync)</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button></div>
 <div class="modal-body"><p class="small text-muted"><i class="fas fa-info-circle" style="color:#40cdb0"></i> Confirm stock adjustment quantities before saving.</p>
 <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Product / Variant</th><th>Inventory Type *</th><th>Size *</th><th>Color</th><th>Current stock</th><th>Shopify target</th><th>Qty adjustment</th></tr></thead><tbody id="stock-sync-rows"></tbody></table></div></div>
-<div class="px-3 pb-3" id="baseline-confirmation" hidden><label class="small"><input type="checkbox" name="verify_baseline" value="1" id="verify-baseline"> I verified the starting inventory and accounted for pending online and POS sales. I confirm these quantities as the initial baseline.</label></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button><button id="confirm-stock-sync" class="btn btn-sync" disabled onclick="return confirm('Set selected local stock quantities to the Shopify quantities?')">Confirm Adjustment</button></div>
+<div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button><button id="confirm-stock-sync" class="btn btn-sync" disabled onclick="return confirm('Set selected local stock quantities to the Shopify quantities?')">Confirm Adjustment</button></div>
 </form></div></div></div>
 <template id="stock-row-template"><tr><td class="row-label"><input type="hidden" data-field="variant"></td><td><select class="form-control form-control-sm" data-field="inventory_type_id" required><option value="">Select type</option>@foreach($types as $type)<option value="{{ $type->id }}">{{ $type->name }}</option>@endforeach</select></td><td><select class="form-control form-control-sm" data-field="size_id" required><option value="">Select size</option>@foreach($sizes as $size)<option value="{{ $size->id }}">{{ $size->size_name }}</option>@endforeach</select></td><td><select class="form-control form-control-sm" data-field="color_master_id"><option value="">Common / no color</option>@foreach($colors as $color)<option value="{{ $color->id }}">{{ $color->pantone_code??$color->hex }}</option>@endforeach</select></td><td><span class="current-qty">—</span><input type="hidden" data-field="expected_local"></td><td class="row-qty"><input type="hidden" data-field="expected_shopify"></td><td class="delta-qty">—</td></tr></template>
 <script>
@@ -119,7 +114,7 @@ const refresh=()=>{if(open)open.disabled=!checks.some(c=>c.checked);all.checked=
 groups.forEach(g=>g.addEventListener('change',()=>{children(g).forEach(c=>c.checked=g.checked);refresh();}));refresh();
 if(!open)return;
 checks.forEach(c=>c.addEventListener('change',refresh));all.addEventListener('change',()=>{checks.forEach(c=>c.checked=all.checked);refresh();});
-open.addEventListener('click',()=>{const body=document.getElementById('stock-sync-rows'),confirmButton=document.getElementById('confirm-stock-sync');confirmButton.disabled=true;body.replaceChildren();const selected=checks.filter(c=>c.checked);const baseline=document.getElementById('verify-baseline');const needsBaseline=selected.some(c=>c.dataset.initialized==='0');document.getElementById('baseline-confirmation').hidden=!needsBaseline;baseline.checked=false;baseline.required=needsBaseline;selected.forEach((c,i)=>{
+open.addEventListener('click',()=>{const body=document.getElementById('stock-sync-rows'),confirmButton=document.getElementById('confirm-stock-sync');confirmButton.disabled=true;body.replaceChildren();checks.filter(c=>c.checked).forEach((c,i)=>{
 const row=document.getElementById('stock-row-template').content.cloneNode(true);
 row.querySelector('.row-label').append(document.createTextNode(c.dataset.label));row.querySelector('.row-qty').append(document.createTextNode(c.dataset.qty));
 const values={variant:c.dataset.variant,inventory_type_id:c.dataset.type,size_id:c.dataset.size,color_master_id:c.dataset.color,expected_shopify:c.dataset.qty};
@@ -129,13 +124,7 @@ const update=async()=>{const version=++revision;const local=tr.querySelector('[d
 const params=new URLSearchParams({product:c.dataset.product});for(const key of ['inventory_type_id','size_id','color_master_id'])params.set(key,tr.querySelector('[data-field="'+key+'"]').value);
 if(!params.get('inventory_type_id')||!params.get('size_id'))return;
 try{const response=await fetch(@json(route('shopify.stock-preview'))+'?'+params.toString(),{headers:{Accept:'application/json'}});if(!response.ok)throw Error('preview');const result=await response.json();if(version!==revision||!tr.isConnected)return;local.value=result.quantity;current.textContent=result.quantity;const difference=Number(c.dataset.qty)-result.quantity;delta.textContent=(difference>0?'+':'')+difference;confirmButton.disabled=Array.from(body.querySelectorAll('[data-field="expected_local"]')).some(el=>el.value==='');}catch(e){if(version===revision)current.textContent='Unavailable';}};
-tr.querySelectorAll('select').forEach(el=>{
-    if(c.dataset.mapped==='1'){
-        const hidden=document.createElement('input');hidden.type='hidden';hidden.name=el.name;hidden.value=el.value;
-        el.after(hidden);el.disabled=true;
-    }
-    el.addEventListener('change',update);
-});body.append(row);update();
+tr.querySelectorAll('select').forEach(el=>el.addEventListener('change',update));body.append(row);update();
 });const modal=document.getElementById('stock-sync-modal');
 document.body.appendChild(modal);
 if(window.jQuery&&typeof window.jQuery.fn.modal==='function'){

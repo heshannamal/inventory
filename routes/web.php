@@ -21,21 +21,9 @@ Route::get('/no-permission', function () {
 Route::group(['middleware' => ['auth', 'not.customer']], function () {
 
     Route::middleware('can:manage system api')->prefix('shopify')->name('shopify.')->group(function () {
-        Route::get('/mapping', [App\Http\Controllers\ShopifyOnboardingController::class, 'products'])->name('mapping');
-        Route::post('/mapping', [App\Http\Controllers\ShopifyOnboardingController::class, 'saveProducts'])->name('mapping.save');
-        Route::get('/options', [App\Http\Controllers\ShopifyOnboardingController::class, 'options'])->name('options');
-        Route::post('/options', [App\Http\Controllers\ShopifyOnboardingController::class, 'saveOption'])->name('options.save');
-        Route::get('/queue', [App\Http\Controllers\ShopifyOnboardingController::class, 'queue'])->name('queue');
-        Route::post('/queue/{id}/retry', [App\Http\Controllers\ShopifyOnboardingController::class, 'retryJob'])->whereNumber('id')->name('queue.retry');
-        Route::post('/events/{id}/retry', [App\Http\Controllers\ShopifyOnboardingController::class, 'retryEvent'])->whereNumber('id')->name('events.retry');
-        Route::post('/outbound', [App\Http\Controllers\ShopifyOnboardingController::class, 'outbound'])->name('outbound');
-        Route::get('/events', [App\Http\Controllers\ShopifyOnboardingController::class, 'events'])->name('events');
         Route::get('/products', [App\Http\Controllers\ShopifySyncController::class, 'products'])->name('products');
         Route::get('/inventory', [App\Http\Controllers\ShopifySyncController::class, 'inventory'])->name('inventory');
-        Route::post('/orders/import', [App\Http\Controllers\ShopifySyncController::class, 'importOrder'])->name('orders.import');
         Route::get('/orders', [App\Http\Controllers\ShopifySyncController::class, 'orders'])->name('orders');
-        Route::get('/synchronization', [App\Http\Controllers\ShopifySyncController::class, 'synchronization'])->name('synchronization');
-        Route::post('/synchronization', [App\Http\Controllers\ShopifySyncController::class, 'activation'])->name('activation');
         Route::get('/activity', [App\Http\Controllers\ShopifySyncController::class, 'activity'])->name('activity');
         Route::get('/product/{id}', [App\Http\Controllers\ShopifySyncController::class, 'product'])->whereNumber('id')->name('product');
         Route::post('/product/{id}/match', [App\Http\Controllers\ShopifySyncController::class, 'matchProduct'])->whereNumber('id')->name('match');

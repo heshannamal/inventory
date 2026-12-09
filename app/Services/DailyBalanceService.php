@@ -83,7 +83,6 @@ class DailyBalanceService
         $baseQuery = Order::where('inventory_type_id', self::getPosInventoryTypeId())
             ->where('sales_channel_id', self::getPosSalesChannelId())
             ->where('payment_status', 1)
-            ->where(fn ($q) => $q->whereNull('order_source')->orWhere('order_source', '!=', 'shopify_pos'))
             ->whereBetween('created_at', [$start, $end]);
 
         $cashQuery = (clone $baseQuery)->where('payment_method', 'cash');

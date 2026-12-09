@@ -90,6 +90,3 @@ Route::prefix('v1')->middleware('api.token.auth:inventory_products_api')->group(
 //         'version'   => '1.0.0'
 //     ]);
 // });
-
-// Shopify authenticates this endpoint using its signed raw request body.
-Route::post('/webhooks/shopify', [\App\Http\Controllers\Api\ShopifyWebhookController::class, 'receive']);

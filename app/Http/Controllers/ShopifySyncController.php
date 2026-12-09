@@ -19,11 +19,11 @@ class ShopifySyncController extends Controller
         ]);
 
         $location = $filters['location'] ?? null;
-        $status = $filters['status'] ?? ($mode === 'inventory' ? 'ACTIVE' : '');
+        $status = $filters['status'] ?? '';
         $search = $filters['search'] ?? '';
         $pagination = app(ShopifyPaginationService::class);
         $product = $listing = $paginator = $local = $error = null;
-        $completion = $locations = $localQuantities = $variantDefaults = [];
+        $completion = $locations = [];
         $matches = $saved = $channels = $types = $sizes = $colors = collect();
 
         try {
@@ -43,8 +43,7 @@ class ShopifySyncController extends Controller
                 $productId = $product['id'] ?? null;
                 $records = $pagination->records(
                     ['location-variants', $location, $productId, $search, $status],
-                    fn ($cursor) => $sync->variants($location, $productId, $cursor, $search, $status, 100),
-                    $mode === 'products'
+                    fn ($cursor) => $sync->variants($location, $productId, $cursor, $search, $status, 100)
                 );
 
                 if ($mode === 'products') {
@@ -77,10 +76,6 @@ class ShopifySyncController extends Controller
             $saved = DB::table('shopify_stock_matches')
                 ->whereIn('product_match_id', $matches->pluck('id'))
                 ->where('location_gid', $location)->get()->keyBy('variant_gid');
-            $localQuantities = $sync->mappedStocks($saved->values(), $matches);
-            if ($mode !== 'products') {
-                $variantDefaults = \domain\Facades\ShopifyFacade\ShopifyMappingFacade::defaults($listing['nodes'], $location);
-            }
             $channels = SalesChannel::where('is_active', 1)->orderBy('name')->get();
             $types = InventoryType::where('is_active', 1)->orderBy('name')->get();
             $sizes = Size::where('active', 1)->whereIn('size_type', [1,2])
@@ -95,7 +90,7 @@ class ShopifySyncController extends Controller
         return view('pages.shopify.sync', compact(
             'mode', 'id', 'product', 'listing', 'paginator', 'locations', 'location',
             'status', 'search', 'matches', 'saved', 'local', 'channels', 'types',
-            'sizes', 'colors', 'error', 'completion', 'localQuantities', 'variantDefaults'
+            'sizes', 'colors', 'error', 'completion'
         ));
     }
 
@@ -133,36 +128,11 @@ class ShopifySyncController extends Controller
         abort_if($rows->count()>1,422,'Duplicate local stocks require review.');
         return response()->json(['quantity'=>(int)($rows->first()->stock_qty??0)]);
     }
-    public function synchronization(Request $request, ShopifySyncService $sync)
-    {
-        $matches = $sync->matches()->get()->keyBy('id');
-        $rows = \App\Models\ShopifyStockMatch::whereIn('product_match_id', $matches->keys())
-            ->orderByDesc('id')->paginate(25)->withQueryString();
-        $products = SubProduct::whereIn('id', $matches->pluck('sub_product_id')->unique())->get()->keyBy('id');
-        $quantities = $sync->mappedStocks(collect($rows->items()), $matches);
-
-        return view('pages.shopify.synchronization', compact('rows', 'matches', 'products', 'quantities'));
-    }
-
-    public function activation(Request $request)
-    {
-        abort_unless($request->user()->can('manage stock adjustment'), 403);
-        $data = $request->validate([
-            'ids' => 'required|array|min:1|max:25',
-            'ids.*' => 'required|integer|distinct',
-            'action' => 'required|in:request,pause',
-        ]);
-        return $this->perform(
-            fn () => \domain\Facades\ShopifyFacade\ShopifyActivationFacade::requestActivation($data['ids'], $data['action'] === 'request'),
-            'Synchronization settings saved.'
-        );
-    }
-
     public function stock(Request $r,ShopifySyncService $s)
     {
         abort_unless($r->user()->can('manage stock adjustment'),403);
-        $d=$r->validate(['location'=>['required','regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D'],'items'=>'required|array|min:1|max:25','items.*.variant'=>['required','distinct','regex:/^gid:\/\/shopify\/ProductVariant\/[0-9]+$/D'],'items.*.inventory_type_id'=>'required|integer','items.*.size_id'=>'required|integer','items.*.color_master_id'=>'nullable|integer','items.*.expected_shopify'=>'required|integer|min:0','items.*.expected_local'=>'required|integer','verify_baseline'=>'nullable|accepted']);
-        return $this->perform(fn()=>$s->sync($d['items'],$d['location'],$r->boolean('verify_baseline')),'Selected stock synchronized. Only quantity differences create adjustments.');
+        $d=$r->validate(['location'=>['required','regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D'],'items'=>'required|array|min:1|max:25','items.*.variant'=>['required','distinct','regex:/^gid:\/\/shopify\/ProductVariant\/[0-9]+$/D'],'items.*.inventory_type_id'=>'required|integer','items.*.size_id'=>'required|integer','items.*.color_master_id'=>'nullable|integer','items.*.expected_shopify'=>'required|integer|min:1','items.*.expected_local'=>'required|integer']);
+        return $this->perform(fn()=>$s->sync($d['items'],$d['location']),'Selected stock synchronized. Only quantity differences create adjustments.');
     }
     private function perform(callable $work,string $message)
     {
@@ -171,16 +141,6 @@ class ShopifySyncController extends Controller
         catch(\RuntimeException $e){report($e);return back()->with('shopify_error',get_class($e)===\RuntimeException::class?$e->getMessage():'Synchronization failed. Check application logs.');}
         catch(\Throwable $e){report($e);return back()->with('shopify_error','Synchronization failed. Check application logs.');}
     }
-    public function importOrder(Request $request)
-    {
-        abort_unless($request->user()->can('manage stock adjustment'), 403);
-        $data = $request->validate(['order' => ['required', 'regex:/^gid:\/\/shopify\/Order\/[0-9]+$/D']]);
-        return $this->perform(
-            fn () => \domain\Facades\ShopifyFacade\ShopifyOrderFacade::import($data['order']),
-            'Shopify POS order imported into Encore Inventory.'
-        );
-    }
-
     public function orders(Request $request, ShopifySyncService $sync, ShopifyPaginationService $pagination)
     {
         $data = $request->validate([
@@ -191,7 +151,6 @@ class ShopifySyncController extends Controller
         $search = $data['search'] ?? '';
         $detail = $data['detail'] ?? null;
         $listing = $record = $paginator = $error = null;
-        $imported = collect();
 
         try {
             if ($detail) {
@@ -199,20 +158,17 @@ class ShopifySyncController extends Controller
                 $records = $pagination->records(['order-lines', $detail],
                     fn ($cursor) => $sync->api->order($detail, $cursor)['lineItems']);
             } else {
-                $records = $pagination->records(['pos-orders', $search],
-                    fn ($cursor) => $sync->api->listing('orders', $cursor, 'source_name:pos'.($search !== '' ? ' AND ('.$search.')' : ''), 100));
+                $records = $pagination->records(['orders', $search],
+                    fn ($cursor) => $sync->api->listing('orders', $cursor, $search, 100));
             }
             $paginator = $pagination->paginate($records, $request);
             $listing = ['nodes' => $paginator->items()];
-            $imported = \App\Models\ShopifyOrderMatch::where('store', $sync->api->store())
-                ->whereIn('order_gid', $detail ? [$detail] : collect($listing['nodes'])->pluck('id'))
-                ->get()->keyBy('order_gid');
         } catch (\Throwable $e) {
             report($e);
             $error = 'Unable to retrieve Shopify orders. Check API permissions and connection.';
         }
 
-        return view('pages.shopify.orders', compact('search', 'detail', 'listing', 'record', 'error', 'paginator', 'imported'));
+        return view('pages.shopify.orders', compact('search', 'detail', 'listing', 'record', 'error', 'paginator'));
     }
 
     public function activity(Request $r,ShopifySyncService $s)
