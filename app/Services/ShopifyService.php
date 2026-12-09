@@ -78,6 +78,14 @@ class ShopifyService
         return $this->query('query($id: ID!, $after: String) { order(id: $id) { name sourceName createdAt displayFinancialStatus displayFulfillmentStatus lineItems(first: 25, after: $after) { nodes { id title variantTitle sku quantity originalUnitPriceSet { shopMoney { amount currencyCode } } } pageInfo { hasNextPage endCursor } } } }', ['id'=>$id, 'after'=>$cursor])['order'] ?? throw new RuntimeException('Order not found.');
     }
 
+    public function adjustInventory(array $input, string $key): void
+    {
+        $result = $this->query('mutation($input:InventoryAdjustQuantitiesInput!,$key:String!){inventoryAdjustQuantities(input:$input) @idempotent(key:$key){inventoryAdjustmentGroup{reason} userErrors{code message}}}', ['input'=>$input,'key'=>$key])['inventoryAdjustQuantities'];
+        if (!empty($result['userErrors']) || empty($result['inventoryAdjustmentGroup'])) {
+            throw new RuntimeException('Shopify rejected stock movement: '.($result['userErrors'][0]['code']??'UNKNOWN'));
+        }
+    }
+
     public function update(array $data): void
     {
         $current = (int) $data['current'];

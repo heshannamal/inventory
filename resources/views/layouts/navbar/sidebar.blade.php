@@ -1437,8 +1437,15 @@
         </a>
         <div id="shopify-panel" class="collapse{{ request()->routeIs('shopify.*') ? ' show' : '' }}">
           <ul class="nav nav-sm flex-column">
-          @foreach(['products'=>'Products','inventory'=>'Inventory','orders'=>'POS Orders','synchronization'=>'Synchronization','activity'=>'Activity History'] as $key=>$label)
-          <li class="nav-item"><a class="nav-link {{ request()->routeIs('shopify.'.$key) || ($key==='products' && request()->routeIs('shopify.product')) ? 'active' : '' }}" style="padding-left:2rem" href="{{ route('shopify.'.$key) }}">{{ $label }}</a></li>
+          @php
+              $shopifyCounts = [];
+              $shopifyStore = strtolower(trim((string)config('services.shopify.store')));
+              if ($shopifyStore !== '') {
+                  $shopifyCounts = \Illuminate\Support\Facades\Cache::get('shopify.pending.'.hash('sha256',$shopifyStore),[]);
+              }
+          @endphp
+          @foreach(['products'=>'Products','inventory'=>'Inventory','orders'=>'POS Orders','synchronization'=>'Synchronization','auto-sync'=>'Auto Sync','comparison'=>'Inventory Comparison','activity'=>'Activity History'] as $key=>$label)
+          <li class="nav-item"><a class="nav-link {{ request()->routeIs('shopify.'.$key) || ($key==='products' && request()->routeIs('shopify.product')) ? 'active' : '' }}" style="padding-left:2rem" href="{{ route('shopify.'.$key) }}">{{ $label }} @if(in_array($key,['products','inventory']) && !empty($shopifyCounts[$key]))<span class="badge bg-danger ml-auto">{{ $shopifyCounts[$key] }}</span>@endif</a></li>
           @endforeach
           </ul>
         </div>

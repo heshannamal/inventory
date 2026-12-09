@@ -29,13 +29,38 @@ class ShopifySynchronizationController extends Controller
         return view('pages.shopify.synchronization',compact('tab','rows','counts','error','complete','automatic','channelActive'));
     }
 
+    public function autoLogs(ShopifySyncService $sync)
+    {
+        $logs = \App\Models\ShopifyAutoSyncLog::where('store',$sync->api->store())->latest('id')->paginate(25);
+        $movements = \App\Models\ShopifyAutoMovement::where('store',$sync->api->store())->where('status','!=','completed')->latest('id')->limit(50)->get();
+        return view('pages.shopify.auto-sync',compact('logs','movements'));
+    }
+
+    public function comparison(Request $request, ShopifyReadinessService $readiness, ShopifyPaginationService $pagination)
+    {
+        $filters = $request->validate(['search'=>'nullable|string|max:150','different'=>'nullable|boolean','page'=>'nullable|integer|min:1']);
+        $rows = null;
+        $error = null;
+        try {
+            $records = $readiness->snapshot()['comparison'];
+            $search = strtolower($filters['search']??'');
+            $records = $records->filter(fn ($row)=>($search==='' || str_contains(strtolower($row['product']['title'].' '.$row['title']),$search))
+                && (!$request->boolean('different') || !$row['mapped'] || $row['local']!==$row['qty']));
+            $rows = $pagination->paginate($records->sortBy(fn ($row)=>$row['product']['title'].' '.$row['title'])->values(),$request);
+        } catch (\Throwable $e) {
+            report($e);
+            $error = 'Unable to compare inventory. Check Shopify connection and migrations.';
+        }
+        return view('pages.shopify.comparison',compact('rows','error'));
+    }
+
     public function automatic(Request $request, ShopifyReadinessService $readiness)
     {
         abort_unless($request->user()->can('manage orders') && $request->user()->can('manage stock adjustment'),403);
         $data = $request->validate(['enabled'=>'required|boolean']);
         try {
             $readiness->setAutomatic((bool)$data['enabled']);
-            return back()->with('success','Automatic synchronization preference saved.');
+            return back()->with('success','Automatic synchronization setting saved.');
         } catch (\Throwable $e) {
             report($e);
             return back()->with('shopify_error',get_class($e)===\RuntimeException::class?$e->getMessage():'Unable to verify synchronization status.');

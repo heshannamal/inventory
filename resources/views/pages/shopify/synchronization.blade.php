@@ -24,8 +24,6 @@
                 </form>
             @endcan
         @endcan
-        <div class="small text-muted">Preference only — automatic processing will be developed later.</div>
-        @if(!$complete)<div class="small text-muted">Complete all initial synchronization checks to enable.</div>@endif
         @if($automatic && !$complete)<div class="small text-danger">Readiness lost; automatic synchronization is not eligible.</div>@endif
     </div>
 </div>

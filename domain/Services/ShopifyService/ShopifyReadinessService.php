@@ -34,6 +34,7 @@ class ShopifyReadinessService
             $imported = $links->filter(fn ($link) => $existingOrders->has($link->order_id))->pluck('order_gid')->flip();
             $pendingOrders = $orders->reject(fn ($order) => $imported->has($order['id']))->values();
             $pendingStock = collect();
+            $comparison = collect();
             $localStocks = \App\Models\MasterStock::whereIn('sub_product_id',$matches->pluck('sub_product_id'))->get()->groupBy(fn ($stock) => hash('sha256',implode('|',[$stock->sub_product_id,$stock->inventory_type_id,$stock->size_id,$stock->color_master_id??'null'])));
             $locations = $sync->locations();
             if (!$locations || $products->isEmpty()) throw new \RuntimeException('No active products or locations available for verification.');
@@ -45,6 +46,9 @@ class ShopifyReadinessService
                     $mapping = $saved->get($variant['id'].'|'.$location['id']);
                     $stockRows = $mapping ? $localStocks->get($mapping->target_key,collect()) : collect();
                     $validMatch = $validMatches->get($variant['product']['id']);
+                    $localQty = $stockRows->count()===1 ? (int)$stockRows->first()->stock_qty : null;
+                    $mapped = $mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $stockRows->count()===1 && is_int($qty) && $qty>=0;
+                    $comparison->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'options'=>$variant['selectedOptions']??[],'qty'=>$qty,'local'=>$localQty,'location'=>$location,'mapping'=>$mapping,'mapped'=>(bool)$mapped]);
                     if ($mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $stockRows->count()===1 && is_int($qty) && $qty>=0 && (int)$stockRows->first()->stock_qty===$qty) continue;
                     $issue = !$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : 'Stock or mapping mismatch');
                     $pendingStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>$issue]);
@@ -54,7 +58,8 @@ class ShopifyReadinessService
 
         $channelActive = \App\Models\SalesChannel::where('is_active',1)->whereKey(2)->exists();
         $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0;
-        return compact('counts','pendingOrders','pendingProducts','pendingStock','complete','channelActive');
+        \Illuminate\Support\Facades\Cache::put('shopify.pending.'.hash('sha256',$sync->api->store()),$counts,now()->addMinutes(10));
+        return compact('counts','pendingOrders','pendingProducts','pendingStock','complete','channelActive','comparison');
     }
 
     public function setting(): ?ShopifySyncSetting
@@ -64,6 +69,10 @@ class ShopifyReadinessService
 
     public function setAutomatic(bool $enabled): void
     {
+        if ($enabled && $this->setting()?->automatic_sync) return;
+        if ($enabled && \App\Models\ShopifyAutoMovement::where('store',$this->sync->api->store())->where('status','!=','completed')->exists()) {
+            throw new RuntimeException('Resolve outstanding automatic stock movements before enabling synchronization.');
+        }
         if ($enabled && !$this->snapshot()['complete']) {
             throw new RuntimeException('Complete all initial synchronization checks before enabling automatic synchronization.');
         }
@@ -73,8 +82,9 @@ class ShopifyReadinessService
                 'automatic_sync'=>$enabled,
                 'updated_by'=>auth()->id(),
                 'enabled_at'=>$enabled?now():null,
+                'log_start_id'=>$enabled?(int)\App\Models\InventoryTransactionLog::max('id'):null,
             ]);
-            $this->sync->activity('automatic_sync_setting',$enabled?'Automatic synchronization preference enabled':'Automatic synchronization preference disabled',['enabled'=>$enabled,'sales_channel_id'=>2]);
+            $this->sync->activity('automatic_sync_setting',$enabled?'Automatic synchronization enabled':'Automatic synchronization disabled',['enabled'=>$enabled,'sales_channel_id'=>2]);
         });
     }
 }
