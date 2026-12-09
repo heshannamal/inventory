@@ -74,7 +74,8 @@ class ShopifyOrderService
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('variant_gid');
             $prepared = [];
             $subtotal = 0;
-            $inventoryType = $channel = null;
+            $inventoryType = null;
+            $channel = 2; // Encore Custom sales channel for Shopify POS orders.
             $stockDeltas = [];
 
             foreach ($lines as $line) {
@@ -87,9 +88,8 @@ class ShopifyOrderService
                 $product = SubProduct::where('active', 1)->findOrFail($match->sub_product_id);
                 if (!$match->sales_channel_id) throw new RuntimeException('Missing sales channel mapping.');
                 $inventoryType ??= (int) $mapping->inventory_type_id;
-                $channel ??= (int) $match->sales_channel_id;
-                if ($inventoryType !== (int) $mapping->inventory_type_id || $channel !== (int) $match->sales_channel_id) {
-                    throw new RuntimeException('Mixed local inventory types or sales channels require review.');
+                if ($inventoryType !== (int) $mapping->inventory_type_id) {
+                    throw new RuntimeException('Mixed local inventory types require review.');
                 }
                 $qty = (int) $line['quantity'];
                 if ($qty < 1 || $qty !== (int) $line['currentQuantity']) throw new RuntimeException('Edited or invalid order item requires review.');

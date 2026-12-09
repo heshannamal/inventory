@@ -114,9 +114,9 @@ class OrderController extends Controller
 
                     $data[] = [
                         'id'                  => $order->id,
-                        'order_number'        => '#' . $this->order_number($order->id) . $returnBadgeHtml,
+                        'order_number'        => '#' . $this->order_number($order->id) . ($order->order_source === 'shopify_pos' ? ' <span class="badge bg-info ms-1" style="font-size:10px;">POS</span>' : '') . $returnBadgeHtml,
                         'date'                => $this->order_date($order->created_at, 'd M, Y'),
-                        'sales_channel'       => $order->order_source === 'shopify_pos' ? 'Shopify POS' : ($order->salesChannel->name ?? ''),
+                        'sales_channel'       => $order->salesChannel->name ?? '',
                         'customer'            => $order->userDetails->email ?? '',
                         'sub_total'           => $subTotalHtml,
                         'items_count'         => $itemsCountHtml,
