@@ -28,6 +28,7 @@ Route::group(['middleware' => ['auth', 'not.customer']], function () {
         Route::get('/events', [App\Http\Controllers\ShopifyOnboardingController::class, 'events'])->name('events');
         Route::get('/products', [App\Http\Controllers\ShopifySyncController::class, 'products'])->name('products');
         Route::get('/inventory', [App\Http\Controllers\ShopifySyncController::class, 'inventory'])->name('inventory');
+        Route::post('/orders/import', [App\Http\Controllers\ShopifySyncController::class, 'importOrder'])->name('orders.import');
         Route::get('/orders', [App\Http\Controllers\ShopifySyncController::class, 'orders'])->name('orders');
         Route::get('/synchronization', [App\Http\Controllers\ShopifySyncController::class, 'synchronization'])->name('synchronization');
         Route::post('/synchronization', [App\Http\Controllers\ShopifySyncController::class, 'activation'])->name('activation');

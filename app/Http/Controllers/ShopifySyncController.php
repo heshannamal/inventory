@@ -171,6 +171,16 @@ class ShopifySyncController extends Controller
         catch(\RuntimeException $e){report($e);return back()->with('shopify_error',get_class($e)===\RuntimeException::class?$e->getMessage():'Synchronization failed. Check application logs.');}
         catch(\Throwable $e){report($e);return back()->with('shopify_error','Synchronization failed. Check application logs.');}
     }
+    public function importOrder(Request $request)
+    {
+        abort_unless($request->user()->can('manage stock adjustment'), 403);
+        $data = $request->validate(['order' => ['required', 'regex:/^gid:\/\/shopify\/Order\/[0-9]+$/D']]);
+        return $this->perform(
+            fn () => \domain\Facades\ShopifyFacade\ShopifyOrderFacade::import($data['order']),
+            'Shopify POS order imported into Encore Inventory.'
+        );
+    }
+
     public function orders(Request $request, ShopifySyncService $sync, ShopifyPaginationService $pagination)
     {
         $data = $request->validate([
@@ -181,6 +191,7 @@ class ShopifySyncController extends Controller
         $search = $data['search'] ?? '';
         $detail = $data['detail'] ?? null;
         $listing = $record = $paginator = $error = null;
+        $imported = collect();
 
         try {
             if ($detail) {
@@ -188,17 +199,20 @@ class ShopifySyncController extends Controller
                 $records = $pagination->records(['order-lines', $detail],
                     fn ($cursor) => $sync->api->order($detail, $cursor)['lineItems']);
             } else {
-                $records = $pagination->records(['orders', $search],
-                    fn ($cursor) => $sync->api->listing('orders', $cursor, $search, 100));
+                $records = $pagination->records(['pos-orders', $search],
+                    fn ($cursor) => $sync->api->listing('orders', $cursor, 'source_name:pos'.($search !== '' ? ' AND ('.$search.')' : ''), 100));
             }
             $paginator = $pagination->paginate($records, $request);
             $listing = ['nodes' => $paginator->items()];
+            $imported = \App\Models\ShopifyOrderMatch::where('store', $sync->api->store())
+                ->whereIn('order_gid', $detail ? [$detail] : collect($listing['nodes'])->pluck('id'))
+                ->get()->keyBy('order_gid');
         } catch (\Throwable $e) {
             report($e);
             $error = 'Unable to retrieve Shopify orders. Check API permissions and connection.';
         }
 
-        return view('pages.shopify.orders', compact('search', 'detail', 'listing', 'record', 'error', 'paginator'));
+        return view('pages.shopify.orders', compact('search', 'detail', 'listing', 'record', 'error', 'paginator', 'imported'));
     }
 
     public function activity(Request $r,ShopifySyncService $s)

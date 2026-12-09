@@ -5,7 +5,7 @@
         </div>
 
         <div class="col-auto">
-            <span class="font_12_white">Order #{{ $odHelper->order_number($order->id) }}</span>
+            <span class="font_12_white">Order #{{ $odHelper->order_number($order->id) }}</span>@if($order->order_source === 'shopify_pos') <span class="badge bg-info">Shopify POS {{ $order->external_order_number }}</span>@endif
         </div>
 
         {{-- <div class="col-auto ml-auto">

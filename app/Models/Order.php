@@ -10,6 +10,9 @@ class Order extends Model
 {
     use SoftDeletes;
     protected $fillable = [
+        'order_source',
+        'external_order_number',
+        'external_order_key',
         'user_id',
         'inventory_type_id',
         'sales_channel_id',
