@@ -28,6 +28,7 @@
     </div>
 </div>
 @if($rows)
+    @if(!empty($counts['blocked_inventory']))<div class="alert alert-warning">{{ $counts['blocked_inventory'] }} inactive local stock destinations require review in <a href="{{ route('shopify.comparison',['different'=>1]) }}">Inventory Comparison</a>. These are excluded from active pending counts.</div>@endif
     <div class="filter-bar">
         @foreach(['orders'=>'Pending POS Orders','products'=>'Unmatched Products','inventory'=>'Pending Stock'] as $key=>$label)
             <a class="{{ $tab===$key?'green_button':'gray_button' }}" href="{{ route('shopify.synchronization',['tab'=>$key]) }}">{{ $label }} ({{ $counts[$key] }})</a>

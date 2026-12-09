@@ -34,6 +34,7 @@ class ShopifyReadinessService
             $imported = $links->filter(fn ($link) => $existingOrders->has($link->order_id))->pluck('order_gid')->flip();
             $pendingOrders = $orders->reject(fn ($order) => $imported->has($order['id']))->values();
             $pendingStock = collect();
+            $blockedStock = collect();
             $comparison = collect();
             $localStocks = \App\Models\MasterStock::whereIn('sub_product_id',$matches->pluck('sub_product_id'))->get()->groupBy(fn ($stock) => hash('sha256',implode('|',[$stock->sub_product_id,$stock->inventory_type_id,$stock->size_id,$stock->color_master_id??'null'])));
             $locations = $sync->locations();
@@ -49,17 +50,21 @@ class ShopifyReadinessService
                     $localQty = $stockRows->count()===1 && (bool)$stockRows->first()->is_active ? (int)$stockRows->first()->stock_qty : null;
                     $mapped = $mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0;
                     $comparison->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'options'=>$variant['selectedOptions']??[],'qty'=>$qty,'local'=>$localQty,'location'=>$location,'mapping'=>$mapping,'mapped'=>(bool)$mapped]);
-                    if ($mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $stockRows->count()===1 && is_int($qty) && $qty>=0 && (int)$stockRows->first()->stock_qty===$qty) continue;
+                    if ($stockRows->count()===1 && !(bool)$stockRows->first()->is_active) {
+                        $blockedStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>'Local stock inactive']);
+                        continue;
+                    }
+                    if ($mapped && $localQty===$qty) continue;
                     $issue = !$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : (!(bool)$stockRows->first()->is_active ? 'Local stock inactive' : 'Stock or mapping mismatch'));
                     $pendingStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>$issue]);
                 }
             }
-            $counts = ['orders'=>$pendingOrders->count(),'products'=>$pendingProducts->count(),'inventory'=>$pendingStock->count(),'synced_orders'=>$orders->count()-$pendingOrders->count()];
+            $counts = ['orders'=>$pendingOrders->count(),'products'=>$pendingProducts->count(),'inventory'=>$pendingStock->count(),'synced_orders'=>$orders->count()-$pendingOrders->count(),'blocked_inventory'=>$blockedStock->count()];
 
         $channelActive = \App\Models\SalesChannel::where('is_active',1)->whereKey(2)->exists();
-        $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0;
-        \Illuminate\Support\Facades\Cache::put('shopify.pending.'.hash('sha256',$sync->api->store()),$counts,now()->addMinutes(10));
-        return compact('counts','pendingOrders','pendingProducts','pendingStock','complete','channelActive','comparison');
+        $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0 && $blockedStock->isEmpty();
+        \Illuminate\Support\Facades\Cache::put('shopify.pending.active.v2.'.hash('sha256',$sync->api->store()),$counts,now()->addMinutes(10));
+        return compact('counts','pendingOrders','pendingProducts','pendingStock','complete','channelActive','comparison','blockedStock');
     }
 
     public function setting(): ?ShopifySyncSetting

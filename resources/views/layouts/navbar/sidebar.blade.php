@@ -1441,7 +1441,7 @@
               $shopifyCounts = [];
               $shopifyStore = strtolower(trim((string)config('services.shopify.store')));
               if ($shopifyStore !== '') {
-                  $shopifyCounts = \Illuminate\Support\Facades\Cache::get('shopify.pending.'.hash('sha256',$shopifyStore),[]);
+                  $shopifyCounts = \Illuminate\Support\Facades\Cache::get('shopify.pending.active.v2.'.hash('sha256',$shopifyStore),[]);
               }
           @endphp
           @foreach(['products'=>'Products','inventory'=>'Inventory','orders'=>'POS Orders','synchronization'=>'Synchronization','auto-sync'=>'Auto Sync','comparison'=>'Inventory Comparison','activity'=>'Activity History'] as $key=>$label)

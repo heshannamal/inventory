@@ -28,6 +28,9 @@ class ShopifySyncController extends Controller
 
         try {
             $locations = $sync->locations();
+            if ($location && !collect($locations)->contains('id',$location)) {
+                $location = null;
+            }
             if ($mode !== 'products' && !$location) {
                 $location = $locations[0]['id'] ?? null;
             }
