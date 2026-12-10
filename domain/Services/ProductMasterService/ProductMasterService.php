@@ -38,7 +38,7 @@ class ProductMasterService
                 continue;
             }
 
-            foreach (['mockup_img_1', 'mockup_img_2', 'mockup_img_3', 'mockup_img_4', 'mockup_img'] as $field) {
+            foreach (['mockup_img_1', 'mockup_img_2', 'mockup_img_3'] as $field) {
                 $url = $this->resolveImageUrl($source->{$field} ?? null, true);
                 if ($url !== null) {
                     $images[] = $url;
