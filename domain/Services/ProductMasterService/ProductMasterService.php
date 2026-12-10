@@ -41,7 +41,7 @@ class ProductMasterService
 
     private function resolveImageUrl(?string $value, bool $remote): ?string
     {
-        $value = trim($value ?? '');
+        $value = str_replace('\\', '/', trim($value ?? ''));
         if ($value === '' || in_array(strtolower($value), ['null', 'undefined'], true)) {
             return null;
         }
@@ -52,7 +52,7 @@ class ProductMasterService
         }
 
         $filename = strtolower(basename(rawurldecode($path)));
-        if (preg_match('/^(?:product[_-])?(?:no[_-]?image(?:[_-]available)?|placeholder|default[_-]image)(?:\.[a-z0-9]+)?$/i', $filename)) {
+        if (preg_match('/(?:no[\s_-]*image|image[\s_-]*not[\s_-]*available|placeholder|default[\s_-]*image)/i', $filename)) {
             return null;
         }
 
@@ -64,7 +64,19 @@ class ProductMasterService
             return null;
         }
 
-        return $remote ? ec_asset($value) : asset($value);
+        $relative = ltrim($path, '/');
+        if ($remote) {
+            $base = rtrim((string) config('app.ec_app_url'), '/');
+            // Legacy records sometimes already contain the assets prefix.
+            if (str_ends_with(strtolower($base), '/assets') && str_starts_with(strtolower($relative), 'assets/')) {
+                $relative = substr($relative, 7);
+            }
+        }
+        $encoded = implode('/', array_map(
+            static fn ($part) => rawurlencode(rawurldecode($part)),
+            explode('/', $relative)
+        ));
+        return $remote ? ec_asset($encoded) : asset($encoded);
     }
 
     /**
