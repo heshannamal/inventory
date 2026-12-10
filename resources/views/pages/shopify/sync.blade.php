@@ -18,6 +18,12 @@
 .shopify-sync .group-head{background:#fff}.shopify-sync .variant-head td{background:#333;color:#fff;font-size:11px;padding:5px 8px}.shopify-sync .color-head td{background:#eee}.shopify-sync .variant-row td{background:#f5f5f5;border:0;padding:8px}.shopify-sync [hidden]{display:none!important}
 .shopify-sync .expand-stock{border:0;background:transparent;color:#222;padding:4px 8px}.shopify-sync .match-section{border-top:1px solid #ddd;padding-top:16px;margin-top:16px}
 #stock-sync-modal .modal-dialog{width:calc(100% - 60px);max-width:1200px;margin-left:auto;margin-right:auto}#stock-sync-modal .modal-content{border:0;border-radius:12px}#stock-sync-modal .modal-header{padding:16px 22px}#stock-sync-modal .modal-title{font-size:16px;font-weight:600}#stock-sync-modal .modal-body{padding:20px 22px}#stock-sync-modal .modal-footer{background:#f7f8fa;padding:16px 22px}#stock-sync-modal .form-control{min-width:105px;font-size:12px}#stock-sync-modal .table th{background:#333;color:#fff;font-size:11px;padding:10px}#stock-sync-modal .table td{font-size:12px;vertical-align:middle}#stock-sync-modal .btn-sync{background:#40cdb0;color:#fff;border:0}#stock-sync-modal .btn-secondary{background:#aaa;border:0}
+/* Select2 color controls: match existing form sizing. */
+.shopify-sync .select2-container, #stock-sync-modal .select2-container{max-width:100%}
+#stock-sync-modal .stock-color-select + .select2-container{min-width:155px}
+#stock-sync-modal .select2-container .select2-selection--single{height:31px;font-size:12px}
+#stock-sync-modal .select2-container .select2-selection--single .select2-selection__rendered{line-height:29px}
+#stock-sync-modal .select2-container .select2-selection--single .select2-selection__arrow{height:29px}
 @media(max-width:767px){.shopify-sync{margin:0;padding:12px!important}.shopify-sync .filter-bar{align-items:stretch!important}#stock-sync-modal .modal-dialog{width:calc(100% - 16px)}}
 </style>
 <div class="shopify-sync p-3">
@@ -37,7 +43,7 @@
 <div class="col-lg-6 mb-2"><label class="small font-weight-bold">Matching local product</label><select id="local-product" name="sub_product_id" class="form-control" style="width:100%" required>@if($local)<option value="{{ $local->id }}" selected>{{ $local->product_name }} ({{ $local->sub_product_no }})</option>@endif</select></div>
 <div class="col-lg-3 mb-2"><label class="small font-weight-bold">Sales channel</label><select name="sales_channel_id" class="form-control" required><option value="">Select sales channel</option>@foreach($channels as $channel)<option value="{{ $channel->id }}" @if(($match->sales_channel_id??null)==$channel->id) selected @endif>{{ $channel->name }}</option>@endforeach</select></div>
 <div class="col-lg-3 mb-2"><label class="small font-weight-bold">Default inventory type</label><select name="default_inventory_type_id" class="form-control"><option value="">Select inventory type</option>@foreach($types as $type)<option value="{{ $type->id }}" @if(($match->default_inventory_type_id??null)==$type->id) selected @endif>{{ $type->name }}</option>@endforeach</select></div>
-<div class="col-lg-6 mb-2"><label class="small font-weight-bold">Default color</label><select name="default_color_master_id" class="form-control"><option value="">Common / no color</option>@foreach($colors as $color)<option value="{{ $color->id }}" @if(($match->default_color_master_id??null)==$color->id) selected @endif>{{ $color->pantone_code??$color->hex }}</option>@endforeach</select></div>
+<div class="col-lg-6 mb-2"><label class="small font-weight-bold">Default color</label><select id="default-color" name="default_color_master_id" class="form-control" style="width:100%"><option value="">Common / no color</option>@foreach($colors as $color)<option value="{{ $color->id }}" @if(($match->default_color_master_id??null)==$color->id) selected @endif>{{ $color->pantone_code??$color->hex }}</option>@endforeach</select></div>
 <div class="col-lg-3 mb-2"><a href="{{ route('shopify.synchronization',['tab'=>'sizes']) }}" class="small">Manage global size matching</a></div>
 <div class="col-lg-3 mb-2"><button class="btn btn-sync w-100" type="submit"><i class="fas fa-check"></i> Save</button></div>
 </div>@include('pages.shopify.status',['label'=>$completion[$product['id']]??'Not synced'])
@@ -118,7 +124,7 @@ expanders.forEach(button=>button.addEventListener('click',()=>{const next=button
 <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Product / Variant</th><th>Inventory Type *</th><th>Size *</th><th>Color</th><th>Current stock</th><th>Shopify target</th><th>Qty adjustment</th></tr></thead><tbody id="stock-sync-rows"></tbody></table></div></div>
 <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button><button id="confirm-stock-sync" class="btn btn-sync" disabled onclick="return confirm('Set selected local stock quantities to the Shopify quantities?')">Confirm Adjustment</button></div>
 </form></div></div></div>
-<template id="stock-row-template"><tr><td class="row-label"><input type="hidden" data-field="variant"></td><td><select class="form-control form-control-sm" data-field="inventory_type_id" required><option value="">Select type</option>@foreach($types as $type)<option value="{{ $type->id }}">{{ $type->name }}</option>@endforeach</select></td><td><select class="form-control form-control-sm" data-field="size_id" required><option value="">Select size</option>@foreach($sizes as $size)<option value="{{ $size->id }}">{{ $size->size_name }}</option>@endforeach</select></td><td><select class="form-control form-control-sm" data-field="color_master_id"><option value="">Common / no color</option>@foreach($colors as $color)<option value="{{ $color->id }}">{{ $color->pantone_code??$color->hex }}</option>@endforeach</select></td><td><span class="current-qty">—</span><input type="hidden" data-field="expected_local"></td><td class="row-qty"><input type="hidden" data-field="expected_shopify"></td><td class="delta-qty">—</td></tr></template>
+<template id="stock-row-template"><tr><td class="row-label"><input type="hidden" data-field="variant"></td><td><select class="form-control form-control-sm" data-field="inventory_type_id" required><option value="">Select type</option>@foreach($types as $type)<option value="{{ $type->id }}">{{ $type->name }}</option>@endforeach</select></td><td><select class="form-control form-control-sm" data-field="size_id" required><option value="">Select size</option>@foreach($sizes as $size)<option value="{{ $size->id }}">{{ $size->size_name }}</option>@endforeach</select></td><td><select class="form-control form-control-sm stock-color-select" data-field="color_master_id" style="width:100%"><option value="">Common / no color</option>@foreach($colors as $color)<option value="{{ $color->id }}">{{ $color->pantone_code??$color->hex }}</option>@endforeach</select></td><td><span class="current-qty">—</span><input type="hidden" data-field="expected_local"></td><td class="row-qty"><input type="hidden" data-field="expected_shopify"></td><td class="delta-qty">—</td></tr></template>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
 const checks=Array.from(document.querySelectorAll('.stock-choice:not(:disabled)')), all=document.getElementById('select-all'), open=document.getElementById('open-stock-modal'), groups=Array.from(document.querySelectorAll('.group-choice'));
@@ -127,7 +133,14 @@ const refresh=()=>{const selected=checks.filter(c=>c.checked).length;if(open){op
 groups.forEach(g=>g.addEventListener('change',()=>{children(g).forEach(c=>c.checked=g.checked);refresh();}));refresh();
 if(!open)return;
 checks.forEach(c=>c.addEventListener('change',refresh));all.addEventListener('change',()=>{checks.forEach(c=>c.checked=all.checked);refresh();});
-open.addEventListener('click',()=>{if(checks.filter(c=>c.checked).length>25)return;const body=document.getElementById('stock-sync-rows'),confirmButton=document.getElementById('confirm-stock-sync');confirmButton.disabled=true;body.replaceChildren();checks.filter(c=>c.checked).forEach((c,i)=>{
+open.addEventListener('click',()=>{if(checks.filter(c=>c.checked).length>25)return;const body=document.getElementById('stock-sync-rows'),confirmButton=document.getElementById('confirm-stock-sync');confirmButton.disabled=true;
+const modal=document.getElementById('stock-sync-modal');
+document.body.appendChild(modal);
+const jq=window.jQuery;
+if(jq && typeof jq.fn.select2==='function'){
+    jq(body).find('.select2-hidden-accessible').each(function(){jq(this).select2('destroy');});
+}
+body.replaceChildren();checks.filter(c=>c.checked).forEach((c,i)=>{
 const row=document.getElementById('stock-row-template').content.cloneNode(true);
 row.querySelector('.row-label').append(document.createTextNode(c.dataset.label));row.querySelector('.row-qty').append(document.createTextNode(c.dataset.qty));
 const values={variant:c.dataset.variant,inventory_type_id:c.dataset.type,size_id:c.dataset.size,color_master_id:c.dataset.color,expected_shopify:c.dataset.qty};
@@ -137,9 +150,22 @@ const update=async()=>{const version=++revision;const local=tr.querySelector('[d
 const params=new URLSearchParams({product:c.dataset.product});for(const key of ['inventory_type_id','size_id','color_master_id'])params.set(key,tr.querySelector('[data-field="'+key+'"]').value);
 if(!params.get('inventory_type_id')||!params.get('size_id'))return;
 try{const response=await fetch(@json(route('shopify.stock-preview'))+'?'+params.toString(),{headers:{Accept:'application/json'}});if(!response.ok)throw Error('preview');const result=await response.json();if(version!==revision||!tr.isConnected)return;local.value=result.quantity;current.textContent=result.quantity;const difference=Number(c.dataset.qty)-result.quantity;delta.textContent=(difference>0?'+':'')+difference;confirmButton.disabled=Array.from(body.querySelectorAll('[data-field="expected_local"]')).some(el=>el.value==='');}catch(e){if(version===revision)current.textContent='Unavailable';}};
-tr.querySelectorAll('select').forEach(el=>el.addEventListener('change',update));body.append(row);update();
-});const modal=document.getElementById('stock-sync-modal');
-document.body.appendChild(modal);
+body.append(row);
+const colorSelect=tr.querySelector('.stock-color-select');
+tr.querySelectorAll('select:not(.stock-color-select)').forEach(el=>el.addEventListener('change',update));
+if(jq && typeof jq.fn.select2==='function'){
+    jq(colorSelect).select2({
+        width:'100%',
+        dropdownParent:jq(modal),
+        placeholder:'Common / no color',
+        allowClear:true,
+        minimumResultsForSearch:0
+    }).on('change.shopifyStockColor',update);
+}else{
+    colorSelect.addEventListener('change',update);
+}
+update();
+});
 if(window.jQuery&&typeof window.jQuery.fn.modal==='function'){
     const instance=window.jQuery(modal);instance.modal('show');
     modal.querySelectorAll('[data-dismiss="modal"]').forEach(b=>b.onclick=()=>instance.modal('hide'));
@@ -160,7 +186,16 @@ if(window.jQuery&&typeof window.jQuery.fn.modal==='function'){
 </div>
 @if($product)
 <script>
-$(function(){ $('#local-product').select2({width:'100%',placeholder:'Search local product name or number',ajax:{url:@json(route('shopify.local-products')),dataType:'json',delay:250,data:p=>({q:p.term||''}),processResults:r=>r}}); });
+$(function(){
+    if(typeof $.fn.select2 !== 'function') return;
+    $('#local-product').select2({width:'100%',placeholder:'Search local product name or number',ajax:{url:@json(route('shopify.local-products')),dataType:'json',delay:250,data:p=>({q:p.term||''}),processResults:r=>r}});
+    $('#default-color').select2({
+        width:'100%',
+        placeholder:'Common / no color',
+        allowClear:true,
+        minimumResultsForSearch:0
+    });
+});
 </script>
 @endif
 @endsection
