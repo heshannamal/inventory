@@ -149,49 +149,32 @@ class ShopifySyncController extends Controller
         catch(\RuntimeException $e){report($e);return back()->with('shopify_error',get_class($e)===\RuntimeException::class?$e->getMessage():'Synchronization failed. Check application logs.');}
         catch(\Throwable $e){report($e);return back()->with('shopify_error','Synchronization failed. Check application logs.');}
     }
-    public function orders(Request $request, ShopifySyncService $sync, ShopifyPaginationService $pagination)
+    public function orders(Request $request, ShopifySyncService $sync)
     {
         $data = $request->validate([
-            'search' => 'nullable|string|max:200',
-            'detail' => 'nullable|regex:/^gid:\/\/shopify\/Order\/[0-9]+$/D',
-            'page' => 'nullable|integer|min:1',
+            'search'=>'nullable|string|max:200',
+            'detail'=>'nullable|regex:/^gid:\/\/shopify\/Order\/[0-9]+$/D',
         ]);
         $search = $data['search'] ?? '';
         $detail = $data['detail'] ?? null;
-        $listing = $record = $paginator = $error = null;
-        $orderStatuses = [];
-
-        try {
-            if ($detail) {
-                $record = $sync->api->order($detail, null);
-                if (($record['sourceName'] ?? null) !== 'pos') {
-                    abort(404, 'POS order not found.');
-                }
-                $records = $pagination->records(['order-lines', $detail],
-                    fn ($cursor) => $sync->api->order($detail, $cursor)['lineItems']);
-            } else {
-                $query = 'source_name:pos';
-                if ($search !== '') {
-                    $query .= ' AND "'.addcslashes($search, '"\\').'"';
-                }
-                $records = $pagination->records(['pos-orders', $query],
-                    fn ($cursor) => $sync->api->listing('orders', $cursor, $query, 100))
-                    ->filter(fn ($order) => ($order['sourceName'] ?? null) === 'pos')->values();
+        $query = \App\Models\ShopifyOrderMatch::where('store',$sync->api->store())
+            ->where('automatic',true)->whereHas('order',fn ($q)=>$q->where('sales_channel_id',2));
+        $record = null;
+        $rows = null;
+        if ($detail) {
+            $record = (clone $query)->where('order_gid',$detail)
+                ->with(['order.orderItems.subProductDetail','order.orderItems.sizeDetail','order.orderItems.colorDetail','order.paymentMethodDetail'])->firstOrFail();
+        } else {
+            if ($search !== '') {
+                $query->where(function ($q) use ($search) {
+                    $q->where('order_number','like','%'.$search.'%');
+                    $number = ltrim($search,'#');
+                    if (ctype_digit($number)) $q->orWhere('order_id',(int)$number);
+                });
             }
-            $paginator = $pagination->paginate($records, $request);
-            $listing = ['nodes' => $paginator->items()];
-            $ids = $detail ? [$detail] : collect($listing['nodes'])->pluck('id')->all();
-            foreach ($ids as $gid) {
-                $orderStatuses[$gid] = \domain\Facades\ShopifyFacade\ShopifyOrderFacade::readiness($gid);
-            }
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
-            throw $e;
-        } catch (\Throwable $e) {
-            report($e);
-            $error = 'Unable to retrieve Shopify POS orders. Check API permissions and connection.';
+            $rows = $query->with('order')->latest('created_at')->latest('id')->paginate(25)->withQueryString();
         }
-
-        return view('pages.shopify.orders', compact('search', 'detail', 'listing', 'record', 'error', 'paginator', 'orderStatuses'));
+        return view('pages.shopify.orders',compact('search','detail','record','rows'));
     }
 
     public function activity(Request $r,ShopifySyncService $s)

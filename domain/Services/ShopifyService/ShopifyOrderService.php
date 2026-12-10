@@ -137,8 +137,12 @@ class ShopifyOrderService
     {
         $store = $this->sync->api->store();
         $key = hash('sha256',$store.'|'.$gid);
+        $setting = \App\Models\ShopifySyncSetting::where('store',$store)->where('automatic_sync',true)->first();
+        if (!$setting?->enabled_at) throw new RuntimeException('Automatic synchronization is OFF.');
         $remote = $this->fetch($gid);
-        return DB::transaction(function () use ($gid,$remote,$store,$key) {
+        if (Carbon::parse($remote['createdAt'])->lt($setting->enabled_at)) throw new RuntimeException('Order predates the current automatic synchronization activation.');
+        return DB::transaction(function () use ($gid,$remote,$store,$key,$setting) {
+            if (!\App\Models\ShopifySyncSetting::whereKey($setting->id)->where('automatic_sync',true)->where('enabled_at',$setting->enabled_at)->lockForUpdate()->first()) throw new RuntimeException('Automatic synchronization is OFF or activation changed.');
             if ($existing = $this->imported()->where('source_key',$key)->lockForUpdate()->first()) return $existing->order_id;
             $data = $this->prepare($remote,true);
             $order = new Order([
@@ -152,7 +156,7 @@ class ShopifyOrderService
             $order->created_at = $data['created'];
             $order->save();
             // Unique source key rolls back the entire transaction on concurrent duplicate imports.
-            ShopifyOrderMatch::create(['store'=>$store,'order_gid'=>$gid,'source_key'=>$key,'order_id'=>$order->id,'order_number'=>$remote['name'],'shopify_created_at'=>$data['created']]);
+            ShopifyOrderMatch::create(['store'=>$store,'order_gid'=>$gid,'source_key'=>$key,'order_id'=>$order->id,'order_number'=>$remote['name'],'shopify_created_at'=>$data['created'],'automatic'=>true]);
             $billing = OrderBillingDetail::create(['order_id'=>$order->id,'user_id'=>$data['customer']->id,'first_name'=>'Walk In']);
             OrderPaymentDetail::create(['order_id'=>$order->id,'order_billing_detail_id'=>$billing->id,'payment_method_id'=>$data['paymentId'],
                 'sub_total'=>$data['subtotal'],'shipping_fee'=>$data['shipping'],'sales_tax'=>$data['tax'],'invoice_total'=>$data['total'],

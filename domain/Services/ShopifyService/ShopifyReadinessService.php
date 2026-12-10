@@ -78,15 +78,26 @@ class ShopifyReadinessService
     public function snapshot(): array
     {
         $catalog = $this->catalogSnapshot();
-        $sync = $this->sync;
-        $pagination = $this->pagination;
-            $orders = $pagination->records(['pos-orders','source_name:pos'],fn ($cursor) => $sync->api->listing('orders',$cursor,'source_name:pos',100),false)
-                ->filter(fn ($order) => ($order['sourceName']??null)==='pos');
-            $links = ShopifyOrderFacade::imported()->get();
-            $existingOrders = \App\Models\Order::whereIn('id',$links->pluck('order_id'))->where('sales_channel_id',2)->pluck('id')->flip();
-            $imported = $links->filter(fn ($link) => $existingOrders->has($link->order_id))->pluck('order_gid')->flip();
-            $pendingOrders = $orders->reject(fn ($order) => $imported->has($order['id']))->values();
-        $counts = $catalog['counts'] + ['orders'=>$pendingOrders->count(),'synced_orders'=>$orders->count()-$pendingOrders->count()];
+        $setting = $this->setting();
+        $links = ShopifyOrderFacade::imported()->get();
+        $existingOrders = \App\Models\Order::whereIn('id',$links->pluck('order_id'))->where('sales_channel_id',2)->pluck('id')->flip();
+        $imported = $links->filter(fn ($link) => $existingOrders->has($link->order_id));
+        $pendingOrders = collect();
+        // Initial stock represents the balance at activation, not a historical sales ledger.
+        // Never read or import pre-activation POS orders as part of initial setup.
+        if ($setting?->automatic_sync) {
+            if (!$setting->enabled_at) throw new RuntimeException('Missing automatic synchronization activation time.');
+            $cutoff = $setting->enabled_at->copy()->utc();
+            $query = 'source_name:pos AND created_at:>="'.$cutoff->format('Y-m-d\TH:i:s\Z').'"';
+            $orders = $this->pagination->records(['auto-pos-orders',$query],
+                fn ($cursor) => $this->sync->api->listing('orders',$cursor,$query,100),false)
+                ->filter(fn ($order) => ($order['sourceName']??null)==='pos'
+                    && \Carbon\Carbon::parse($order['createdAt'])->gte($cutoff));
+            $known = $imported->pluck('order_gid')->flip();
+            $pendingOrders = $orders->reject(fn ($order) => $known->has($order['id']))->values();
+        }
+        $counts = $catalog['counts'] + ['orders'=>$pendingOrders->count(),
+            'synced_orders'=>$imported->where('automatic',true)->count()];
         $channelActive = \App\Models\SalesChannel::where('is_active',1)->whereKey(2)->exists();
         $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0 && $catalog['blockedStock']->isEmpty();
         return array_merge($catalog, compact('counts','pendingOrders','complete','channelActive'));
@@ -114,16 +125,19 @@ class ShopifyReadinessService
         if ($enabled && \App\Models\ShopifyAutoMovement::where('store',$this->sync->api->store())->where('status','!=','completed')->exists()) {
             throw new RuntimeException('Resolve outstanding automatic stock movements before enabling synchronization.');
         }
+        // Capture the cutoff before verification so a new sale during verification is not silently skipped.
+        $activation = $enabled ? now()->startOfSecond() : null;
+        $logStart = $enabled ? (int)\App\Models\InventoryTransactionLog::max('id') : null;
         if ($enabled && !$this->snapshot()['complete']) {
             throw new RuntimeException('Complete all initial synchronization checks before enabling automatic synchronization.');
         }
 
-        DB::transaction(function () use ($enabled) {
+        DB::transaction(function () use ($enabled,$activation,$logStart) {
             ShopifySyncSetting::updateOrCreate(['store'=>$this->sync->api->store()],[
                 'automatic_sync'=>$enabled,
                 'updated_by'=>auth()->id(),
-                'enabled_at'=>$enabled?now():null,
-                'log_start_id'=>$enabled?(int)\App\Models\InventoryTransactionLog::max('id'):null,
+                'enabled_at'=>$activation,
+                'log_start_id'=>$logStart,
             ]);
             $this->sync->activity('automatic_sync_setting',$enabled?'Automatic synchronization enabled':'Automatic synchronization disabled',['enabled'=>$enabled,'sales_channel_id'=>2]);
         });

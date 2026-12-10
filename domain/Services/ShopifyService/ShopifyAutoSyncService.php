@@ -23,7 +23,7 @@ class ShopifyAutoSyncService
             $setting = $this->readiness->setting();
             if (!$setting?->automatic_sync) {
                 // Read-only scan keeps sidebar counts current while paused.
-                $this->readiness->snapshot();
+                $this->readiness->catalogSnapshot();
                 return;
             }
             $snapshot = $this->readiness->snapshot();
@@ -86,7 +86,7 @@ class ShopifyAutoSyncService
         if (!$lock->get()) throw new RuntimeException('Synchronization is currently processing.');
         try {
             if ($this->readiness->setting()?->automatic_sync) throw new RuntimeException('Turn automatic synchronization OFF first.');
-            if (!$this->readiness->snapshot()['complete']) throw new RuntimeException('Reconcile stock and import pending POS orders before closing reviewed movements.');
+            if (!$this->readiness->snapshot()['complete']) throw new RuntimeException('Reconcile stock before closing reviewed movements.');
             DB::transaction(function () use ($store) {
                 $rows = ShopifyAutoMovement::where('store',$store)->where('status','!=','completed')->lockForUpdate()->get();
                 foreach ($rows as $row) {
