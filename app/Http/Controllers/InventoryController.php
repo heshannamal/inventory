@@ -107,11 +107,8 @@ class InventoryController extends Controller
                 $statusClass = 'draft_card';
 
                 $defaultImageUrl = asset('assets/img/products/product_no_image.png');
-                if($subProduct->mockup_img_1){
-                    $imageUrl = ec_asset($subProduct->mockup_img_1);
-                } else {
-                    $imageUrl = $defaultImageUrl;
-                }
+                $front = $subProduct->mockup_img_1 ?: ($subProduct->product?->mockup_img_1);
+                $imageUrl = $front ? ec_asset($front) : $defaultImageUrl;
 
                 $salesChannelsArray = [];
                 if(isset($subProduct->activeSalesChannelSubProducts) && $subProduct->activeSalesChannelSubProducts->count() > 0){
