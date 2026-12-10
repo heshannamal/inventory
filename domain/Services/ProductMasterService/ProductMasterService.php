@@ -73,8 +73,8 @@ class ProductMasterService
                 $name = !empty($detail->product_name) ? $detail->product_name : $defaultName;
                 $price = $detail->product_price !== null ? (float) $detail->product_price : $defaultPrice;
                 $mainImage = $detail->product_main_image ? $detail->product_main_image_url : $mainImage;
-                $subImage1 = $detail->product_sub_image_1 ? $detail->product_sub_image_1_url : $subImage1;
-                $subImage2 = $detail->product_sub_image_2 ? $detail->product_sub_image_2_url : $subImage2;
+                $subImage1 = $detail->product_sub_image_1_url;
+                $subImage2 = $detail->product_sub_image_2_url;
                 $subImage3 = $detail->product_sub_image_3_url;
                 $hasCustomDisplay = true;
             } else {
