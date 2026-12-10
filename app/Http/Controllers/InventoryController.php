@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use App\Traits\BarcodeHelper;
 use App\Models\Product;
-use App\Models\ProductDisplayDetail;
-use domain\Facades\ProductMasterFacade\ProductMasterFacade;
 use App\Models\SubProduct;
 use App\Models\SubProductPrice;
 use App\Models\MasterStock;
@@ -66,11 +64,6 @@ class InventoryController extends Controller
             // Get inventory type model
             $inventoryTypeModel = $inventory_type ? InventoryTypeFacade::getTypeById($inventory_type) : null;
             $filteredProducts = [];
-            // Custom display images are scoped to the selected inventory type.
-            $displayDetails = $inventoryTypeModel
-                ? ProductDisplayDetail::where('inventory_type_id', $inventoryTypeModel->id)
-                    ->whereIn('sub_product_id', $allSubProducts->pluck('id'))->get()->keyBy('sub_product_id')
-                : collect();
 
             foreach ($allSubProducts as $subProduct) {
                 // Calculate total stock
@@ -113,9 +106,12 @@ class InventoryController extends Controller
                 $status = 'draft';
                 $statusClass = 'draft_card';
 
-                $defaultImageUrl = ProductMasterFacade::imagePlaceholder();
-                $imageCandidates = ProductMasterFacade::imageCandidates($subProduct, $displayDetails->get($subProduct->id));
-                $imageUrl = $imageCandidates[0] ?? $defaultImageUrl;
+                $defaultImageUrl = asset('assets/img/products/product_no_image.png');
+                if($subProduct->mockup_img_1){
+                    $imageUrl = ec_asset($subProduct->mockup_img_1);
+                } else {
+                    $imageUrl = $defaultImageUrl;
+                }
 
                 $salesChannelsArray = [];
                 if(isset($subProduct->activeSalesChannelSubProducts) && $subProduct->activeSalesChannelSubProducts->count() > 0){
@@ -135,7 +131,6 @@ class InventoryController extends Controller
                     'product_no' => $subProduct->sub_product_no ?? $subProduct->id,
                     'sub_product_no' => $subProduct->sub_product_no ?? '',
                     'image' => $imageUrl,
-                    'image_candidates' => $imageCandidates,
                     'status' => $status,
                     'status_class' => $statusClass,
                     'status_text' => ucfirst($status),
