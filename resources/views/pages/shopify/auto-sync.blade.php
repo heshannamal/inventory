@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('topic')<span class="top_topic_text">Shopify Auto Sync</span>@endsection
+@section('topic')<span class="top_topic_text">Shopify Auto Sync Logs</span>@endsection
 @section('content')
 @include('pages.shopify.theme')
 <div class="shopify-page">
