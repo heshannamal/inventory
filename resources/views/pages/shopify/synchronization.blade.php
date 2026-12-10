@@ -34,7 +34,6 @@
     <div>
         <span class="font_13_gray">Synchronization Status</span>
         <span class="sync-badge {{ $complete?'ok':'pending' }}">{{ $error?'Unable to verify':($complete?'Completed':'Incomplete') }}</span>
-        <div class="small text-muted">Encore Custom — Sales Channel 2</div>
         @if(!$channelActive && !$error)<div class="small text-danger">Sales channel 2 is unavailable.</div>@endif
     </div>
     <div>
