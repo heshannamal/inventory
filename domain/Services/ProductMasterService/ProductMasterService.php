@@ -29,10 +29,20 @@ class ProductMasterService
             }
         }
 
-        foreach (['mockup_img_1', 'mockup_img_2', 'mockup_img_3'] as $field) {
-            $url = $this->resolveImageUrl($product->{$field} ?? null, true);
-            if ($url !== null) {
-                $images[] = $url;
+        // The inventory and API models expose the same parent through different
+        // relations. Both callers already eager-load their respective parent.
+        $parent = $product->productDetails ?? $product->product ?? null;
+
+        foreach ([$product, $parent] as $source) {
+            if ($source === null) {
+                continue;
+            }
+
+            foreach (['mockup_img_1', 'mockup_img_2', 'mockup_img_3', 'mockup_img_4', 'mockup_img'] as $field) {
+                $url = $this->resolveImageUrl($source->{$field} ?? null, true);
+                if ($url !== null) {
+                    $images[] = $url;
+                }
             }
         }
 
