@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Traits\BarcodeHelper;
 use App\Models\Product;
 use App\Models\ProductDisplayDetail;
-use App\Services\ProductImageService;
+use domain\Facades\ProductMasterFacade\ProductMasterFacade;
 use App\Models\SubProduct;
 use App\Models\SubProductPrice;
 use App\Models\MasterStock;
@@ -66,7 +66,6 @@ class InventoryController extends Controller
             // Get inventory type model
             $inventoryTypeModel = $inventory_type ? InventoryTypeFacade::getTypeById($inventory_type) : null;
             $filteredProducts = [];
-            $imageService = app(ProductImageService::class);
             // Custom display images are scoped to the selected inventory type.
             $displayDetails = $inventoryTypeModel
                 ? ProductDisplayDetail::where('inventory_type_id', $inventoryTypeModel->id)
@@ -114,8 +113,8 @@ class InventoryController extends Controller
                 $status = 'draft';
                 $statusClass = 'draft_card';
 
-                $defaultImageUrl = $imageService->placeholder();
-                $imageCandidates = $imageService->candidates($subProduct, $displayDetails->get($subProduct->id));
+                $defaultImageUrl = ProductMasterFacade::imagePlaceholder();
+                $imageCandidates = ProductMasterFacade::imageCandidates($subProduct, $displayDetails->get($subProduct->id));
                 $imageUrl = $imageCandidates[0] ?? $defaultImageUrl;
 
                 $salesChannelsArray = [];

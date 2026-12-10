@@ -3,10 +3,10 @@
 namespace Tests\Unit;
 
 use App\Models\ProductDisplayDetail;
-use App\Services\ProductImageService;
+use domain\Services\ProductMasterService\ProductMasterService;
 use Tests\TestCase;
 
-class ProductImageServiceTest extends TestCase
+class ProductMasterImageTest extends TestCase
 {
     public function test_missing_primary_uses_secondary_and_excludes_placeholder(): void
     {
@@ -20,7 +20,7 @@ class ProductImageServiceTest extends TestCase
         $this->assertSame([
             'https://example.com/images/side.jpg',
             'https://example.com/images/back.jpg',
-        ], app(ProductImageService::class)->candidates($product));
+        ], app(ProductMasterService::class)->imageCandidates($product));
     }
 
     public function test_custom_images_take_priority_and_duplicates_are_removed(): void
@@ -36,11 +36,11 @@ class ProductImageServiceTest extends TestCase
         $this->assertSame([
             'https://example.com/side.jpg',
             'https://example.com/back.jpg',
-        ], app(ProductImageService::class)->candidates($product,$detail));
+        ], app(ProductMasterService::class)->imageCandidates($product,$detail));
     }
 
     public function test_no_images_returns_empty_candidates(): void
     {
-        $this->assertSame([],app(ProductImageService::class)->candidates((object) ['mockup_img_1'=>null]));
+        $this->assertSame([],app(ProductMasterService::class)->imageCandidates((object) ['mockup_img_1'=>null]));
     }
 }
