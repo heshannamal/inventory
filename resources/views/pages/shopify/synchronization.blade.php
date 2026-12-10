@@ -2,39 +2,62 @@
 @section('topic')<span class="top_topic_text">Shopify Synchronization</span>@endsection
 @section('content')
 @include('pages.shopify.theme')
-<div class="shopify-page">
+<style>
+.shopify-synchronization .sync-tabs{display:flex;align-items:stretch;gap:24px;border-bottom:1px solid #d6d8da;margin-bottom:20px;overflow-x:auto}
+.shopify-synchronization .sync-tab{display:inline-flex;align-items:center;gap:8px;padding:12px 4px;border-bottom:3px solid transparent;color:#626b73;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap}
+.shopify-synchronization .sync-tab:hover{color:#198d76}
+.shopify-synchronization .sync-tab.is-active{border-bottom-color:#40cdb0;color:#198d76;font-weight:600}
+.shopify-synchronization .tab-count{font-size:11px;padding:2px 8px;border-radius:12px;background:#eff1f4;color:#626b73}
+.shopify-synchronization .is-active .tab-count{background:#e0f7ee;color:#19765a}
+.shopify-synchronization .sync-overview{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:0 0 16px;margin-bottom:20px;border-bottom:1px solid #d6d8da}
+.shopify-synchronization .auto-toggle{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;padding:4px 0;cursor:pointer;color:#5c656d;font-size:12px;font-weight:600}
+.shopify-synchronization .auto-toggle-track{position:relative;width:44px;height:24px;border-radius:24px;background:#a9afb6;transition:background .15s}
+.shopify-synchronization .auto-toggle-track:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0002;transition:transform .15s}
+.shopify-synchronization .auto-toggle[aria-checked="true"] .auto-toggle-track{background:#40cdb0}
+.shopify-synchronization .auto-toggle[aria-checked="true"] .auto-toggle-track:after{transform:translateX(20px)}
+.shopify-synchronization .auto-toggle:disabled{opacity:.45;cursor:not-allowed}
+.shopify-synchronization .auto-toggle:focus-visible,.shopify-synchronization .sync-tab:focus-visible{outline:2px solid #198d76;outline-offset:3px}
+@media(max-width:767px){.shopify-synchronization .sync-tabs{gap:16px}.shopify-synchronization .sync-overview{align-items:flex-start}.shopify-synchronization .sync-tab{font-size:12px}}
+</style>
+<div class="shopify-page shopify-synchronization">
+<nav class="sync-tabs" aria-label="Synchronization sections">
+    @foreach(['products'=>'Unmatched Products','inventory'=>'Pending Stock','sizes'=>'Size Matching'] as $key=>$label)
+        <a class="sync-tab {{ $tab===$key?'is-active':'' }}" href="{{ route('shopify.synchronization',['tab'=>$key]) }}" @if($tab===$key) aria-current="page" @endif>
+            {{ $label }}
+            @if(isset($counts[$key]))<span class="tab-count">{{ $counts[$key] }}</span>@endif
+        </a>
+    @endforeach
+</nav>
 @if($error)<div class="alert alert-warning">{{ $error }}</div>@endif
 @if(session('shopify_error'))<div class="alert alert-danger">{{ session('shopify_error') }}</div>@endif
-<div class="filter-bar d-flex flex-wrap align-items-center" style="gap:12px">
+<div class="sync-overview">
     <div>
         <span class="font_13_gray">Synchronization Status</span>
         <span class="sync-badge {{ $complete?'ok':'pending' }}">{{ $error?'Unable to verify':($complete?'Completed':'Incomplete') }}</span>
         <div class="small text-muted">Encore Custom — Sales Channel 2</div>
         @if(!$channelActive && !$error)<div class="small text-danger">Sales channel 2 is unavailable.</div>@endif
     </div>
-    <div class="ml-auto">
+    <div>
         @can('manage orders')
             @can('manage stock adjustment')
                 <form method="POST" action="{{ route('shopify.synchronization.automatic') }}" class="d-flex align-items-center" style="gap:8px">
                     @csrf
                     <input type="hidden" name="enabled" value="{{ $automatic?'0':'1' }}">
                     <label class="mb-0" for="automatic-switch">Automatic Synchronization</label>
-                    <button id="automatic-switch" type="submit" role="switch" aria-checked="{{ $automatic?'true':'false' }}" class="{{ $automatic?'green_button':'gray_button' }}" @if(!$automatic && !$complete) disabled @endif>{{ $automatic?'ON':'OFF' }}</button>
+                    <button id="automatic-switch" type="submit" role="switch" aria-label="Automatic Synchronization" aria-checked="{{ $automatic?'true':'false' }}" class="auto-toggle" @if(!$automatic && !$complete) disabled title="Complete synchronization before enabling" @endif>
+                        <span class="auto-toggle-track" aria-hidden="true"></span>
+                        <span>{{ $automatic?'ON':'OFF' }}</span>
+                    </button>
                 </form>
             @endcan
         @endcan
         @if($automatic && !$complete)<div class="small text-muted">Automatic synchronization is processing or requires review. See Auto Sync logs.</div>@endif
-        @if(!$automatic)<div class="small text-muted">Only POS sales from the next activation onward will be imported. Reconcile stock before enabling.</div>@endif
     </div>
 </div>
 @if($rows)
     @if(!empty($counts['blocked_inventory']))<div class="alert alert-warning">{{ $counts['blocked_inventory'] }} inactive local stock destinations require review in <a href="{{ route('shopify.comparison',['different'=>1]) }}">Inventory Comparison</a>. These are excluded from active pending counts.</div>@endif
-    <div class="filter-bar">
-        @foreach(['products'=>'Unmatched Products','inventory'=>'Pending Stock'] as $key=>$label)
-            <a class="{{ $tab===$key?'green_button':'gray_button' }}" href="{{ route('shopify.synchronization',['tab'=>$key]) }}">{{ $label }} ({{ $counts[$key] }})</a>
-        @endforeach
-        <a class="{{ $tab==='sizes'?'green_button':'gray_button' }}" href="{{ route('shopify.synchronization',['tab'=>'sizes']) }}">Size Matching</a>
-        <span class="font_13_gray ml-auto"><a href="{{ route('shopify.orders') }}">Auto-synced POS orders: {{ $counts['synced_orders'] }}</a></span>
+    <div class="d-flex justify-content-end mb-3">
+        <a class="font_13_gray" href="{{ route('shopify.orders') }}">Auto-synced POS orders: {{ $counts['synced_orders'] }}</a>
     </div>
     @if($tab==='sizes')
         @include('pages.shopify.size-matching')
