@@ -1442,7 +1442,7 @@
               $shopifyStore = strtolower(trim((string)config('services.shopify.store')));
               if ($shopifyStore !== '') {
                   try {
-                      $shopifyCounts = \Illuminate\Support\Facades\Cache::get('shopify.pending.active.v2.'.hash('sha256',$shopifyStore));
+                      $shopifyCounts = \Illuminate\Support\Facades\Cache::get('shopify.pending.active.v3.'.hash('sha256',$shopifyStore));
                       if (!is_array($shopifyCounts) && request()->routeIs('shopify.*')) {
                           $shopifyCounts = app(\domain\Services\ShopifyService\ShopifyReadinessService::class)->pendingCounts();
                       }
@@ -1453,8 +1453,23 @@
                   }
               }
           @endphp
-          @foreach(['products'=>'Products','inventory'=>'Inventory','orders'=>'POS Orders','synchronization'=>'Synchronization','auto-sync'=>'Auto Sync','comparison'=>'Inventory Comparison','activity'=>'Activity History'] as $key=>$label)
-          <li class="nav-item"><a class="nav-link {{ request()->routeIs('shopify.'.$key) || ($key==='products' && request()->routeIs('shopify.product')) ? 'active' : '' }}" style="padding-left:2rem" href="{{ route('shopify.'.$key) }}">{{ $label }} @if(in_array($key,['products','inventory']) && array_key_exists($key,$shopifyCounts))<span class="badge {{ $shopifyCounts[$key]>0?'bg-danger':'bg-secondary' }} ml-auto">{{ $shopifyCounts[$key] }}</span>@endif</a></li>
+          @foreach([
+              'products'=>['Products','fa-solid fa-shirt','products'],
+              'inventory'=>['Inventory','fa-solid fa-boxes-stacked','unsynced_inventory'],
+              'orders'=>['POS Orders','fa-solid fa-receipt',null],
+              'synchronization'=>['Synchronization','fa-solid fa-arrows-rotate',null],
+              'auto-sync'=>['Auto Sync Logs','fa-solid fa-list-check',null],
+              'comparison'=>['Inventory Comparison','fa-solid fa-scale-balanced',null],
+              'activity'=>['Activity History','fas fa-history',null],
+          ] as $key=>[$label,$icon,$countKey])
+          <li class="nav-item" title="{{ $label }}">
+            <a class="nav-link {{ request()->routeIs('shopify.'.$key) || ($key==='products' && request()->routeIs('shopify.product')) ? 'active' : '' }}" style="padding-left:2rem" href="{{ route('shopify.'.$key) }}">
+              <div><i class="{{ $icon }}" aria-hidden="true"></i><span>{{ $label }}</span></div>
+              @if($countKey!==null && array_key_exists($countKey,$shopifyCounts))
+                <span class="badge {{ $shopifyCounts[$countKey]>0?'bg-danger':'bg-secondary' }} ml-auto" title="Not synchronized">{{ $shopifyCounts[$countKey] }}</span>
+              @endif
+            </a>
+          </li>
           @endforeach
           </ul>
         </div>

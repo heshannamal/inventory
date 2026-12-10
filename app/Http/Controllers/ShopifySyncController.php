@@ -66,8 +66,15 @@ class ShopifySyncController extends Controller
                 $records = collect();
             }
 
-            $paginator = $pagination->paginate($records, $request);
-            $listing = ['nodes' => $paginator->items()];
+            if ($mode === 'inventory') {
+                // Paginate complete product groups, never split a product's variants between pages.
+                $groups = $records->groupBy('product.id')->values();
+                $paginator = $pagination->paginate($groups, $request, 25);
+                $listing = ['nodes' => collect($paginator->items())->flatMap(fn ($group) => $group->all())->values()->all()];
+            } else {
+                $paginator = $pagination->paginate($records, $request);
+                $listing = ['nodes' => $paginator->items()];
+            }
 
             $productIds = collect($listing['nodes'])
                 ->map(fn ($row) => $row['product']['id'] ?? $row['id'])

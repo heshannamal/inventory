@@ -28,6 +28,7 @@ class ShopifyReadinessService
                 ->filter(fn ($product) => $product['status']==='ACTIVE');
             $pendingProducts = $products->reject(fn ($product) => $validMatches->has($product['id']))->values();
             $pendingStock = collect();
+            $unsyncedStockCount = 0;
             $blockedStock = collect();
             $comparison = collect();
             $localStocks = \App\Models\MasterStock::whereIn('sub_product_id',$matches->pluck('sub_product_id'))->get()->groupBy(fn ($stock) => hash('sha256',implode('|',[$stock->sub_product_id,$stock->inventory_type_id,$stock->size_id,$stock->color_master_id??'null'])));
@@ -48,19 +49,20 @@ class ShopifyReadinessService
                         $blockedStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>'Local stock inactive']);
                         continue;
                     }
+                    if (!$mapped) $unsyncedStockCount++;
                     if ($mapped && $localQty===$qty) continue;
                     $issue = !$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : (!(bool)$stockRows->first()->is_active ? 'Local stock inactive' : 'Stock or mapping mismatch'));
                     $pendingStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>$issue]);
                 }
             }
-        $counts = ['products'=>$pendingProducts->count(),'inventory'=>$pendingStock->count(),'blocked_inventory'=>$blockedStock->count()];
+        $counts = ['products'=>$pendingProducts->count(),'inventory'=>$pendingStock->count(),'blocked_inventory'=>$blockedStock->count(),'unsynced_inventory'=>$unsyncedStockCount];
         \Illuminate\Support\Facades\Cache::put($this->countKey(),$counts,now()->addMinutes(10));
         return compact('counts','pendingProducts','pendingStock','comparison','blockedStock');
     }
 
     public function countKey(): string
     {
-        return 'shopify.pending.active.v2.'.hash('sha256',$this->sync->api->store());
+        return 'shopify.pending.active.v3.'.hash('sha256',$this->sync->api->store());
     }
 
     public function pendingCounts(): array
