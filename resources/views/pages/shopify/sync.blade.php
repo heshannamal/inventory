@@ -34,9 +34,12 @@
 <div><b>{{ $product['title'] }}</b><p>{{ $product['description'] }}</p><small>{{ $product['status'] }}</small></div></div>
 <form method="POST" action="{{ route('shopify.match',$id) }}" class="match-section">@csrf
 <div class="row align-items-end">
-<div class="col-lg-7 mb-2"><label class="small font-weight-bold">Matching local product</label><select id="local-product" name="sub_product_id" class="form-control" style="width:100%" required>@if($local)<option value="{{ $local->id }}" selected>{{ $local->product_name }} ({{ $local->sub_product_no }})</option>@endif</select></div>
+<div class="col-lg-6 mb-2"><label class="small font-weight-bold">Matching local product</label><select id="local-product" name="sub_product_id" class="form-control" style="width:100%" required>@if($local)<option value="{{ $local->id }}" selected>{{ $local->product_name }} ({{ $local->sub_product_no }})</option>@endif</select></div>
 <div class="col-lg-3 mb-2"><label class="small font-weight-bold">Sales channel</label><select name="sales_channel_id" class="form-control" required><option value="">Select sales channel</option>@foreach($channels as $channel)<option value="{{ $channel->id }}" @if(($match->sales_channel_id??null)==$channel->id) selected @endif>{{ $channel->name }}</option>@endforeach</select></div>
-<div class="col-lg-2 mb-2"><button class="btn btn-sync w-100" type="submit"><i class="fas fa-check"></i> Save</button></div>
+<div class="col-lg-3 mb-2"><label class="small font-weight-bold">Default inventory type</label><select name="default_inventory_type_id" class="form-control"><option value="">Select inventory type</option>@foreach($types as $type)<option value="{{ $type->id }}" @if(($match->default_inventory_type_id??null)==$type->id) selected @endif>{{ $type->name }}</option>@endforeach</select></div>
+<div class="col-lg-6 mb-2"><label class="small font-weight-bold">Default color</label><select name="default_color_master_id" class="form-control"><option value="">Common / no color</option>@foreach($colors as $color)<option value="{{ $color->id }}" @if(($match->default_color_master_id??null)==$color->id) selected @endif>{{ $color->pantone_code??$color->hex }}</option>@endforeach</select></div>
+<div class="col-lg-3 mb-2"><a href="{{ route('shopify.synchronization',['tab'=>'sizes']) }}" class="small">Manage global size matching</a></div>
+<div class="col-lg-3 mb-2"><button class="btn btn-sync w-100" type="submit"><i class="fas fa-check"></i> Save</button></div>
 </div>@include('pages.shopify.status',['label'=>$completion[$product['id']]??'Not synced'])
 </form>
 </div>
@@ -52,12 +55,16 @@
     $products=collect($listing['nodes']);
 @endphp
 <div class="table-responsive"><table class="table table-hover table-sm"><thead><tr><th>Product</th><th>Status</th><th>Price</th><th>Match / Channel</th><th></th></tr></thead><tbody>
-@forelse($products as $p)
+@if($products->isEmpty())
+<tr><td colspan="5">No products found.</td></tr>
+@else
+@foreach($products as $p)
 @php
     $m=$matches->get($p['id']);
 @endphp
 <tr><td><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb mr-2" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td><span class="sync-badge {{ $p['status']==='ACTIVE'?'ok':'' }}">{{ ucfirst(strtolower($p['status'])) }}</span></td><td>{{ $p['priceRangeV2']['minVariantPrice']['amount'] }} {{ $p['priceRangeV2']['minVariantPrice']['currencyCode'] }}</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td><td><a class="btn btn-sm btn-outline-secondary" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">Details</a></td></tr>
-@empty<tr><td colspan="5">No products found.</td></tr>@endforelse
+@endforeach
+@endif
 </tbody></table></div>
 @else
 <div class="d-flex justify-content-end mb-2">@can('manage stock adjustment')<button id="open-stock-modal" type="button" class="btn btn-sync btn-sm" disabled>Sync selected stock</button>@endcan</div>
@@ -66,7 +73,10 @@
 @php
     $productGroups = collect($listing['nodes'])->groupBy('product.id');
 @endphp
-@forelse($productGroups as $group)
+@if($productGroups->isEmpty())
+<tr><td colspan="6">No inventory for this location.</td></tr>
+@else
+@foreach($productGroups as $group)
 @php
 $p=$group->first()['product']; $m=$matches->get($p['id']); $groupId='p'.basename($p['id']);
 $available=$group->pluck('inventoryItem.inventoryLevel.quantities.0.quantity')->filter(fn($q)=>$q!==null);
@@ -85,12 +95,15 @@ $colorGroups=$group->groupBy(fn($variant)=>collect($variant['selectedOptions'])-
 $qty=$v['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??null;
 $mapping=$saved->get($v['id']);
 $eligible=$m && $m->sales_channel_id && $qty!==null && $qty>=0 && $p['status']==='ACTIVE' && !$mapping && $v['inventoryItem']['tracked'];
-$sizeName=collect($v['selectedOptions'])->first(fn($option)=>strtolower($option['name'])==='size')['value']??$v['title'];
+$shopifySize=\App\Services\ShopifySizeMappingService::label($v);
+$sizeName=$shopifySize??$v['title'];
+$defaultSize=$shopifySize!==null?($sizeMappings->get(\App\Services\ShopifySizeMappingService::normalize($shopifySize))->size_id??null):null;
 @endphp
-<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??'' }}" data-size="{{ $mapping->size_id??'' }}" data-color="{{ $mapping->color_master_id??'' }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $mapping?'ok':($eligible?'ready':'pending') }}">{{ $mapping?'Synced':($eligible?'Ready':'Not synced') }}</span></td></tr>
+<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??$m->default_inventory_type_id??'' }}" data-size="{{ $mapping->size_id??$defaultSize??'' }}" data-color="{{ $mapping ? ($mapping->color_master_id??'') : ($m->default_color_master_id??'') }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $mapping?'ok':($eligible?'ready':'pending') }}">{{ $mapping?'Synced':($eligible?'Ready':'Not synced') }}</span></td></tr>
 @endforeach
 @endforeach
-@empty<tr><td colspan="6">No inventory for this location.</td></tr>@endforelse
+@endforeach
+@endif
 </tbody></table></div>
 <script>document.addEventListener('DOMContentLoaded',function(){const expanders=Array.from(document.querySelectorAll('[data-expand]'));
 const expanded=id=>expanders.find(b=>b.dataset.expand===id)?.getAttribute('aria-expanded')==='true';
@@ -101,7 +114,7 @@ expanders.forEach(button=>button.addEventListener('click',()=>{const next=button
 <div class="modal fade" id="stock-sync-modal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content">
 <form method="POST" action="{{ route('shopify.sync-stock') }}">@csrf<input type="hidden" name="location" value="{{ $location }}">
 <div class="modal-header"><h5 class="modal-title">Adjust Stock (Shopify Sync)</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button></div>
-<div class="modal-body"><p class="small text-muted"><i class="fas fa-info-circle" style="color:#40cdb0"></i> Confirm stock adjustment quantities before saving.</p>
+<div class="modal-body"><p class="small text-muted"><i class="fas fa-info-circle" style="color:#40cdb0"></i> Review preselected inventory type, size and color. You can change any selection before confirming.</p>
 <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Product / Variant</th><th>Inventory Type *</th><th>Size *</th><th>Color</th><th>Current stock</th><th>Shopify target</th><th>Qty adjustment</th></tr></thead><tbody id="stock-sync-rows"></tbody></table></div></div>
 <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button><button id="confirm-stock-sync" class="btn btn-sync" disabled onclick="return confirm('Set selected local stock quantities to the Shopify quantities?')">Confirm Adjustment</button></div>
 </form></div></div></div>

@@ -24,7 +24,7 @@ class ShopifySyncController extends Controller
         $pagination = app(ShopifyPaginationService::class);
         $product = $listing = $paginator = $local = $error = null;
         $completion = $locations = [];
-        $matches = $saved = $channels = $types = $sizes = $colors = collect();
+        $matches = $saved = $channels = $types = $sizes = $colors = $sizeMappings = collect();
 
         try {
             $locations = $sync->locations();
@@ -87,6 +87,7 @@ class ShopifySyncController extends Controller
             $sizes = Size::where('active', 1)->whereIn('size_type', [1,2])
                 ->whereNotIn('id', [17,18,19,20,21,22])->orderBy('size_name')->get();
             $colors = ColorMaster::orderBy('pantone_code')->get();
+            $sizeMappings = app(\App\Services\ShopifySizeMappingService::class)->mappings();
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             throw $e;
         } catch (\Throwable $e) {
@@ -98,7 +99,7 @@ class ShopifySyncController extends Controller
         return view('pages.shopify.sync', compact(
             'mode', 'id', 'product', 'listing', 'paginator', 'locations', 'location',
             'status', 'search', 'matches', 'saved', 'local', 'channels', 'types',
-            'sizes', 'colors', 'error', 'completion'
+            'sizes', 'colors', 'error', 'completion', 'sizeMappings'
         ));
     }
 
@@ -112,12 +113,14 @@ class ShopifySyncController extends Controller
     }
     public function matchProduct(Request $r,ShopifySyncService $s,string $id)
     {
-        $d=$r->validate(['sub_product_id'=>'required|integer','sales_channel_id'=>'required|integer']);
+        $d=$r->validate(['sub_product_id'=>'required|integer','sales_channel_id'=>'required|integer','default_inventory_type_id'=>'nullable|integer','default_color_master_id'=>'nullable|integer']);
+        abort_unless($r->user()->can('manage stock adjustment'),403);
         return $this->perform(function() use($s,$id,$d){
             DB::transaction(function() use($s,$id,$d){
                 $gid='gid://shopify/Product/'.$id;
                 $s->matchProduct($gid,$d['sub_product_id']);
                 $s->channel($gid,$d['sales_channel_id']);
+                $s->saveDefaults($gid,$d['default_inventory_type_id']??null,$d['default_color_master_id']??null);
             });
         },'Product and sales channel saved.');
     }
@@ -134,6 +137,7 @@ class ShopifySyncController extends Controller
         abort_unless($match && $match->sales_channel_id,422);
         $rows=\App\Models\MasterStock::where('sub_product_id',$match->sub_product_id)->where('inventory_type_id',$d['inventory_type_id'])->where('size_id',$d['size_id'])->where('color_master_id',$d['color_master_id']??null)->get();
         abort_if($rows->count()>1,422,'Duplicate local stocks require review.');
+        abort_if($rows->first() && !(bool)$rows->first()->is_active,422,'Inactive local stock.');
         return response()->json(['quantity'=>(int)($rows->first()->stock_qty??0)]);
     }
     public function stock(Request $r,ShopifySyncService $s)

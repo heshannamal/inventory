@@ -33,8 +33,12 @@
         @foreach(['products'=>'Unmatched Products','inventory'=>'Pending Stock'] as $key=>$label)
             <a class="{{ $tab===$key?'green_button':'gray_button' }}" href="{{ route('shopify.synchronization',['tab'=>$key]) }}">{{ $label }} ({{ $counts[$key] }})</a>
         @endforeach
+        <a class="{{ $tab==='sizes'?'green_button':'gray_button' }}" href="{{ route('shopify.synchronization',['tab'=>'sizes']) }}">Size Matching</a>
         <span class="font_13_gray ml-auto"><a href="{{ route('shopify.orders') }}">Auto-synced POS orders: {{ $counts['synced_orders'] }}</a></span>
     </div>
+    @if($tab==='sizes')
+        @include('pages.shopify.size-matching')
+    @else
     <div class="table-responsive"><table class="table table-sm">
         <thead><tr><th>Product</th><th>Details</th><th>Status</th><th>Action</th></tr></thead>
         <tbody>
@@ -53,6 +57,7 @@
         @endif
         </tbody>
     </table></div>
+    @endif
     {{ $rows->onEachSide(1)->links('includes.pagination') }}
 @endif
 </div>

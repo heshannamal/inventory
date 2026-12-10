@@ -27,6 +27,7 @@ Route::group(['middleware' => ['auth', 'not.customer']], function () {
         Route::post('/auto-sync/reconcile', [App\Http\Controllers\ShopifySynchronizationController::class, 'acknowledgeAutoMovements'])->name('auto-sync.reconcile');
         Route::get('/auto-sync', [App\Http\Controllers\ShopifySynchronizationController::class, 'autoLogs'])->name('auto-sync');
         Route::get('/comparison', [App\Http\Controllers\ShopifySynchronizationController::class, 'comparison'])->name('comparison');
+        Route::post('/synchronization/sizes', [App\Http\Controllers\ShopifySynchronizationController::class, 'saveSizes'])->name('synchronization.sizes');
         Route::get('/synchronization', [App\Http\Controllers\ShopifySynchronizationController::class, 'index'])->name('synchronization');
         Route::get('/orders', [App\Http\Controllers\ShopifySyncController::class, 'orders'])->name('orders');
         Route::get('/activity', [App\Http\Controllers\ShopifySyncController::class, 'activity'])->name('activity');

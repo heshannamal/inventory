@@ -10,8 +10,9 @@ class ShopifySynchronizationController extends Controller
 {
     public function index(Request $request, ShopifySyncService $sync, ShopifyPaginationService $pagination, ShopifyReadinessService $readiness)
     {
-        $data = $request->validate(['tab'=>'nullable|in:orders,products,inventory','page'=>'nullable|integer|min:1']);
-        $tab = ($data['tab'] ?? 'products') === 'inventory' ? 'inventory' : 'products';
+        $data = $request->validate(['tab'=>'nullable|in:orders,products,inventory,sizes','page'=>'nullable|integer|min:1']);
+        $tab = in_array($data['tab']??'products',['inventory','sizes'],true) ? $data['tab'] : 'products';
+        $sizeMappings = $localSizes = collect();
         $error = null;
         $rows = null;
         $counts = [];
@@ -20,12 +21,32 @@ class ShopifySynchronizationController extends Controller
             $automatic = (bool) ($readiness->setting()->automatic_sync ?? false);
             $snapshot = $readiness->snapshot();
             ['counts'=>$counts,'pendingProducts'=>$pendingProducts,'pendingStock'=>$pendingStock,'complete'=>$complete,'channelActive'=>$channelActive] = $snapshot;
-            $rows = $pagination->paginate($tab==='inventory'?$pendingStock:$pendingProducts,$request);
+            if ($tab==='sizes') {
+                $mappingService = app(\App\Services\ShopifySizeMappingService::class);
+                $sizeMappings = $mappingService->mappings();
+                $localSizes = $mappingService->sizes();
+                $rows = $pagination->paginate($mappingService->labels(),$request,50);
+            } else {
+                $rows = $pagination->paginate($tab==='inventory'?$pendingStock:$pendingProducts,$request);
+            }
         } catch (\Throwable $e) {
             report($e);
             $error = 'Unable to load synchronization status. Check Shopify connection and migrations.';
         }
-        return view('pages.shopify.synchronization',compact('tab','rows','counts','error','complete','automatic','channelActive'));
+        return view('pages.shopify.synchronization',compact('tab','rows','counts','error','complete','automatic','channelActive','sizeMappings','localSizes'));
+    }
+
+    public function saveSizes(Request $request, \App\Services\ShopifySizeMappingService $mapping)
+    {
+        abort_unless($request->user()->can('manage stock adjustment'),403);
+        $data = $request->validate(['sizes'=>'required|array|min:1|max:100','sizes.*.label'=>'required|string|max:255','sizes.*.size_id'=>'nullable|integer']);
+        try {
+            $mapping->save($data['sizes']);
+            return back()->with('success','Size mappings saved.');
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->with('shopify_error',get_class($e)===\RuntimeException::class?$e->getMessage():'Unable to save size mappings.');
+        }
     }
 
     public function acknowledgeAutoMovements(Request $request, \domain\Services\ShopifyService\ShopifyAutoSyncService $worker)

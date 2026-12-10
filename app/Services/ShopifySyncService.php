@@ -141,6 +141,18 @@ class ShopifySyncService
         });
     }
 
+    public function saveDefaults(string $gid, ?int $type, ?int $color): void
+    {
+        if ($type !== null) InventoryType::where('is_active',1)->findOrFail($type);
+        if ($color !== null) ColorMaster::findOrFail($color);
+        $match = $this->matches()->where('product_gid',$gid)->first();
+        if (!$match) throw new RuntimeException('Match the product first.');
+        $this->matches()->where('id',$match->id)->update([
+            'default_inventory_type_id'=>$type,'default_color_master_id'=>$color,'updated_at'=>now(),
+        ]);
+        $this->activity('product_defaults','Product stock defaults saved',['product'=>$gid,'inventory_type_id'=>$type,'color_master_id'=>$color]);
+    }
+
     public function sync(array $rows,string $location): int
     {
         if (\App\Models\ShopifySyncSetting::where('store',$this->api->store())->where('automatic_sync',true)->exists()) {
