@@ -1586,9 +1586,8 @@
                                                         style="width: 16px; height: 16px; cursor: pointer;">
                                                 </td>
                                                 <td scope="col" class="table_body_text_2">
-                                                    <img src="${product.image}" alt="image"
-                                                    style="object-fit: cover; border-radius: 8px;width: 40px; height: 40px;"
-                                                    onerror="this.src='${product.default_image}'">
+                                                    <img class="inventory-product-image" alt="Product image"
+                                                    style="object-fit: cover; border-radius: 8px;width: 40px; height: 40px;">
                                                 </td>
                                                 <td scope="col" class="table_body_text_2" style="max-width: 180px; white-space: normal; word-wrap: break-word;">
                                                     ${product.product_name} (${product.product_no})
@@ -1610,6 +1609,22 @@
                                                     </button>
                                                 </td>
                                             `;
+
+                            const image = mainRow.querySelector('.inventory-product-image');
+                            const candidates = [...new Set([
+                                product.image,
+                                ...(Array.isArray(product.image_candidates) ? product.image_candidates : []),
+                                product.default_image
+                            ].filter(Boolean))];
+                            let imageIndex = 0;
+                            if (image && candidates.length) {
+                                image.addEventListener('error', () => {
+                                    imageIndex++;
+                                    if (imageIndex < candidates.length) image.src = candidates[imageIndex];
+                                });
+                                image.src = candidates[0];
+                            }
+
 
                             // Create expandable row for variants
                             // const expandableRow = document.createElement('tr');

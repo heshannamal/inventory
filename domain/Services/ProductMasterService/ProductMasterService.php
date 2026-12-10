@@ -4,10 +4,13 @@ namespace domain\Services\ProductMasterService;
 
 use App\Models\ProductDisplayDetail;
 use App\Models\SubProductPrice;
-use Carbon\Carbon;
+use App\Services\ProductImageService;
 
 class ProductMasterService
 {
+    public function __construct(private ProductImageService $images)
+    {
+    }
 
     /**
      * Binds product display details (or fallback sub product details)
@@ -61,20 +64,18 @@ class ProductMasterService
             if ($detail) {
                 $name = !empty($detail->product_name) ? $detail->product_name : $defaultName;
                 $price = $detail->product_price !== null ? (float) $detail->product_price : $defaultPrice;
-                $mainImage = $detail->product_main_image_url;
-                $subImage1 = $detail->product_sub_image_1_url;
-                $subImage2 = $detail->product_sub_image_2_url;
-                $subImage3 = $detail->product_sub_image_3_url;
                 $hasCustomDisplay = true;
             } else {
                 $name = $defaultName;
                 $price = $defaultPrice;
-                $mainImage = $subProduct->mockup_img_1 ? ec_asset($subProduct->mockup_img_1) : asset('assets/img/products/product_no_image.png');
-                $subImage1 = $subProduct->mockup_img_2 ? ec_asset($subProduct->mockup_img_2) : null;
-                $subImage2 = $subProduct->mockup_img_3 ? ec_asset($subProduct->mockup_img_3) : null;
-                $subImage3 = null;
                 $hasCustomDisplay = false;
             }
+
+            $images = $this->images->candidates($subProduct, $detail);
+            $mainImage = $images[0] ?? $this->images->placeholder();
+            $subImage1 = $images[1] ?? null;
+            $subImage2 = $images[2] ?? null;
+            $subImage3 = $images[3] ?? null;
 
             $displayDetailData = [
                 'id'                  => $detail?->id ?? null,
