@@ -16,6 +16,7 @@ class ShopifySyncController extends Controller
             'status' => 'nullable|string|max:20',
             'search' => 'nullable|string|max:150',
             'page' => 'nullable|integer|min:1',
+            'variant' => 'nullable|regex:/^gid:\/\/shopify\/ProductVariant\/[0-9]+$/D',
         ]);
 
         $location = $filters['location'] ?? null;
@@ -24,6 +25,8 @@ class ShopifySyncController extends Controller
         $pagination = app(ShopifyPaginationService::class);
         $product = $listing = $paginator = $local = $error = null;
         $completion = $locations = [];
+        $localStocks = collect();
+        $automatic = false;
         $matches = $saved = $channels = $types = $sizes = $colors = $sizeMappings = collect();
 
         try {
@@ -47,7 +50,8 @@ class ShopifySyncController extends Controller
                 $productId = $product['id'] ?? null;
                 $records = $pagination->records(
                     ['location-variants', $location, $productId, $search, $status],
-                    fn ($cursor) => $sync->variants($location, $productId, $cursor, $search, $status, 100)
+                    fn ($cursor) => $sync->variants($location, $productId, $cursor, $search, $status, 100),
+                    false
                 );
 
                 $records = $records->filter(fn ($row) => $sync->activeStock($row))->values();
@@ -66,6 +70,13 @@ class ShopifySyncController extends Controller
                 $records = collect();
             }
 
+            if ($mode === 'detail' && !empty($filters['variant'])) {
+                // Open the page containing the exact pending variant.
+                $index = $records->search(fn ($row) => $row['id'] === $filters['variant']);
+                if ($index !== false && !$request->has('page')) {
+                    $request->merge(['page' => intdiv($index, 25) + 1]);
+                }
+            }
             if ($mode === 'inventory') {
                 // Paginate complete product groups, never split a product's variants between pages.
                 $groups = $records->groupBy('product.id')->values();
@@ -89,6 +100,9 @@ class ShopifySyncController extends Controller
             $saved = DB::table('shopify_stock_matches')
                 ->whereIn('product_match_id', $matches->pluck('id'))
                 ->where('location_gid', $location)->get()->keyBy('variant_gid');
+            $localStocks = \App\Models\MasterStock::whereIn('sub_product_id', $matches->only($productIds)->pluck('sub_product_id'))->get()
+                ->groupBy(fn ($stock) => hash('sha256', implode('|', [$stock->sub_product_id, $stock->inventory_type_id, $stock->size_id, $stock->color_master_id ?? 'null'])));
+            $automatic = (bool) app(\domain\Services\ShopifyService\ShopifyReadinessService::class)->setting()?->automatic_sync;
             $channels = SalesChannel::where('is_active', 1)->orderBy('name')->get();
             $types = InventoryType::where('is_active', 1)->orderBy('name')->get();
             $sizes = Size::where('active', 1)->whereIn('size_type', [1,2])
@@ -106,7 +120,7 @@ class ShopifySyncController extends Controller
         return view('pages.shopify.sync', compact(
             'mode', 'id', 'product', 'listing', 'paginator', 'locations', 'location',
             'status', 'search', 'matches', 'saved', 'local', 'channels', 'types',
-            'sizes', 'colors', 'error', 'completion', 'sizeMappings'
+            'sizes', 'colors', 'error', 'completion', 'sizeMappings', 'localStocks', 'automatic'
         ));
     }
 

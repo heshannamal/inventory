@@ -72,7 +72,7 @@
                     @if($tab==='products')
                         <td>{{ $row['title'] }}</td><td>{{ $row['status'] }}</td><td><span class="sync-badge pending">Not matched</span></td><td><a class="gray_button" href="{{ route('shopify.product',['id'=>basename($row['id'])]) }}">Match Product</a></td>
                     @else
-                        <td>{{ $row['product']['title'] }}</td><td>{{ $row['title'] }} / {{ $row['location']['name'] }} / {{ $row['qty'] }} in stock</td><td><span class="sync-badge pending">{{ $row['issue'] }}</span></td><td><a class="gray_button" href="{{ route('shopify.product',['id'=>basename($row['product']['id']),'location'=>$row['location']['id']]) }}">Sync Inventory</a></td>
+                        <td>{{ $row['product']['title'] }}</td><td>{{ $row['title'] }} / {{ $row['location']['name'] }} / {{ $row['qty'] }} in stock @if(($row['local']??null)!==null)<small class="text-muted d-block">Encore: {{ $row['local'] }}</small>@endif</td><td><span class="sync-badge pending">{{ $row['issue'] }}</span></td><td>@if($row['qty']<0)<span class="text-muted">Correct in Shopify</span>@else<a class="gray_button" href="{{ route('shopify.product',['id'=>basename($row['product']['id']),'location'=>$row['location']['id'],'variant'=>$row['id']]) }}">Sync Inventory</a>@endif</td>
                     @endif
                 </tr>
             @endforeach

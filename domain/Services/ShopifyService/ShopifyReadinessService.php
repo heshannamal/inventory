@@ -51,8 +51,8 @@ class ShopifyReadinessService
                     }
                     if (!$mapped) $unsyncedStockCount++;
                     if ($mapped && $localQty===$qty) continue;
-                    $issue = !$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : (!(bool)$stockRows->first()->is_active ? 'Local stock inactive' : 'Stock or mapping mismatch'));
-                    $pendingStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>$issue]);
+                    $issue = is_int($qty) && $qty<0 ? 'Negative Shopify stock — correct in Shopify' : (!$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : (!(bool)$stockRows->first()->is_active ? 'Local stock inactive' : 'Stock or mapping mismatch')));
+                    $pendingStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>$issue,'local'=>$localQty]);
                 }
             }
         $counts = ['products'=>$pendingProducts->count(),'inventory'=>$pendingStock->count(),'blocked_inventory'=>$blockedStock->count(),'unsynced_inventory'=>$unsyncedStockCount];
@@ -62,7 +62,7 @@ class ShopifyReadinessService
 
     public function countKey(): string
     {
-        return 'shopify.pending.active.v3.'.hash('sha256',$this->sync->api->store());
+        return 'shopify.pending.active.v4.'.hash('sha256',$this->sync->api->store());
     }
 
     public function pendingCounts(): array

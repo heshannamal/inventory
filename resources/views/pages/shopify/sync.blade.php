@@ -100,12 +100,18 @@ $colorGroups=$group->groupBy(fn($variant)=>collect($variant['selectedOptions'])-
 @php
 $qty=$v['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??null;
 $mapping=$saved->get($v['id']);
-$eligible=$m && $m->sales_channel_id && $qty!==null && $qty>=0 && $p['status']==='ACTIVE' && !$mapping && $v['inventoryItem']['tracked'];
+$stockRows=$mapping ? $localStocks->get($mapping->target_key,collect()) : collect();
+$validMapping=$mapping && $m && (int)$mapping->product_match_id===(int)$m->id
+    && $mapping->target_key===hash('sha256',implode('|',[$m->sub_product_id,$mapping->inventory_type_id,$mapping->size_id,$mapping->color_master_id??'null']));
+$equal=$validMapping && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0 && (int)$stockRows->first()->stock_qty===$qty;
+$repairable=$validMapping && ($stockRows->isEmpty() || ($stockRows->count()===1 && (bool)$stockRows->first()->is_active));
+$eligible=!$automatic && $m && $m->sales_channel_id && is_int($qty) && $qty>=0 && $p['status']==='ACTIVE' && (!$mapping || ($repairable && !$equal)) && $v['inventoryItem']['tracked'];
+$stockStatus=$qty<0?'Negative Shopify stock':($equal?'Synced':($mapping?($repairable?'Stock mismatch':'Mapping requires review'):($eligible?'Ready':'Not synced')));
 $shopifySize=\App\Services\ShopifySizeMappingService::label($v);
 $sizeName=$shopifySize??$v['title'];
 $defaultSize=$shopifySize!==null?($sizeMappings->get(\App\Services\ShopifySizeMappingService::normalize($shopifySize))->size_id??null):null;
 @endphp
-<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??$m->default_inventory_type_id??'' }}" data-size="{{ $mapping->size_id??$defaultSize??'' }}" data-color="{{ $mapping ? ($mapping->color_master_id??'') : ($m->default_color_master_id??'') }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $mapping?'ok':($eligible?'ready':'pending') }}">{{ $mapping?'Synced':($eligible?'Ready':'Not synced') }}</span></td></tr>
+<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-mapped="{{ $mapping?1:0 }}" data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??$m->default_inventory_type_id??'' }}" data-size="{{ $mapping->size_id??$defaultSize??'' }}" data-color="{{ $mapping ? ($mapping->color_master_id??'') : ($m->default_color_master_id??'') }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $equal?'ok':($eligible?'ready':'pending') }}">{{ $stockStatus }} @if($validMapping && !$equal && $stockRows->count()===1)<small class="d-block">Encore: {{ $stockRows->first()->stock_qty }}</small>@endif</span></td></tr>
 @endforeach
 @endforeach
 @endforeach
@@ -120,7 +126,7 @@ expanders.forEach(button=>button.addEventListener('click',()=>{const next=button
 <div class="modal fade" id="stock-sync-modal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content">
 <form method="POST" action="{{ route('shopify.sync-stock') }}">@csrf<input type="hidden" name="location" value="{{ $location }}">
 <div class="modal-header"><h5 class="modal-title">Adjust Stock (Shopify Sync)</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button></div>
-<div class="modal-body"><p class="small text-muted"><i class="fas fa-info-circle" style="color:#40cdb0"></i> Review preselected inventory type, size and color. You can change any selection before confirming. Up to 25 stock records per adjustment.</p>
+<div class="modal-body"><p class="small text-muted"><i class="fas fa-info-circle" style="color:#40cdb0"></i> Review preselected inventory type, size and color. Existing mappings are locked; only new mappings can be changed. Up to 25 stock records per adjustment.</p>
 <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Product / Variant</th><th>Inventory Type *</th><th>Size *</th><th>Color</th><th>Current stock</th><th>Shopify target</th><th>Qty adjustment</th></tr></thead><tbody id="stock-sync-rows"></tbody></table></div></div>
 <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button><button id="confirm-stock-sync" class="btn btn-sync" disabled onclick="return confirm('Set selected local stock quantities to the Shopify quantities?')">Confirm Adjustment</button></div>
 </form></div></div></div>
@@ -146,6 +152,13 @@ row.querySelector('.row-label').append(document.createTextNode(c.dataset.label))
 const values={variant:c.dataset.variant,inventory_type_id:c.dataset.type,size_id:c.dataset.size,color_master_id:c.dataset.color,expected_shopify:c.dataset.qty};
 row.querySelectorAll('[data-field]').forEach(el=>{const key=el.dataset.field;el.name='items['+i+']['+key+']';el.value=values[key]??'';});
 const tr=row.querySelector('tr');let revision=0;
+// Keep mapped destinations immutable; disabled selects still need hidden submitted values.
+if(c.dataset.mapped==='1'){
+    tr.querySelectorAll('select').forEach(el=>{
+        const hidden=document.createElement('input');hidden.type='hidden';hidden.name=el.name;hidden.value=el.value;
+        el.removeAttribute('name');el.disabled=true;el.after(hidden);
+    });
+}
 const update=async()=>{const version=++revision;const local=tr.querySelector('[data-field="expected_local"]'),current=tr.querySelector('.current-qty'),delta=tr.querySelector('.delta-qty');local.value='';current.textContent='—';delta.textContent='—';confirmButton.disabled=true;
 const params=new URLSearchParams({product:c.dataset.product});for(const key of ['inventory_type_id','size_id','color_master_id'])params.set(key,tr.querySelector('[data-field="'+key+'"]').value);
 if(!params.get('inventory_type_id')||!params.get('size_id'))return;

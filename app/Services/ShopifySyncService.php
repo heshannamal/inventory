@@ -65,6 +65,8 @@ class ShopifySyncService
             ->get()
             ->keyBy(fn ($row) => $row->product_match_id.'|'.$row->variant_gid.'|'.$row->location_gid);
 
+        $localStocks = MasterStock::whereIn('sub_product_id', $mapped->pluck('sub_product_id'))->get()
+            ->groupBy(fn ($stock) => hash('sha256', implode('|', [$stock->sub_product_id, $stock->inventory_type_id, $stock->size_id, $stock->color_master_id ?? 'null'])));
         $done = [];
         $pending = [];
 
@@ -83,9 +85,12 @@ class ShopifySyncService
 
                 $key = $match->id.'|'.$variant['id'].'|'.$locationId;
                 $qty = $variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
-                if ($imports->has($key)) {
+                $mapping = $imports->get($key);
+                $rows = $mapping ? $localStocks->get($mapping->target_key, collect()) : collect();
+                if ($mapping && $rows->count() === 1 && (bool)$rows->first()->is_active
+                    && is_int($qty) && $qty >= 0 && (int)$rows->first()->stock_qty === $qty) {
                     $done[$id] = ($done[$id] ?? 0) + 1;
-                } elseif (($variant['inventoryItem']['tracked'] ?? false) && is_int($qty) && $qty >= 0) {
+                } else {
                     $pending[$id] = ($pending[$id] ?? 0) + 1;
                 }
             }
@@ -180,7 +185,13 @@ class ShopifySyncService
                 $source=hash('sha256',$this->api->store().'|'.$row['variant'].'|'.$location);
                 $target=hash('sha256',implode('|',[$sub,$type,$size,$color??'null']));
                 $saved=DB::table('shopify_stock_matches')->where('source_key',$source)->lockForUpdate()->first();
-                if ($saved) throw new RuntimeException('This Shopify variant and location have already been synchronized.');
+                if ($saved && ((int)$saved->product_match_id !== (int)$match->id
+                    || $saved->target_key !== $target
+                    || (int)$saved->inventory_type_id !== $type
+                    || (int)$saved->size_id !== $size
+                    || ($saved->color_master_id === null ? null : (int)$saved->color_master_id) !== $color)) {
+                    throw new RuntimeException('Existing stock mappings cannot be changed during reconciliation.');
+                }
                 if (DB::table('shopify_stock_matches')->where('target_key',$target)->where('source_key','!=',$source)->exists()) throw new RuntimeException('Another Shopify variant or location already uses this destination.');
                 DB::table('shopify_stock_matches')->updateOrInsert(['source_key'=>$source],['target_key'=>$target,'product_match_id'=>$match->id,'variant_gid'=>$row['variant'],'location_gid'=>$location,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'created_at'=>$saved->created_at??now(),'updated_at'=>now()]);
                 $stocks=MasterStock::where('sub_product_id',$sub)->where('inventory_type_id',$type)->where('size_id',$size)->where('color_master_id',$color)->lockForUpdate()->get();
