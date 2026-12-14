@@ -21,7 +21,7 @@ class ShopifyPaginationService
      */
     public function records(array $scope, callable $fetch, bool $cache = true): Collection
     {
-        $key = 'shopify.pagination.v1.'.hash('sha256', json_encode([
+        $key = 'shopify.pagination.v2.'.hash('sha256', json_encode([
             $this->shopify->store(),
             hash('sha256', (string) config('services.shopify.client_id').':'.(string) config('services.shopify.token')),
             $scope,

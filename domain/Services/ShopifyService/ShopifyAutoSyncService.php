@@ -4,6 +4,8 @@ namespace domain\Services\ShopifyService;
 
 use App\Models\{ShopifyAutoMovement, ShopifyAutoSyncLog, ShopifySyncSetting, InventoryTransactionLog};
 use App\Services\ShopifySyncService;
+use App\Models\{MasterStock, StockAdjustment};
+use domain\Facades\InventoryFacade\InventoryNoteFacade;
 use Illuminate\Support\Facades\{Cache, DB};
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -47,11 +49,15 @@ class ShopifyAutoSyncService
             $pending = ShopifyAutoMovement::where('store',$store)->where('status','!=','completed')->oldest('id')->get();
             $deltas = $pending->groupBy('stock_match_id')->map(fn ($rows)=>$rows->sum('delta'));
             foreach ($snapshot['comparison'] as $row) {
-                if ($row['local']-$row['qty'] !== (int)($deltas->get($row['mapping']->id,0))) {
-                    $this->pause($setting,'Stock difference is not explained by local transactions. Review inventory comparison.');
+                $outbound = (int)($deltas->get($row['mapping']->id,0));
+                if ($pending->contains(fn ($movement) => (int)$movement->stock_match_id === (int)$row['mapping']->id)
+                    && $row['local']-$row['qty'] !== $outbound) {
+                    $this->pause($setting,'Concurrent Shopify and Encore stock changes require review.');
                     return;
                 }
             }
+            // Finish all outbound changes before importing independent remote balances.
+            if ($pending->isEmpty() && !$this->reconcileRemote($setting,$snapshot['comparison'])) return;
             foreach ($pending->take(100) as $movement) {
                 if (!$this->enabled($setting)) return;
                 $this->send($movement,$snapshot['comparison']);
@@ -63,7 +69,10 @@ class ShopifyAutoSyncService
                 // A local sale may have occurred during the scan; capture before declaring a mismatch.
                 $this->capture($setting);
                 if (ShopifyAutoMovement::where('store',$store)->where('status','!=','completed')->exists()) return;
-                $this->pause($setting,'Unexplained stock difference or new records detected. Review inventory comparison.');
+                if (!$after['channelActive'] || $after['counts']['products'] || $after['comparison']->contains(fn ($row)=>!$row['mapped']) || $after['blockedStock']->isNotEmpty()) {
+                    $this->pause($setting,'New or invalid inventory mappings require review.');
+                }
+                // A remote change may have arrived during this cycle. Confirm it next cycle.
                 return;
             }
             $this->log($store,'verification','success','Shopify and Encore stock verified.');
@@ -99,6 +108,101 @@ class ShopifyAutoSyncService
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Import a stable remote-only balance after POS orders and outbound movements
+     * have been processed. Two observations reduce the chance of treating a
+     * newly placed POS sale as an adjustment before its order becomes visible.
+     */
+    private function reconcileRemote(ShopifySyncSetting $setting, $comparison): bool
+    {
+        $ready = true;
+        foreach ($comparison as $row) {
+            $mapping = $row['mapping'];
+            $key = 'shopify.inbound.v1.'.hash('sha256',$setting->store.'|'.$setting->enabled_at.'|'.$mapping->id);
+            if ($row['local'] === $row['qty']) {
+                Cache::forget($key);
+                continue;
+            }
+            $match = $this->sync->matches()->where('id',$mapping->product_match_id)->first();
+            if (!$match || !$row['mapped'] || !is_int($row['qty']) || $row['qty'] < 0) {
+                throw new RuntimeException('Invalid inbound stock mapping.');
+            }
+            $logs = fn () => InventoryTransactionLog::where('sub_product_id',$match->sub_product_id)
+                ->where('inventory_type_id',$mapping->inventory_type_id)->where('size_id',$mapping->size_id)
+                ->where('color_master_id',$mapping->color_master_id);
+            $observed = ['local'=>$row['local'],'remote'=>$row['qty'],'target'=>$mapping->target_key,'log'=>(int)$logs()->max('id')];
+            $previous = Cache::get($key);
+            if (!is_array($previous) || ($previous['balance']??null) !== $observed) {
+                Cache::put($key,['balance'=>$observed,'seen_at'=>now()->timestamp],now()->addMinutes(15));
+                $ready = false;
+                continue;
+            }
+            if (now()->timestamp - $previous['seen_at'] < 60) {
+                $ready = false;
+                continue;
+            }
+            if (!$this->enabled($setting)) return false;
+            // Check again after the confirmation interval, before any local write.
+            $fresh = $this->readiness->snapshot();
+            if ($fresh['counts']['orders'] || $fresh['counts']['products'] || !$fresh['channelActive']
+                || $fresh['comparison']->contains(fn ($item)=>!$item['mapped'])) return false;
+            $current = $fresh['comparison']->first(fn ($item)=>(int)($item['mapping']->id??0)===(int)$mapping->id);
+            if (!$current || $current['qty'] !== $row['qty'] || $current['local'] !== $row['local']) {
+                Cache::forget($key);
+                return false;
+            }
+            $this->capture($setting);
+            if (ShopifyAutoMovement::where('store',$setting->store)->where('status','!=','completed')->exists()) return false;
+
+            $applied = DB::transaction(function () use ($setting,$mapping,$match,$row,$observed,$logs) {
+                $active = ShopifySyncSetting::whereKey($setting->id)->where('automatic_sync',true)
+                    ->where('enabled_at',$setting->enabled_at)->lockForUpdate()->first();
+                if (!$active) return false;
+                $saved = DB::table('shopify_stock_matches')->where('id',$mapping->id)->lockForUpdate()->first();
+                if (!$saved || $saved->target_key !== $mapping->target_key || (int)$saved->product_match_id !== (int)$match->id) return false;
+                $stocks = MasterStock::where('sub_product_id',$match->sub_product_id)
+                    ->where('inventory_type_id',$mapping->inventory_type_id)->where('size_id',$mapping->size_id)
+                    ->where('color_master_id',$mapping->color_master_id)->lockForUpdate()->get();
+                if ($stocks->count() !== 1 || !$stocks->first()->is_active) throw new RuntimeException('Inbound stock destination is missing, inactive or duplicated.');
+                $stock = $stocks->first();
+                $before = (int)$stock->stock_qty;
+                $qty = $row['qty'];
+                if ($before !== $observed['local'] || (int)$logs()->max('id') !== $observed['log']) return false;
+                $delta = $qty-$before;
+                if (!$delta) return true;
+                if (!$active->updated_by) throw new RuntimeException('Automatic synchronization requires an administrator attribution.');
+                $reason = 'Automatically synced from Shopify ('.now()->format('Y-m-d H:i:s').')';
+                $stock->stock_qty = $qty;
+                $stock->save();
+                $adjustment = StockAdjustment::create([
+                    'inventory_type_id'=>$stock->inventory_type_id,'product_id'=>$stock->product_id,
+                    'sub_product_id'=>$stock->sub_product_id,'size_id'=>$stock->size_id,
+                    'color_master_id'=>$stock->color_master_id,'quantity'=>$delta,'unit_price'=>$stock->unit_price??0,
+                    'reason'=>$reason,'created_by'=>$active->updated_by,
+                ]);
+                $log = InventoryNoteFacade::logTransaction(
+                    InventoryNoteFacade::getTransactionTypeId($delta>0?'adjustment_add':'adjustment_deduct'),
+                    $stock,$before,$qty,$delta,$adjustment->id,'stock_adjustments',$reason
+                );
+                $log->performed_by = $active->updated_by;
+                $log->save();
+                $this->sync->activity('automatic_stock_sync','Stock synchronized: '.$before.' → '.$qty,[
+                    'variant'=>$mapping->variant_gid,'location'=>$mapping->location_gid,'sub_product_id'=>$stock->sub_product_id,
+                    'inventory_type_id'=>$stock->inventory_type_id,'size_id'=>$stock->size_id,'color_master_id'=>$stock->color_master_id,
+                    'before'=>$before,'after'=>$qty,'adjustment'=>$delta,'stock_adjustment_id'=>$adjustment->id,
+                ]);
+                $this->log($setting->store,'inbound_stock','success',$row['product']['title'].' / '.$row['title'].': '.$before.' → '.$qty);
+                return true;
+            },3);
+            Cache::forget($key);
+            if (!$applied) return false;
+            // Re-scan on the next run rather than apply other stale snapshot rows.
+            $this->readiness->invalidateCounts();
+            return false;
+        }
+        return $ready;
     }
 
     private function enabled(ShopifySyncSetting $setting): bool

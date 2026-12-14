@@ -33,7 +33,9 @@ class ShopifySyncService
 
     public function variants(string $location, ?string $product, ?string $cursor, string $search='', string $status='', int $first=25): array
     {
-        $terms = ['location_id:'.basename($location)];
+        // Do not depend on Shopify's location search index for zero-stock variants.
+        // The actual inventoryLevel(locationId:) determines location membership.
+        $terms = [];
         if ($product) $terms[] = 'product_id:'.basename($product);
         $terms[] = 'product_status:active';
         if ($search !== '') $terms[] = '"'.addcslashes($search,'"\\').'"';
@@ -73,7 +75,7 @@ class ShopifySyncService
         foreach ($locations as $location) {
             $locationId = $location['id'];
             $variants = $pagination->records(['location-variants', $locationId, null, '', ''],
-                fn ($cursor) => $this->variants($locationId, null, $cursor, '', '', 100));
+                fn ($cursor) => $this->variants($locationId, null, $cursor, '', '', 100), false);
 
             foreach ($variants as $variant) {
                 if (!$this->activeStock($variant)) continue;
