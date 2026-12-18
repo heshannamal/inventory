@@ -162,14 +162,24 @@ class ShopifySyncService
 
     public function sync(array $rows,string $location): int
     {
-        if (\App\Models\ShopifySyncSetting::where('store',$this->api->store())->where('automatic_sync',true)->exists()) {
-            throw new RuntimeException('Turn automatic synchronization OFF before initial stock synchronization.');
+        // Share the worker lock so new mappings can safely be initialized while auto-sync is ON.
+        $lock = \Illuminate\Support\Facades\Cache::lock('shopify.auto.'.hash('sha256',$this->api->store()),1800);
+        if (!$lock->get()) throw new RuntimeException('Synchronization is currently processing. Try again after this cycle.');
+        try {
+            return $this->syncRows($rows,$location);
+        } finally {
+            $lock->release();
         }
+    }
+
+    private function syncRows(array $rows,string $location): int
+    {
+        $automatic = (bool) \App\Models\ShopifySyncSetting::where('store',$this->api->store())->value('automatic_sync');
         // Retrieve authoritative quantities before opening local transactions.
         $ids=array_column($rows,'variant');
         $nodes=$this->api->query('query($ids:[ID!]!,$location:ID!){nodes(ids:$ids){... on ProductVariant{id product{id status} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity}}}}}}',['ids'=>$ids,'location'=>$location])['nodes'];
         $remote=collect($nodes)->filter()->keyBy('id');
-        return DB::transaction(function() use($rows,$location,$remote){
+        return DB::transaction(function() use($rows,$location,$remote,$automatic){
             $count=0;
             foreach($rows as $row){
                 $variant=$remote->get($row['variant']);
@@ -187,6 +197,7 @@ class ShopifySyncService
                 $source=hash('sha256',$this->api->store().'|'.$row['variant'].'|'.$location);
                 $target=hash('sha256',implode('|',[$sub,$type,$size,$color??'null']));
                 $saved=DB::table('shopify_stock_matches')->where('source_key',$source)->lockForUpdate()->first();
+                if ($automatic && $saved) throw new RuntimeException('Existing mappings are managed by automatic synchronization. Turn it OFF only if manual reconciliation is required.');
                 if ($saved && ((int)$saved->product_match_id !== (int)$match->id
                     || $saved->target_key !== $target
                     || (int)$saved->inventory_type_id !== $type
@@ -222,3 +233,4 @@ class ShopifySyncService
         },3);
     }
 }
+

@@ -105,7 +105,7 @@ $validMapping=$mapping && $m && (int)$mapping->product_match_id===(int)$m->id
     && $mapping->target_key===hash('sha256',implode('|',[$m->sub_product_id,$mapping->inventory_type_id,$mapping->size_id,$mapping->color_master_id??'null']));
 $equal=$validMapping && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0 && (int)$stockRows->first()->stock_qty===$qty;
 $repairable=$validMapping && ($stockRows->isEmpty() || ($stockRows->count()===1 && (bool)$stockRows->first()->is_active));
-$eligible=!$automatic && $m && $m->sales_channel_id && is_int($qty) && $qty>=0 && $p['status']==='ACTIVE' && (!$mapping || ($repairable && !$equal)) && $v['inventoryItem']['tracked'];
+$eligible=(!$automatic || !$mapping) && $m && $m->sales_channel_id && is_int($qty) && $qty>=0 && $p['status']==='ACTIVE' && (!$mapping || ($repairable && !$equal)) && $v['inventoryItem']['tracked'];
 $stockStatus=$qty<0?'Negative Shopify stock':($equal?'Synced':($mapping?($repairable?'Stock mismatch':'Mapping requires review'):($eligible?'Ready':'Not synced')));
 $shopifySize=\App\Services\ShopifySizeMappingService::label($v);
 $sizeName=$shopifySize??$v['title'];
@@ -212,3 +212,4 @@ $(function(){
 </script>
 @endif
 @endsection
+

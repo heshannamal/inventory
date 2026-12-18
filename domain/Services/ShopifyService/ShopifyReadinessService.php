@@ -43,7 +43,8 @@ class ShopifyReadinessService
                     $stockRows = $mapping ? $localStocks->get($mapping->target_key,collect()) : collect();
                     $validMatch = $validMatches->get($variant['product']['id']);
                     $localQty = $stockRows->count()===1 && (bool)$stockRows->first()->is_active ? (int)$stockRows->first()->stock_qty : null;
-                    $mapped = $mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0;
+                    $mapped = $mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id
+                        && $mapping->target_key===hash('sha256',implode('|',[$validMatch->sub_product_id,$mapping->inventory_type_id,$mapping->size_id,$mapping->color_master_id??'null'])) && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0;
                     $comparison->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'options'=>$variant['selectedOptions']??[],'qty'=>$qty,'local'=>$localQty,'location'=>$location,'mapping'=>$mapping,'mapped'=>(bool)$mapped]);
                     if ($stockRows->count()===1 && !(bool)$stockRows->first()->is_active) {
                         $blockedStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>'Local stock inactive']);
@@ -80,10 +81,25 @@ class ShopifyReadinessService
     public function snapshot(): array
     {
         $catalog = $this->catalogSnapshot();
-        $setting = $this->setting();
         $links = ShopifyOrderFacade::imported()->get();
         $existingOrders = \App\Models\Order::whereIn('id',$links->pluck('order_id'))->where('sales_channel_id',2)->pluck('id')->flip();
         $imported = $links->filter(fn ($link) => $existingOrders->has($link->order_id));
+        $pendingOrders = $this->pendingOrders($imported);
+        $counts = $catalog['counts'] + ['orders'=>$pendingOrders->count(),
+            'synced_orders'=>$imported->where('automatic',true)->count()];
+        $channelActive = \App\Models\SalesChannel::where('is_active',1)->whereKey(2)->exists();
+        $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0 && $catalog['blockedStock']->isEmpty();
+        return array_merge($catalog, compact('counts','pendingOrders','complete','channelActive'));
+    }
+
+    public function pendingOrders($imported = null)
+    {
+        $setting = $this->setting();
+        if ($imported === null) {
+            $links = ShopifyOrderFacade::imported()->get();
+            $existing = \App\Models\Order::whereIn('id',$links->pluck('order_id'))->where('sales_channel_id',2)->pluck('id')->flip();
+            $imported = $links->filter(fn ($link)=>$existing->has($link->order_id));
+        }
         $pendingOrders = collect();
         // Initial stock represents the balance at activation, not a historical sales ledger.
         // Never read or import pre-activation POS orders as part of initial setup.
@@ -98,11 +114,7 @@ class ShopifyReadinessService
             $known = $imported->pluck('order_gid')->flip();
             $pendingOrders = $orders->reject(fn ($order) => $known->has($order['id']))->values();
         }
-        $counts = $catalog['counts'] + ['orders'=>$pendingOrders->count(),
-            'synced_orders'=>$imported->where('automatic',true)->count()];
-        $channelActive = \App\Models\SalesChannel::where('is_active',1)->whereKey(2)->exists();
-        $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0 && $catalog['blockedStock']->isEmpty();
-        return array_merge($catalog, compact('counts','pendingOrders','complete','channelActive'));
+        return $pendingOrders;
     }
 
     public function setting(): ?ShopifySyncSetting
@@ -124,15 +136,9 @@ class ShopifyReadinessService
     private function saveAutomatic(bool $enabled): void
     {
         if ($enabled && $this->setting()?->automatic_sync) return;
-        if ($enabled && \App\Models\ShopifyAutoMovement::where('store',$this->sync->api->store())->where('status','!=','completed')->exists()) {
-            throw new RuntimeException('Resolve outstanding automatic stock movements before enabling synchronization.');
-        }
-        // Capture the cutoff before verification so a new sale during verification is not silently skipped.
+        // Start a new activation interval without requiring the entire catalog to be matched.
         $activation = $enabled ? now()->startOfSecond() : null;
         $logStart = $enabled ? (int)\App\Models\InventoryTransactionLog::max('id') : null;
-        if ($enabled && !$this->snapshot()['complete']) {
-            throw new RuntimeException('Complete all initial synchronization checks before enabling automatic synchronization.');
-        }
 
         DB::transaction(function () use ($enabled,$activation,$logStart) {
             ShopifySyncSetting::updateOrCreate(['store'=>$this->sync->api->store()],[
@@ -145,3 +151,4 @@ class ShopifyReadinessService
         });
     }
 }
+

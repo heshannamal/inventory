@@ -11,7 +11,13 @@ class ShopifyAutoSyncCommand extends Command
 
     public function handle(ShopifyAutoSyncService $service): int
     {
-        $service->run();
+        if (!$service->run()) {
+            $this->error('Shopify synchronization could not complete. See Auto Sync Logs.');
+            return self::FAILURE;
+        }
+
+        $this->info('Shopify synchronization check finished. See Auto Sync Logs for details.');
         return self::SUCCESS;
     }
 }
+

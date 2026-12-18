@@ -43,14 +43,14 @@
                     @csrf
                     <input type="hidden" name="enabled" value="{{ $automatic?'0':'1' }}">
                     <label class="mb-0" for="automatic-switch">Automatic Synchronization</label>
-                    <button id="automatic-switch" type="submit" role="switch" aria-label="Automatic Synchronization" aria-checked="{{ $automatic?'true':'false' }}" class="auto-toggle" @if(!$automatic && !$complete) disabled title="Complete synchronization before enabling" @endif>
+                    <button id="automatic-switch" type="submit" role="switch" aria-label="Automatic Synchronization" aria-checked="{{ $automatic?'true':'false' }}" class="auto-toggle">
                         <span class="auto-toggle-track" aria-hidden="true"></span>
                         <span>{{ $automatic?'ON':'OFF' }}</span>
                     </button>
                 </form>
             @endcan
         @endcan
-        @if($automatic && !$complete)<div class="small text-muted">Automatic synchronization is processing or requires review. See Auto Sync logs.</div>@endif
+        @if($automatic && !$complete)<div class="small text-muted">Matched records synchronize automatically. Unmatched or blocked records remain pending.</div>@endif
     </div>
 </div>
 @if($rows)
@@ -84,3 +84,4 @@
 @endif
 </div>
 @endsection
+
