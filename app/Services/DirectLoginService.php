@@ -18,6 +18,8 @@ use Illuminate\Support\Str;
 
 class DirectLoginService
 {
+    public const API_REVISION = 'training-password-v2';
+
     private const DEFAULT_INVENTORY_ID = 1;
     private const TOKEN_MINUTES = 480;
     private const CLOCK_SKEW_SECONDS = 120;
@@ -41,7 +43,7 @@ class DirectLoginService
                 'last_name' => 'nullable|string|max:100',
                 'email' => 'required|email|max:255',
                 'phone' => 'nullable|string|max:50',
-                'email_verified' => 'required|boolean',
+                'email_verified' => 'sometimes|boolean',
                 'inventory_id' => 'nullable|integer|min:1',
                 'password_hash' => 'nullable|string|max:255',
                 'existing_account_password' => 'nullable|string|max:255',
@@ -66,15 +68,7 @@ class DirectLoginService
             // Use that same token for the HMAC; no extra secret is configured.
             $this->verifySignature($request, $data['provider'], (string) $record->api_token);
 
-            // Google and other providers must still prove email ownership.
-            // Baddies password sessions may authenticate without email verification,
-            // but may not claim an existing account based on email alone.
-            $emailVerified = filter_var($data['email_verified'], FILTER_VALIDATE_BOOLEAN);
-            if (!$emailVerified && ($data['provider'] !== 'baddies'
-                || !is_string($data['password_hash'] ?? null) || $data['password_hash'] === '')) {
-                $this->reject(403, 'EMAIL_VERIFICATION_REQUIRED', 'Verify the customer email before direct login.');
-            }
-            $data['email_verified'] = $emailVerified;
+            $data = $this->resolveSourceIdentity($data);
 
             $data['email'] = Str::lower(trim($data['email']));
             $connection = DB::connection((new User)->getConnectionName());
@@ -158,24 +152,72 @@ class DirectLoginService
                 ];
             }, 3);
 
+            Log::info('Direct login authenticated customer', [
+                'revision' => self::API_REVISION,
+                'provider' => $data['provider'],
+                'customer_id' => $response['user']['id'],
+                'new_customer' => $response['is_new_customer'],
+                'email_verified' => $data['email_verified'],
+            ]);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Customer authenticated successfully.',
                 'data' => $response,
-            ])->header('Cache-Control', 'no-store');
+            ])->header('Cache-Control', 'no-store')
+                ->header('X-Encore-Direct-Login-Revision', self::API_REVISION);
         } catch (HttpResponseException $exception) {
-            return $exception->getResponse();
+            $response = $exception->getResponse();
+            Log::warning('Direct login rejected', [
+                'revision' => self::API_REVISION,
+                'provider' => $data['provider'] ?? null,
+                'status' => $response->getStatusCode(),
+                'error_code' => $response instanceof JsonResponse ? ($response->getData(true)['error_code'] ?? null) : null,
+            ]);
+            return $response;
         } catch (QueryException $exception) {
             // Do not report SQL bindings or request contents (they may contain credentials).
             if (in_array((string) $exception->getCode(), ['23000', '23505'], true)) {
                 return $this->error(409, 'IDENTITY_CONFLICT', 'The customer account needs review. Retry with a fresh signed request.');
             }
-            Log::error('Direct login database operation failed.', ['exception_type' => get_class($exception)]);
+            Log::error('Direct login database operation failed.', ['revision' => self::API_REVISION, 'exception_type' => get_class($exception)]);
             return $this->error(503, 'DIRECT_LOGIN_UNAVAILABLE', 'Direct login is temporarily unavailable.');
         } catch (\Throwable $exception) {
-            Log::error('Direct login failed.', ['exception_type' => get_class($exception)]);
+            Log::error('Direct login failed.', ['revision' => self::API_REVISION, 'exception_type' => get_class($exception)]);
             return $this->error(503, 'DIRECT_LOGIN_UNAVAILABLE', 'Direct login is temporarily unavailable.');
         }
+    }
+
+    /**
+     * Training password authentication is independent of email confirmation.
+     * Other providers still require a verified email assertion. A customer's
+     * existing Inventory account is protected by the account ownership check.
+     */
+    private function resolveSourceIdentity(array $data): array
+    {
+        $data['email_verified'] = filter_var(
+            $data['email_verified'] ?? false,
+            FILTER_VALIDATE_BOOLEAN
+        );
+
+        if ($data['provider'] === 'baddies') {
+            // The signed Baddies backend has already authenticated the source
+            // training customer. When the email is unverified, a password
+            // identity must be present. Existing users must prove ownership;
+            // new users must supply a compatible hash before creation.
+            if (!$data['email_verified']
+                && (!is_string($data['password_hash'] ?? null) || $data['password_hash'] === '')) {
+                $this->reject(422, 'TRAINING_PASSWORD_REQUIRED', 'An authenticated training password identity is required.');
+            }
+
+            return $data;
+        }
+
+        if (!$data['email_verified']) {
+            $this->reject(403, 'EMAIL_VERIFICATION_REQUIRED', 'Verify the customer email before direct login.');
+        }
+
+        return $data;
     }
 
     private function verifySignature(Request $request, string $provider, string $secret): void
@@ -292,7 +334,8 @@ class DirectLoginService
             'message' => $message,
             'error_code' => $code,
             'invalid_fields' => $fields,
-        ], $status)->header('Cache-Control', 'no-store');
+        ], $status)->header('Cache-Control', 'no-store')
+            ->header('X-Encore-Direct-Login-Revision', self::API_REVISION);
     }
 
     private function reject(int $status, string $code, string $message, array $fields = []): never
