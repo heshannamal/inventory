@@ -67,6 +67,19 @@ class ApiUserAuth
             ], Response::HTTP_FORBIDDEN);
         }
 
+        // Direct-login tokens are only valid while the account remains customer-only.
+        if (str_starts_with($accessToken->name, 'direct-login:')
+            && (!($user instanceof \App\Models\User) || (int) $user->is_customer !== 1
+                || (int) $user->is_active !== 1 || !$user->isCustomerOnly()
+                || $user->getDirectPermissions()->isNotEmpty())) {
+            $accessToken->delete();
+            return response()->json([
+                'success' => false,
+                'message' => 'The customer account is unavailable.',
+                'error_code' => 'ACCOUNT_UNAVAILABLE',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
         // Update last_used_at on the token
         $accessToken->forceFill(['last_used_at' => now()])->save();
 

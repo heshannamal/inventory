@@ -30,6 +30,10 @@ Route::prefix('v1/auth')->group(function () {
     Route::post('/register', [AuthApiController::class, 'register']);
     Route::post('/social-login', [AuthApiController::class, 'socialLogin']);
 
+    // Trusted server-to-server customer sign-on; provider credentials are checked by the service.
+    Route::post('/direct-login', [AuthApiController::class, 'directLogin'])
+        ->middleware(['throttle:30,1', 'api.token.auth']);
+
     // Authenticated user endpoints (maintains auth() and resolves user context)
     Route::middleware('api.user.auth')->group(function () {
         Route::post('/logout', [AuthApiController::class, 'logout']);

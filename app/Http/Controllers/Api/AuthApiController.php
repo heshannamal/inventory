@@ -12,6 +12,11 @@ use domain\Facades\UserFacade\CustomerFacade;
 
 class AuthApiController extends Controller
 {
+    public function directLogin(Request $request, \App\Services\DirectLoginService $service)
+    {
+        return $service->login($request);
+    }
+
     /**
      * POST /api/v1/auth/login
      * Authenticate user credentials and return Sanctum Bearer token along with user info, roles, and permissions.
