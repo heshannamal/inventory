@@ -13,9 +13,8 @@ use Tests\TestCase;
 
 class DirectLoginTest extends TestCase
 {
-    private const SECRET = 'test-only-direct-login-signing-secret-12345';
     private const KEY = 'inventory_products_api';
-    private const TOKEN = 'test-only-system-api-token';
+    private const TOKEN = 'test-only-system-api-token-at-least-32-characters';
 
     protected function setUp(): void
     {
@@ -32,7 +31,6 @@ class DirectLoginTest extends TestCase
             'cache.default' => 'array',
             'hashing.driver' => 'bcrypt',
             'direct_login.providers.baddies.api_key' => self::KEY,
-            'direct_login.providers.baddies.signing_secret' => self::SECRET,
             'direct_login.providers.baddies.inventory_id' => 1,
             'direct_login.providers.baddies.import_password_hash' => true,
         ]);
@@ -114,7 +112,7 @@ class DirectLoginTest extends TestCase
         DB::table('system_a_p_i_s')->insert(['api_key' => self::KEY, 'api_token' => self::TOKEN, 'is_active' => true]);
     }
 
-    private function send(array $overrides = [], ?string $nonce = null, ?string $timestamp = null, bool $badSignature = false, string $key = self::KEY): TestResponse
+    private function send(array $overrides = [], ?string $nonce = null, ?string $timestamp = null, bool $badSignature = false, string $key = self::KEY, string $apiToken = self::TOKEN, ?string $signatureToken = null): TestResponse
     {
         $payload = array_replace([
             'provider' => 'baddies', 'external_customer_id' => '125', 'email' => 'customer@example.test',
@@ -123,11 +121,11 @@ class DirectLoginTest extends TestCase
         $body = json_encode($payload, JSON_THROW_ON_ERROR);
         $nonce ??= bin2hex(random_bytes(24));
         $timestamp ??= (string) time();
-        $signature = hash_hmac('sha256', $timestamp."\n".$nonce."\n".$body, self::SECRET);
+        $signature = hash_hmac('sha256', $timestamp."\n".$nonce."\n".$body, $signatureToken ?? $apiToken);
 
         return $this->call('POST', '/api/v1/auth/direct-login', [], [], [], [
             'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json',
-            'HTTP_API_KEY' => $key, 'HTTP_API_TOKEN' => self::TOKEN,
+            'HTTP_API_KEY' => $key, 'HTTP_API_TOKEN' => $apiToken,
             'HTTP_X_DIRECT_LOGIN_TIMESTAMP' => $timestamp,
             'HTTP_X_DIRECT_LOGIN_NONCE' => $nonce,
             'HTTP_X_DIRECT_LOGIN_SIGNATURE' => $badSignature ? str_repeat('0', 64) : $signature,
@@ -229,4 +227,16 @@ class DirectLoginTest extends TestCase
         $this->send(['password_hash' => null])->assertOk();
         self::assertNotEmpty(User::firstOrFail()->password);
     }
+    public function test_signatures_follow_the_current_system_api_token(): void
+    {
+        $rotated = 'rotated-test-system-api-token-at-least-32-characters';
+        DB::table('system_a_p_i_s')->where('api_key', self::KEY)->update(['api_token' => $rotated]);
+
+        $this->send()->assertUnauthorized();
+        $this->send(apiToken: $rotated, signatureToken: self::TOKEN)
+            ->assertUnauthorized()->assertJsonPath('error_code', 'INVALID_SIGNATURE');
+        $this->send(apiToken: $rotated)->assertOk();
+        $this->assertDatabaseCount('users', 1);
+    }
+
 }

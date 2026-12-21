@@ -2,22 +2,20 @@
 
 POST /api/v1/auth/direct-login (HTTPS, JSON only).
 
-This route reuses the existing inventory_products_api System API credentials plus an independent per-provider HMAC signing secret. No new System API key or API token is required. It is not a public email login. Baddies is configured as the first provider.
+This route reuses the existing inventory_products_api System API credentials, including the API token as the HMAC key. No new System API key, API token or signing secret is required. Only trusted backends should have access to the API token. Baddies is configured as the first provider. Anyone holding that token can sign a direct-login request, so keep it strictly server-side and rotate it if exposed.
 
 ## Configure Inventory
 
 1. Run the new migrations: php artisan migrate --force.
 2. Keep the existing active inventory_products_api key and its API token in System Configurations > System API. No new record is needed.
-3. Set BADDIES_DIRECT_LOGIN_SIGNING_SECRET (independent random 32+ character value), and BADDIES_DIRECT_LOGIN_INVENTORY_ID=1 in Inventory .env. The old BADDIES_DIRECT_LOGIN_API_KEY variable is no longer used. On the Baddies backend keep the existing ENCORE_API_KEY=inventory_products_api and ENCORE_API_TOKEN, and set ENCORE_DIRECT_LOGIN_SIGNING_SECRET to the same private signing secret. Never expose these secrets to JavaScript.
-4. Run php artisan optimize:clear. An empty signing secret disables the provider. Other trusted providers require a separate entry in config/direct_login.php and their own signing secret. The product API credentials alone cannot authenticate a customer.
-
-Generate a secret using php -r "echo bin2hex(random_bytes(32)), PHP_EOL;".
+3. Set BADDIES_DIRECT_LOGIN_INVENTORY_ID=1 in Inventory .env if needed (1 is the default). Keep ENCORE_API_KEY=inventory_products_api and ENCORE_API_TOKEN on the Baddies backend. The API token must be at least 32 characters. The old BADDIES_DIRECT_LOGIN_API_KEY, BADDIES_DIRECT_LOGIN_SIGNING_SECRET and ENCORE_DIRECT_LOGIN_SIGNING_SECRET variables are no longer used.
+4. Run php artisan optimize:clear. Other trusted providers require a separate entry in config/direct_login.php. Rotate the existing System API token through Inventory and update the caller if the token has been exposed; old tokens and signatures will no longer authenticate. The product API token is now also a trusted authentication credential.
 
 ## Trusted caller
 
 Only call after the training backend has authenticated an active customer AND verified ownership of their email. In particular do not treat a first-time password setup based just on an email address or an unverified social profile as verified. Never accept the verification flag or customer identifier from the browser.
 
-Example Laravel backend request (the fields are derived from the authenticated training customer). Read the URL, API key, API token, timeout and signing secret through the Baddies service configuration; ENCORE_API_URL already includes /api (e.g. http://localhost/inventory/api for local development).
+Example Laravel backend request (the fields are derived from the authenticated training customer). Read the URL, API key, API token and timeout through the Baddies service configuration; ENCORE_API_URL already includes /api (e.g. http://localhost/inventory/api for local development).
 
 ~~~php
 $payload = [
@@ -34,7 +32,7 @@ $payload = [
 $body = json_encode($payload, JSON_THROW_ON_ERROR);
 $timestamp = (string) time();
 $nonce = bin2hex(random_bytes(24));
-$signature = hash_hmac('sha256', $timestamp."\n".$nonce."\n".$body, $signingSecret);
+$signature = hash_hmac('sha256', $timestamp."\n".$nonce."\n".$body, $apiToken);
 
 $response = Http::acceptJson()
     ->timeout($apiTimeout) // ENCORE_API_TIMEOUT, e.g. 30
@@ -49,7 +47,7 @@ $response = Http::acceptJson()
     ->post(rtrim($inventoryApiUrl, '/').'/v1/auth/direct-login');
 ~~~
 
-Sign the exact JSON bytes sent, with the Unix timestamp, newline, fresh random nonce and newline before the JSON, using lowercase hex HMAC-SHA256. Clock tolerance is 120 seconds. Every attempt needs a fresh nonce and signature, including retries. Keep system clocks synchronized.
+Sign the exact JSON bytes sent, with the Unix timestamp, newline, fresh random nonce and newline before the JSON, using lowercase hex HMAC-SHA256 with the existing API token as its key. Clock tolerance is 120 seconds. Every attempt needs a fresh nonce and signature, including retries. Keep system clocks synchronized.
 
 ## Account behavior
 

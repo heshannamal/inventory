@@ -51,11 +51,13 @@ class DirectLoginService
 
             if (!is_array($provider) || !$record
                 || !hash_equals((string) ($provider['api_key'] ?? ''), (string) $record->api_key)
-                || strlen((string) ($provider['signing_secret'] ?? '')) < 32) {
+                || strlen((string) ($record->api_token ?? '')) < 32) {
                 $this->reject(403, 'PROVIDER_NOT_AUTHORIZED', 'Direct login is not enabled for this provider.');
             }
 
-            $this->verifySignature($request, $data['provider'], $provider['signing_secret']);
+            // ApiTokenAuth has already authenticated this active System API record.
+            // Use that same token for the HMAC; no extra secret is configured.
+            $this->verifySignature($request, $data['provider'], (string) $record->api_token);
 
             // The trusted backend must assert actual proof of email ownership.
             if ($data['email_verified'] !== true) {
