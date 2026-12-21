@@ -30,9 +30,9 @@ Route::prefix('v1/auth')->group(function () {
     Route::post('/register', [AuthApiController::class, 'register']);
     Route::post('/social-login', [AuthApiController::class, 'socialLogin']);
 
-    // Trusted server-to-server customer sign-on; provider credentials are checked by the service.
+    // Trusted server-to-server customer sign-on using the existing product API credentials.
     Route::post('/direct-login', [AuthApiController::class, 'directLogin'])
-        ->middleware(['throttle:30,1', 'api.token.auth']);
+        ->middleware(['throttle:30,1', 'api.token.auth:inventory_products_api']);
 
     // Authenticated user endpoints (maintains auth() and resolves user context)
     Route::middleware('api.user.auth')->group(function () {

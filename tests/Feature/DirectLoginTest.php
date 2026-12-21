@@ -14,7 +14,7 @@ use Tests\TestCase;
 class DirectLoginTest extends TestCase
 {
     private const SECRET = 'test-only-direct-login-signing-secret-12345';
-    private const KEY = 'baddies_shop_auth_api';
+    private const KEY = 'inventory_products_api';
     private const TOKEN = 'test-only-system-api-token';
 
     protected function setUp(): void
@@ -33,7 +33,7 @@ class DirectLoginTest extends TestCase
             'hashing.driver' => 'bcrypt',
             'direct_login.providers.baddies.api_key' => self::KEY,
             'direct_login.providers.baddies.signing_secret' => self::SECRET,
-            'direct_login.providers.baddies.inventory_id' => 2,
+            'direct_login.providers.baddies.inventory_id' => 1,
             'direct_login.providers.baddies.import_password_hash' => true,
         ]);
         DB::purge('mysql');
@@ -107,7 +107,10 @@ class DirectLoginTest extends TestCase
 
         Role::create(['name' => 'customer', 'guard_name' => 'web']);
         Role::create(['name' => 'admin', 'guard_name' => 'web']);
-        DB::table('inventory_types')->insert(['id' => 2, 'name' => 'Shop', 'is_active' => true]);
+        DB::table('inventory_types')->insert([
+            ['id' => 1, 'name' => 'Baddies Shop', 'is_active' => true],
+            ['id' => 2, 'name' => 'Existing Shop', 'is_active' => true],
+        ]);
         DB::table('system_a_p_i_s')->insert(['api_key' => self::KEY, 'api_token' => self::TOKEN, 'is_active' => true]);
     }
 
@@ -148,7 +151,8 @@ class DirectLoginTest extends TestCase
     {
         $hash = password_hash('training-secret', PASSWORD_BCRYPT, ['cost' => 10]);
         $result = $this->send(['password_hash' => $hash])->assertOk()
-            ->assertJsonPath('data.is_new_customer', true)->assertJsonPath('data.roles.0', 'customer');
+            ->assertJsonPath('data.is_new_customer', true)->assertJsonPath('data.roles.0', 'customer')
+            ->assertJsonPath('data.user.inventory_id', 1);
         $user = User::firstOrFail();
         self::assertSame($hash, $user->getRawOriginal('password'));
         self::assertTrue(Hash::check('training-secret', $user->password));
@@ -166,7 +170,8 @@ class DirectLoginTest extends TestCase
         $user = $this->existing();
         $hash = $user->password;
         $this->send(['password_hash' => password_hash('different', PASSWORD_BCRYPT, ['cost' => 10])])
-            ->assertOk()->assertJsonPath('data.user.id', $user->id)->assertJsonPath('data.is_new_customer', false);
+            ->assertOk()->assertJsonPath('data.user.id', $user->id)->assertJsonPath('data.is_new_customer', false)
+            ->assertJsonPath('data.user.inventory_id', 2);
         $this->send()->assertOk()->assertJsonPath('data.user.id', $user->id);
         self::assertSame($hash, $user->fresh()->password);
         $this->assertDatabaseCount('users', 1);
