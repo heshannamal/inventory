@@ -66,15 +66,20 @@ class DirectLoginService
             // Use that same token for the HMAC; no extra secret is configured.
             $this->verifySignature($request, $data['provider'], (string) $record->api_token);
 
-            // The trusted backend must assert actual proof of email ownership.
-            if ($data['email_verified'] !== true) {
+            // Google and other providers must still prove email ownership.
+            // Baddies password sessions may authenticate without email verification,
+            // but may not claim an existing account based on email alone.
+            $emailVerified = filter_var($data['email_verified'], FILTER_VALIDATE_BOOLEAN);
+            if (!$emailVerified && ($data['provider'] !== 'baddies'
+                || !is_string($data['password_hash'] ?? null) || $data['password_hash'] === '')) {
                 $this->reject(403, 'EMAIL_VERIFICATION_REQUIRED', 'Verify the customer email before direct login.');
             }
+            $data['email_verified'] = $emailVerified;
 
             $data['email'] = Str::lower(trim($data['email']));
             $connection = DB::connection((new User)->getConnectionName());
             $response = $connection->transaction(function () use ($data) {
-                // Match only by verified, normalized email, including soft-deleted
+                // Match by normalized email, including soft-deleted
                 // users so an unavailable account is never silently recreated.
                 $matches = User::withTrashed()->whereRaw('LOWER(email) = ?', [$data['email']])
                     ->lockForUpdate()->get();
@@ -87,15 +92,18 @@ class DirectLoginService
                 $new = !$user;
                 if ($user) {
                     $this->requireCustomer($user);
-                    // Email from the trusted provider is verified. For a pre-existing
-                    // local account with unverified email, also prove its password
-                    // once before recording the email as verified.
-                    if (!$user->email_verified_at) {
+                    // An unverified training email does not establish ownership of
+                    // another account. Require its password or the exact previously
+                    // imported compatible hash. Verified providers retain the
+                    // existing protection for local accounts without verified email.
+                    if (!$data['email_verified'] || !$user->email_verified_at) {
                         if (!$this->hasExistingAccountProof($data, $user)) {
                             $this->reject(409, 'ACCOUNT_LINK_VERIFICATION_REQUIRED', 'Verify ownership of the existing shop account before direct login.');
                         }
-                        $user->email_verified_at = now();
-                        $user->save();
+                        if ($data['email_verified'] && !$user->email_verified_at) {
+                            $user->email_verified_at = now();
+                            $user->save();
+                        }
                     }
                 } else {
                     $user = $this->createCustomer($data);
@@ -215,9 +223,14 @@ class DirectLoginService
 
     private function hasExistingAccountProof(array $data, User $user): bool
     {
-        // A general API token is not proof of the local password. Only use an
-        // explicitly provided existing shop password, transiently, if linking
-        // a local account without verified email.
+        // Exact matches are possible when Inventory previously imported the
+        // training password hash. Never accept a different hash as proof.
+        $hash = $data['password_hash'] ?? null;
+        if ($data['provider'] === 'baddies' && $this->isCompatiblePasswordHash($hash)
+            && is_string($user->password) && hash_equals($user->password, $hash)) {
+            return true;
+        }
+
         $password = $data['existing_account_password'] ?? null;
         if (!is_string($password) || $password === '' || !$user->password) return false;
         try {
@@ -225,6 +238,18 @@ class DirectLoginService
         } catch (\RuntimeException) {
             return false;
         }
+    }
+
+    private function isCompatiblePasswordHash($hash): bool
+    {
+        if (!is_string($hash) || $hash === '') {
+            return false;
+        }
+        $info = password_get_info($hash);
+        $cost = (int) ($info['options']['cost'] ?? 0);
+        return config('hashing.driver', 'bcrypt') === 'bcrypt'
+            && $info['algoName'] === 'bcrypt' && $cost >= 10 && $cost <= 14
+            && preg_match('/^\$2y\$\d{2}\$[.\/A-Za-z0-9]{53}$/D', $hash) === 1;
     }
 
     private function createCustomer(array $data): User
@@ -235,14 +260,8 @@ class DirectLoginService
         }
 
         $hash = $data['password_hash'] ?? null;
-        if ($hash !== null) {
-            $info = password_get_info($hash);
-            $cost = (int) ($info['options']['cost'] ?? 0);
-            if (config('hashing.driver', 'bcrypt') !== 'bcrypt'
-                || $info['algoName'] !== 'bcrypt' || $cost < 10 || $cost > 14
-                || !preg_match('/^\$2y\$\d{2}\$[.\/A-Za-z0-9]{53}$/D', $hash)) {
-                $this->reject(422, 'UNSUPPORTED_PASSWORD_HASH', 'The source password hash is not compatible.');
-            }
+        if ($hash !== null && !$this->isCompatiblePasswordHash($hash)) {
+            $this->reject(422, 'UNSUPPORTED_PASSWORD_HASH', 'The source password hash is not compatible.');
         }
 
         $user = new User([
@@ -255,12 +274,12 @@ class DirectLoginService
             'is_profile_complete' => 0,
             'is_pos_customer' => 0,
         ]);
-        // A verified, compatible hash is copied verbatim. No plaintext or reversible credential is stored.
+        // A compatible password hash is copied verbatim. No plaintext or reversible credential is stored.
         $user->setRawAttributes(array_merge($user->getAttributes(), [
             'password' => $hash ?? Hash::make(Str::random(64)),
             'temp_password' => null,
         ]));
-        $user->email_verified_at = now();
+        $user->email_verified_at = $data['email_verified'] ? now() : null;
         $user->save();
         $user->assignRole('customer');
         return $user;
