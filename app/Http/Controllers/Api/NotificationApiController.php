@@ -86,7 +86,7 @@ class NotificationApiController extends Controller
             try {
                 $inventoryUserEmails = [];
                 if ($inventoryTypeId) {
-                    $inventoryUserEmails = User::where('inventory_id', $inventoryTypeId)
+                    $inventoryUserEmails = User::forInventoryType($inventoryTypeId)
                         ->where('is_active', 1)
                         ->where('is_customer', 0)
                         ->whereNotNull('email')

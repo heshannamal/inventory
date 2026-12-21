@@ -3,108 +3,43 @@
 @section('content')
 
     <style>
-        .filter_text {
-            font-size: 11px;
-            color: gray;
-        }
+        /* ===== Barcode Generator ===== */
+        .bc-card { background: #fff; border-radius: 6px; padding: 12px 16px; min-height: calc(100vh - 120px); }
 
-        .filter_card {
-            padding: 3px 17px;
-            border: 1px solid rgb(228, 228, 228);
-            border-radius: 23px;
+        /* Filter chips + search */
+        .op-chip {
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");
+            display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 4px 12px;
+            background: #F4F5F6; border: 1px solid #E1E3E5; border-radius: 20px; font-size: 13px; color: #8A9198; white-space: nowrap; cursor: pointer;
         }
+        .op-chip:focus-within { border-color: #47D6B6; }
+        .op-chip select { appearance: none; border: 0; outline: 0; max-width: 170px; padding: 0 14px 0 0; font-size: 13px; color: #333F48; cursor: pointer; background: var(--chev) right center / 9px no-repeat; }
+        .op-search { position: relative; width: 100%; max-width: 340px; }
+        .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 15px; }
+        .op-search input { width: 100%; padding: 6px 6px 6px 24px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 14px; color: #14191D; }
+        .op-search input:focus { border-bottom-color: #47D6B6; }
 
-        .main_filter_card {
-            padding: 5px;
-            border-radius: initial;
-            border: unset;
-        }
+        /* Table */
+        .bc-table { min-width: 900px; margin: 0; }
+        .bc-table > :not(:first-child) { border-top: 0 !important; }
+        .table_header_text { background: #6F6F6F !important; color: #fff !important; border: 0 !important; padding: 12px 10px !important; font-size: 13px; font-weight: 600; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+        .table_body_text_2 { color: #14191D !important; font-size: 14px; padding: 9px 10px !important; border: 0 !important; vertical-align: middle !important; background-color: unset !important; }
+        .main-row { cursor: pointer; border-bottom: 1px solid #ECEDEE; }
+        .main-row:hover > td { background-color: #FAFBFB !important; }
+        .bc-img { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; }
+        .bc-name { font-weight: 600; }
 
-        .font_13_gray {
-            color: #5C656D;
-            font-size: 13px;
-        }
+        /* Action: eye icon (same "View Variants" link as before) */
+        .action-link { display: inline-block; padding: 2px 6px; color: #8A9198; font-size: 16px; text-decoration: none; }
+        .action-link:hover { color: #14191D; }
+        .action-link .bc-link-text { display: none; }
 
-        .gray_button {
-            background-color: #EFF1F4;
-            border: 1px solid #D6D8DA;
-            padding: 4px 10px;
-            box-shadow: 0px 3px 8px 0px #9CA7A729;
-            /* border-radius: 5px; */
-            color: #5C656D;
-        }
-
-        .green_button {
-            background-color: #bfbfbf;
-            padding: 5px 10px;
-            box-shadow: 0px 3px 16px 0px #196F6F29;
-            /* border-radius: 5px; */
-            color: #494949;
-            border: unset;
-        }
-
-        .table_header_text {
-            border: unset;
-            background-color: rgba(50, 50, 50, 1) !important;
-            color: white !important;
-            font-size: 11px;
-            font-weight: 400;
-        }
-
-        .table_body_text_2 {
-            color: #14191D !important;
-            font-size: 12px;
-            font-weight: 300;
-            border: unset !important;
-            vertical-align: middle !important;
-            background-color: unset !important;
-        }
-
-        .main-row {
-            cursor: pointer;
-            transition: background-color 0.15s ease-in-out;
-        }
-
-        .main-row:hover {
-            background-color: #f8f9fa !important;
-        }
-
-        .action-link {
-            color: #47D6B6;
-            text-decoration: none;
-            font-weight: 500;
-        }
-
-        .action-link:hover {
-            color: #36b094;
-            text-decoration: underline;
-        }
-
-        /* Pagination CSS */
-        .page-link {
-            padding: 3px 10px !important;
-            color: #999 !important;
-            background-color: #ffffff !important;
-        }
-        .page-item.active .page-link {
-            z-index: 3;
-            color: #999 !important;
-            background-color: #eeeeee !important;
-            border: .5px solid #ababab;
-        }
-        .pagination-sm .page-item:first-child .page-link {
-            border-top-left-radius: unset;
-            border-bottom-left-radius: unset;
-        }
-        .pagination-sm .page-item:last-child .page-link {
-            border-top-right-radius: unset;
-            border-bottom-right-radius: unset;
-        }
-        .pagination-sm {
-            gap: 7px;
-        }
-         /* End Pagination CSS */
-
+        /* Pagination (buttons are made by updatePaginationControls) */
+        #pagination_container { padding: 14px 0 2px; }
+        #pagination_info { font-size: 13px; color: #8A9198; }
+        #pagination_container button { min-width: 30px; height: 30px; padding: 0 8px !important; background: none !important; border: 1px solid transparent !important; border-radius: 2px; box-shadow: none !important; color: #8A9198 !important; font-size: 13px; cursor: pointer; }
+        #pagination_container button.green_button { background: #F4F5F6 !important; border-color: #D6D8DA !important; color: #14191D !important; cursor: default; }
+        #pagination_container button:disabled { opacity: .4; cursor: default; }
     </style>
 
     @section('topic')
@@ -118,69 +53,65 @@
         </a>
     @endsection
 
-    <div class="col-lg-12" style="">
-        <div class="card main_filter_card" style="padding: 10px;">
-            <div class="row align-items-center py-2 px-1 border-bottom" style="border-color: #D6D8DA !important; margin: 0; gap: 10px 0;">
-
-                <div class="col-12 col-md-8 col-lg-7 d-flex flex-wrap align-items-center gap-2">
-                    <div class="filter_card d-flex align-items-center gap-2 py-1 px-3">
-                        <span class="filter_text">Inventory Type |</span>
-                        <select class="filter_text border-0 bg-transparent" name="inventory_type" id="inventory_type" style="outline: none;">
-                            <option class="filter_text" value="">All Inventory</option>
-                            @foreach ($inventoryTypes as $inventoryType)
-                                <option class="filter_text" value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="filter_card d-flex align-items-center gap-2 py-1 px-3">
-                        <span class="filter_text">Stock Filter |</span>
-                        <select class="filter_text border-0 bg-transparent" name="stock_filter" id="stock_filter" style="outline: none;">
-                            <option class="filter_text" value="all">All Products</option>
-                            <option class="filter_text" value="in_stock" selected>Stock Products</option>
-                            <option class="filter_text" value="out_of_stock">No Stock Products</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="col-12 col-md-4 col-lg-5">
-                    <div class="search-container position-relative w-100">
-                        <i class="fa fa-search position-absolute" style="font-size: 16px; color: #B3B3B3; left: 15px; top: 50%; transform: translateY(-50%); z-index: 2;"></i>
-                        <input type="text" id="search_input" class="form-control" placeholder="Search products..." style="font-size: 12px; padding-left: 40px; position: relative; z-index: 1; color: #333; height: 36px; border-radius: 20px;">
-                    </div>
+    <div class="bc-card">
+        {{-- ===== Toolbar ===== --}}
+        <div class="row g-2 align-items-center pb-3">
+            <div class="col-12 col-md-7 d-flex flex-wrap align-items-center gap-2">
+                <label class="op-chip" for="inventory_type">
+                    Inventory Type |
+                    <select name="inventory_type" id="inventory_type">
+                        <option value="">All Inventory</option>
+                        @foreach ($inventoryTypes as $inventoryType)
+                            <option value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="op-chip" for="stock_filter">
+                    Stock Filter |
+                    <select name="stock_filter" id="stock_filter">
+                        <option value="all">All Products</option>
+                        <option value="in_stock" selected>Stock Products</option>
+                        <option value="out_of_stock">No Stock Products</option>
+                    </select>
+                </label>
+            </div>
+            <div class="col-12 col-md-5 d-flex justify-content-md-end">
+                <div class="op-search">
+                    <i class="fa fa-search"></i>
+                    <input type="text" id="search_input" placeholder="Product Search" autocomplete="off">
                 </div>
             </div>
+        </div>
 
-            <div style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-                <table class="table align-items-center" style="min-width: 100%;">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="table_header_text" style="width: 60px;">Image</th>
-                            <th scope="col" class="table_header_text">Product</th>
-                            <th scope="col" class="table_header_text">Product Code</th>
-                            <th scope="col" class="table_header_text">Inventory</th>
-                            <th scope="col" class="table_header_text">Category</th>
-                            <th scope="col" class="table_header_text">Inventory Type</th>
-                            <th scope="col" class="table_header_text" style="width: 120px; text-align: center;">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="barcode_products">
-                        <tr>
-                            <td colspan="7" class="text-center" style="padding: 30px; color: #777;">Loading products...</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+        {{-- ===== Table (rows are added by loadProducts) ===== --}}
+        <div class="overflow-auto">
+            <table class="table bc-table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="table_header_text" style="width: 110px;">Product Image</th>
+                        <th scope="col" class="table_header_text">Product</th>
+                        <th scope="col" class="table_header_text">Product Code</th>
+                        <th scope="col" class="table_header_text">Inventory</th>
+                        <th scope="col" class="table_header_text">Category</th>
+                        <th scope="col" class="table_header_text">Inventory Type</th>
+                        <th scope="col" class="table_header_text text-center" style="width: 90px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="barcode_products">
+                    <tr>
+                        <td colspan="7" class="text-center" style="padding: 30px; color: #777;">Loading products...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
-            <!-- Pagination Controls -->
-            <div id="pagination_container" style="padding: 15px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #D6D8DA;">
-                <div class="pagination-info" style="font-size: 12px; color: #5C656D;">
-                    <span id="pagination_info">Showing 0 to 0 of 0 entries</span>
-                </div>
-                <div class="pagination-controls" style="display: flex; gap: 5px; align-items: center;">
-                    <button id="pagination_prev" class="gray_button" style="padding: 4px 11px; cursor: pointer;" disabled>&laquo;</button>
-                    <div id="pagination_pages" style="display: flex; gap: 5px;"></div>
-                    <button id="pagination_next" class="gray_button" style="padding: 4px 11px; cursor: pointer;" disabled>&raquo;</button>
-                </div>
+        <!-- Pagination Controls -->
+        <div id="pagination_container" class="d-flex justify-content-between align-items-center">
+            <span id="pagination_info">Showing 0 to 0 of 0 entries</span>
+            <div class="d-flex gap-1 align-items-center">
+                <button id="pagination_prev" class="gray_button" disabled><i class="fa fa-chevron-left"></i></button>
+                <div id="pagination_pages" class="d-flex gap-1 align-items-center"></div>
+                <button id="pagination_next" class="gray_button" disabled><i class="fa fa-chevron-right"></i></button>
             </div>
         </div>
     </div>
@@ -267,18 +198,16 @@
 
                         const rowContent = `
                             <td class="table_body_text_2">
-                                <img src="${product.image}" alt="${product.product_name}" style="object-fit: cover; border-radius: 8px; width: 40px; height: 40px;" onerror="this.src='${product.default_image}'">
+                                <img src="${product.image}" alt="${product.product_name}" class="bc-img" onerror="this.src='${product.default_image}'">
                             </td>
-                            <td class="table_body_text_2" style="font-weight: 500; max-width: 250px; white-space: normal; word-wrap: break-word;">
-                                ${product.product_name}
-                            </td>
-                            <td class="table_body_text_2">${product.sub_product_no || product.product_no || 'N/A'}</td>
+                            <td class="table_body_text_2 bc-name">${product.product_name}</td>
+                            <td class="table_body_text_2" style="white-space: nowrap;">${product.sub_product_no || product.product_no || 'N/A'}</td>
                             <td class="table_body_text_2">${product.inventory}</td>
                             <td class="table_body_text_2">${product.category || 'N/A'}</td>
                             <td class="table_body_text_2">${product.vendor}</td>
-                            <td class="table_body_text_2" style="text-align: center;">
-                                <a href="{{ url('barcodes') }}/${product.id}/variants" class="action-link">
-                                    <i class="fas fa-barcode" style="margin-right: 5px;"></i> View Variants
+                            <td class="table_body_text_2 text-center">
+                                <a href="{{ url('barcodes') }}/${product.id}/variants" class="action-link" title="View Variants">
+                                    <i class="fa-regular fa-eye"></i><span class="bc-link-text"> View Variants</span>
                                 </a>
                             </td>
                         `;

@@ -20,7 +20,7 @@ class NotCustomer
     {
         if (auth()->check()) {
             $user = auth()->user();
-            $isCustomer = $user->hasRole('customer');
+            $isCustomer = $user->isCustomerOnly();
             $hasNoPermissions = !$user->hasRole('super_admin') && $user->getAllPermissions()->isEmpty();
 
             if ($isCustomer || $hasNoPermissions) {
@@ -38,7 +38,15 @@ class NotCustomer
                     return redirect()->route('no_permission')
                         ->with('error', 'Access denied. You do not have permission to access this area.');
                 }
+            } else {
+                if ($request->routeIs('dashboard')) {
+                    if(!auth()->user()->can('manage dashboard')){
+                        return redirect()->route('no_permission')
+                            ->with('error', 'Access denied. You do not have permission to access this area.');
+                    }
+                }
             }
+            
         }
 
         return $next($request);

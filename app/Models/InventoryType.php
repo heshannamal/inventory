@@ -14,4 +14,10 @@ class InventoryType extends Model
         'description',
         'is_active',
     ];
+
+    public function users()
+    {
+        return $this->belongsToMany(User::class, 'inventory_type_user', 'inventory_type_id', 'user_id')
+            ->withTimestamps();
+    }
 }

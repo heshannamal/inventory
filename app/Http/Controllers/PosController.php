@@ -49,6 +49,15 @@ use Illuminate\Support\Str;
 
 class PosController extends Controller
 {
+    protected $posInventoryId;
+    protected $posSalesChannelId;
+
+    public function __construct()
+    {
+      $this->posInventoryId = config('app.pos_inventory_type_id', 4); // pos channel is 4
+      $this->posSalesChannelId = config('app.pos_sales_channel_id', 4); // pos channel is 4
+    }
+
     public function posDashboard(Request $request) {
 
         $draft = session('draftData');
@@ -63,7 +72,7 @@ class PosController extends Controller
         /* ===============================
         Allowed Sub Products From Main DB
         =============================== */
-        $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', 3)
+        $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', $this->posSalesChannelId)
             ->where('is_active', 1)
             ->whereHas('masterStock', function ($query) {
                 $query->where('stock_qty', '>', 0);
@@ -196,7 +205,7 @@ class PosController extends Controller
         /* ===============================
         Allowed Sub Products
         =============================== */
-        $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', 3)
+        $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', $this->posSalesChannelId)
             ->where('is_active', 1)
             ->whereHas('masterStock', function ($query) {
 
@@ -455,7 +464,7 @@ class PosController extends Controller
         /* ===============================
         Allowed Sub Products From Main DB
         =============================== */
-        $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', 3)
+        $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', $this->posSalesChannelId)
             ->where('is_active', 1)
             ->whereHas('masterStock', function ($query) {
                 $query->where('stock_qty', '>', 0);
@@ -592,14 +601,26 @@ class PosController extends Controller
             'email' => 'required'
         ]);
 
-        User::create([
-            'name' => $request->first_name . ' ' . $request->last_name,
+        $customer = User::create([
+            'name' => trim($request->first_name . ' ' . $request->last_name),
             'email' => $request->email,
             'mobile' => $request->mobile,
             'is_pos_customer' => 1,
             'password' => bcrypt(Str::random(10)),
-            'inventory_id' => 0
+            'inventory_id' => $this->posInventoryId
         ]);
+
+        // Send POS customer welcome email via Encore email_Notify template system
+        try {
+            email_Notify()->sendEmailFromTemplate('key_email_pos_customer_welcome', [
+                'customerName' => $customer->name,
+                'customerEmail' => $customer->email,
+                'customerMobile' => $customer->mobile ?? '',
+                'additional_to' => [$customer->email],
+            ]);
+        } catch (\Throwable $e) {
+            Log::error("Failed to send POS customer welcome email for user ID {$customer->id}: " . $e->getMessage());
+        }
 
         return response()->json(['status' => true]);
     }
@@ -624,7 +645,7 @@ class PosController extends Controller
             'mobile' => $request->mobile,
             'is_pos_customer' => 1,
             'password' => bcrypt(Str::random(10)),
-            'inventory_id' => 0
+            'inventory_id' => $this->posInventoryId
         ]);
 
         return response()->json([
@@ -677,9 +698,9 @@ class PosController extends Controller
 
                 'user_id' => $walkInUser->id,
 
-                'inventory_type_id' => 5,
+                'inventory_type_id' => $this->posInventoryId,
 
-                'sales_channel_id' => 3,
+                'sales_channel_id' => $this->posSalesChannelId,
 
                 'fulfillment_status' => 1,
 
@@ -724,6 +745,19 @@ class PosController extends Controller
                 ]);
             } catch (\Throwable $e) {
                 Log::error("Failed to send POS order notification for order ID {$order->id}: " . $e->getMessage());
+            }
+
+            // Send POS order staff email notification via Encore email_Notify system
+            try {
+                email_Notify()->sendEmailFromTemplate('key_email_pos_order_placed', [
+                    'orderId' => $order->id,
+                    'skip_order_customer_email' => true,
+                    'cashierName' => auth()->user()->name ?? 'POS User',
+                    'actionUrl' => route('pos'),
+                    'additional_to' => email_Notify()->getPosStaffEmails(),
+                ]);
+            } catch (\Throwable $e) {
+                Log::error("Failed to send POS order email notification for order ID {$order->id}: " . $e->getMessage());
             }
 
             // =========================
@@ -976,10 +1010,7 @@ class PosController extends Controller
     */
 
     $allowedSubProductIds =
-        SalesChannelSubProduct::where(
-            'sales_channel_id',
-            3
-        )
+        SalesChannelSubProduct::where('sales_channel_id', $this->posSalesChannelId)
         ->where('is_active', 1)
         ->whereHas(
             'masterStock',
@@ -1199,7 +1230,7 @@ public function sendEBill(Request $request)
 
         $request->validate([
             'email' => 'required|email',
-            'order_id' => 'required'
+            'order_id' => 'required|integer'
         ]);
 
         $order = Order::with(
@@ -1210,8 +1241,19 @@ public function sendEBill(Request $request)
             'returns'
         )->findOrFail($request->order_id);
 
-        Mail::to($request->email)
-            ->send(new PosReceiptMail($order));
+        $sent = email_Notify()->sendEmailFromTemplate('key_email_pos_order_ebill', [
+            'orderId' => $order->id,
+            'skip_order_customer_email' => true,
+            'customer_email_override' => $request->email,
+            'additional_to' => [$request->email],
+        ]);
+
+        if (!$sent) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to send E-Bill email. Please check email template & mail configuration.'
+            ], 500);
+        }
 
         return response()->json([
             'success' => true,
@@ -1220,6 +1262,8 @@ public function sendEBill(Request $request)
         ]);
 
     } catch (\Exception $e) {
+
+        Log::error("Failed to send POS E-Bill for order ID {$request->order_id}: " . $e->getMessage());
 
         return response()->json([
             'success' => false,

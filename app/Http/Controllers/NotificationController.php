@@ -193,6 +193,102 @@ class NotificationController extends Controller
         }
     }
 
+    public function previewTemplate($id)
+    {
+        if (!auth()->user()->can('manage notification templates')) {
+            return response()->json(['status' => 'error', 'message' => 'Permission Error!'], 403);
+        }
+
+        $template = NotificationTemplateFacade::getTemplateById($id);
+        if (!$template) {
+            return response()->json(['status' => 'error', 'message' => 'Template not found!'], 404);
+        }
+
+        $template->loadCount('users');
+
+        $samplePlaceholders = [
+            '{order_no}'           => '0142',
+            '{customer_name}'      => 'Alex Morgan',
+            '{order_total}'        => '184.50',
+            '{items_count}'        => '3',
+            '{created_by}'         => 'Jordan Lee',
+            '{fulfilled_by}'       => 'Jordan Lee',
+            '{cashier_name}'       => 'Jordan Lee',
+            '{ec_order_id}'        => '5089',
+            '{inventory_type}'     => 'Main Warehouse',
+            '{sent_by}'            => 'Encore Cloud Admin',
+            '{organization_name}'  => 'Encore Custom Athletics',
+            '{inventory_order_no}' => '0084',
+            '{order_type}'         => 'Custom',
+            '{description}'        => 'Restock request for upcoming team order.',
+            '{updated_by}'         => 'Jordan Lee',
+            '{rejected_by}'        => 'Jordan Lee',
+            '{reason}'             => 'Requested items are currently out of stock.',
+            '{performed_by}'           => 'Jordan Lee',
+            '{count}'                  => '5',
+            '{business_date}'          => '12/18/2026',
+            '{opening_balance}'        => '250.00',
+            '{opened_by}'              => 'Jordan Lee',
+            '{authorized_by}'          => 'Taylor Brooks',
+            '{opened_at}'              => '12/18/2026, 08:30 am',
+            '{cash_sales}'             => '620.00',
+            '{cash_exchange_in}'       => '25.00',
+            '{cash_refunds}'           => '45.00',
+            '{expected_balance}'       => '850.00',
+            '{closing_balance}'        => '850.00',
+            '{variance_status}'        => 'Matched ($0.00)',
+            '{card_sales}'             => '1,140.00',
+            '{closed_by}'              => 'Jordan Lee',
+            '{closed_at}'              => '12/18/2026, 06:15 pm',
+            '{closing_notes}'          => 'Drawer balanced with no discrepancies.',
+            '{return_no}'              => 'RET-20261218-0001',
+            '{return_type}'            => 'Return & Refund',
+            '{processed_by}'           => 'Jordan Lee',
+            '{returned_items_count}'   => '2',
+            '{return_credit_total}'    => '64.80',
+            '{exchange_total}'         => '0.00',
+            '{refunded_amount}'        => '64.80',
+            '{additional_paid_amount}' => '0.00',
+            '{settlement_method}'      => 'CASH',
+            '{settlement_summary}'     => 'Refunded $64.80',
+            '{net_order_total}'        => '119.70',
+            '{notes}'                  => 'Customer returned wrong size.',
+        ];
+
+        $replacePlaceholders = function (?string $text) use ($samplePlaceholders): string {
+            if ($text === null || $text === '') {
+                return '';
+            }
+            return strtr($text, $samplePlaceholders);
+        };
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => [
+                'id'                     => $template->id,
+                'name'                   => $template->name,
+                'template_key'           => $template->template_key,
+                'function_name'          => $template->function_name,
+                'controller'             => $template->controller,
+                'title'                  => $template->title,
+                'rendered_title'         => $replacePlaceholders($template->title),
+                'modal_title'            => $template->modal_title,
+                'rendered_modal_title'   => $replacePlaceholders($template->modal_title ?: $template->title),
+                'notification_body'      => $template->notification_body,
+                'rendered_body'          => $replacePlaceholders($template->notification_body),
+                'modal_footer'           => $template->modal_footer,
+                'rendered_modal_footer'  => $replacePlaceholders($template->modal_footer),
+                'confirm_route'          => $template->confirm_route,
+                'reject_route'           => $template->reject_route,
+                'description'            => $template->description,
+                'is_active'              => (int) $template->is_active,
+                'notify_inventory_users' => (int) ($template->notify_inventory_users ?? 0),
+                'notify_order_user'      => (int) ($template->notify_order_user ?? 0),
+                'users_count'            => (int) ($template->users_count ?? 0),
+            ],
+        ]);
+    }
+
     public function editTemplate($id)
     {
         if (!auth()->user()->can('edit notification templates')) {

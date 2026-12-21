@@ -20,6 +20,13 @@ class OrderReturn extends Model
         'sales_channel_id',
         'return_type',
         'status',
+        'approved_at',
+        'approved_by',
+        'rejected_at',
+        'rejection_reason',
+        'received_at',
+        'received_by',
+        'inspected_at',
         'returned_sub_total',
         'returned_discount',
         'returned_tax',
@@ -36,7 +43,12 @@ class OrderReturn extends Model
         'processing_fee',
         'settlement_method',
         'return_shipping_label_id',
+        'return_shipping_fee',
+        'tracking_number',
+        'carrier',
         'notes',
+        'customer_notes',
+        'admin_notes',
         'completed_at',
     ];
 
@@ -55,12 +67,22 @@ class OrderReturn extends Model
         'refunded_amount' => 'decimal:2',
         'additional_paid_amount' => 'decimal:2',
         'processing_fee' => 'decimal:2',
+        'return_shipping_fee' => 'decimal:2',
+        'approved_at' => 'datetime',
+        'rejected_at' => 'datetime',
+        'received_at' => 'datetime',
+        'inspected_at' => 'datetime',
         'completed_at' => 'datetime',
     ];
 
     public function order()
     {
         return $this->belongsTo(Order::class, 'order_id');
+    }
+
+    public function customerUser()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function items()
@@ -88,8 +110,23 @@ class OrderReturn extends Model
         return $this->belongsTo(User::class, 'authorized_by');
     }
 
+    public function approvedByUser()
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function receivedByUser()
+    {
+        return $this->belongsTo(User::class, 'received_by');
+    }
+
     public function returnShippingLabel()
     {
         return $this->belongsTo(ShippingLabel::class, 'return_shipping_label_id');
+    }
+
+    public function proofs()
+    {
+        return $this->hasMany(OrderReturnProof::class, 'order_return_id')->orderByDesc('id');
     }
 }

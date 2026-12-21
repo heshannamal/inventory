@@ -202,7 +202,7 @@
             background: #304b82;
             color: #fff;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
         }
 
         .ns-role-count {
@@ -235,7 +235,7 @@
             background: transparent !important;
             color: #111 !important;
             font-size: 15px;
-            font-weight: 700;
+            font-weight: 600;
             text-decoration: none !important;
             cursor: pointer;
         }
@@ -320,6 +320,17 @@
             justify-content: center;
             padding: 0 12px;
         }
+        .view_template {
+            color: #3a82ad !important;
+            background-color: transparent;
+            border-color: #3a82ad;
+            padding: 2px 6px;
+            font-size: 12px;
+        }
+        .view_template:hover {
+            color: #ffffff !important;
+            background-color: #3a82ad;
+        }
         .edit_template {
             color: #0dcaf0 !important;
             background-color: transparent;
@@ -378,6 +389,185 @@
     grid-column: 3;
     justify-self: end;
 }
+
+        /* ── View Notification Template Modal ── */
+        #ViewTemplateModal .modal-dialog {
+            max-width: 860px;
+        }
+        #ViewTemplateModal .modal-content {
+            border-radius: 10px;
+            border: 0;
+            overflow: hidden;
+        }
+        .ns-view-meta {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 14px;
+            font-size: 12.5px;
+        }
+        .ns-view-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 8px 16px;
+        }
+        .ns-view-meta-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            display: block;
+        }
+        .ns-view-meta-value {
+            color: #0f172a;
+            font-weight: 500;
+            word-break: break-word;
+        }
+        .ns-view-tabs {
+            display: inline-flex;
+            background: #f1f5f9;
+            padding: 3px;
+            border-radius: 7px;
+            gap: 4px;
+            margin-bottom: 14px;
+        }
+        .ns-view-tab {
+            border: 0;
+            background: transparent;
+            color: #475569;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .ns-view-tab.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .ns-preview-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .ns-inbox-preview-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #0d9488;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+        .ns-inbox-preview-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #e6f7f5;
+            color: #0d9488;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+        .ns-modal-mock {
+            background: #ffffff;
+            border: 1px solid #d9e2ec;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+        }
+        .ns-modal-mock-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 22px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .ns-modal-mock-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #111827;
+            margin: 0;
+        }
+        .ns-modal-mock-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 9px 22px;
+            background: #f9fafb;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 11.5px;
+            color: #6b7280;
+        }
+        .ns-modal-mock-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #eef2f7;
+            color: #374151;
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-weight: 600;
+        }
+        .ns-modal-mock-body {
+            padding: 18px 22px;
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #374151;
+            min-height: 80px;
+        }
+        .ns-modal-mock-body p:last-child {
+            margin-bottom: 0;
+        }
+        .ns-modal-mock-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 12px 22px 16px;
+            border-top: 1px solid #f0f0f0;
+            background: #fcfcfd;
+        }
+        .ns-mock-btn {
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            padding: 7px 14px;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            pointer-events: none;
+        }
+        .ns-source-box {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 14px;
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            max-height: 260px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 0;
+        }
     </style>
 
 @section('back')
@@ -411,17 +601,15 @@
                         <tr>
                             <th class="table_header_text text-center">Status</th>
                             <th class="table_header_text">Name</th>
+                            <th class="table_header_text text-center">Users</th>
                             <th class="table_header_text">Key</th>
                             <th class="table_header_text">Function Name</th>
                             <th class="table_header_text">Controller</th>
-                            <th class="table_header_text text-center">Users</th>
                             <th class="table_header_text">Title</th>
                             <th class="table_header_text">Modal Title</th>
                             <th class="table_header_text">Notification Body</th>
                             <th class="table_header_text">Description</th>
-                            @if (Gate::check('edit notification templates') || Gate::check('delete notification templates'))
-                                <th class="table_header_text ns-td-action">Actions</th>
-                            @endif
+                            <th class="table_header_text ns-td-action">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="notification_templates_tbody">
@@ -441,7 +629,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content" style="border-radius: 10px;">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="addTemplateModalLabel" style="font-size: 16px; font-weight: 700;">New Notification Template</h5>
+                    <h5 class="modal-title" id="addTemplateModalLabel" style="font-size: 16px; font-weight: 600;">New Notification Template</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="hideModal('AddTemplateModal')"></button>
                 </div>
                 <form id="addTemplateForm" action="{{ route('notification_templates.store') }}" method="POST">
@@ -517,7 +705,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content" style="border-radius: 10px;">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="editTemplateModalLabel" style="font-size: 16px; font-weight: 700;">Edit Notification Template</h5>
+                    <h5 class="modal-title" id="editTemplateModalLabel" style="font-size: 16px; font-weight: 600;">Edit Notification Template</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="hideModal('EditTemplateModal')"></button>
                 </div>
                 <form id="editTemplateForm" method="POST" action="">
@@ -589,12 +777,134 @@
         </div>
     </div>
 
+    {{-- ══ VIEW TEMPLATE MODAL ══ --}}
+    <div class="modal fade" id="ViewTemplateModal" tabindex="-1" aria-labelledby="viewTemplateModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h5 class="modal-title mb-0" id="viewTemplateModalLabel" style="font-size: 16px; font-weight: 600;">View Notification Template</h5>
+                        <span id="view_notif_status_badge" class="badge bg-secondary" style="font-size: 11px;">-</span>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="hideModal('ViewTemplateModal')"></button>
+                </div>
+                <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+                    <div class="ns-view-meta">
+                        <div class="ns-view-meta-grid">
+                            <div>
+                                <span class="ns-view-meta-label">Notification Key</span>
+                                <span class="ns-view-meta-value"><code id="view_notif_key">-</code></span>
+                            </div>
+                            <div>
+                                <span class="ns-view-meta-label">Controller / Function</span>
+                                <span class="ns-view-meta-value" id="view_notif_handler">-</span>
+                            </div>
+                            <div>
+                                <span class="ns-view-meta-label">Recipients</span>
+                                <span class="ns-view-meta-value" id="view_notif_recipients">-</span>
+                            </div>
+                            <div id="view_notif_description_wrap" style="grid-column: 1 / -1; display: none;">
+                                <span class="ns-view-meta-label">Description</span>
+                                <span class="ns-view-meta-value text-muted" id="view_notif_description">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div class="ns-view-tabs">
+                            <button type="button" class="ns-view-tab active" data-target="preview">
+                                <i class="fas fa-eye me-1"></i> Notification Preview
+                            </button>
+                            <button type="button" class="ns-view-tab" data-target="source">
+                                <i class="fas fa-code me-1"></i> Details &amp; HTML Source
+                            </button>
+                        </div>
+                        <div id="nsSourceCopyWrap" style="display: none;">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="copyNotifBodySourceBtn" style="font-size: 12px;">
+                                <i class="far fa-copy me-1"></i> Copy Body HTML
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="nsPreviewPane">
+                        <div class="ns-preview-section-title">Inbox List Preview</div>
+                        <div class="ns-inbox-preview-card">
+                            <span class="ns-inbox-preview-icon"><i class="fas fa-bell"></i></span>
+                            <div style="flex: 1; min-width: 0;">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <strong id="view_notif_inbox_title" style="font-size: 13.5px; color: #111827;">-</strong>
+                                    <small class="text-muted" style="font-size: 11px; white-space: nowrap;">Just now</small>
+                                </div>
+                                <div id="view_notif_inbox_excerpt" class="text-muted mt-1" style="font-size: 12.5px;">-</div>
+                            </div>
+                        </div>
+
+                        <div class="ns-preview-section-title">Notification Detail Modal Preview</div>
+                        <div class="ns-modal-mock">
+                            <div class="ns-modal-mock-header">
+                                <h6 id="view_notif_modal_title" class="ns-modal-mock-title">-</h6>
+                                <span class="text-muted" style="font-size: 14px;"><i class="fas fa-times"></i></span>
+                            </div>
+                            <div class="ns-modal-mock-meta">
+                                <span class="ns-modal-mock-pill"><i class="far fa-clock"></i> Just now</span>
+                                <span class="ns-modal-mock-pill" style="background:#dcfce7;color:#15803d;"><i class="fas fa-bell"></i> Sample Preview</span>
+                            </div>
+                            <div id="view_notif_modal_body" class="ns-modal-mock-body"></div>
+                            <div id="view_notif_modal_footer"></div>
+                        </div>
+
+                        <small class="text-muted d-block mt-2" style="font-size: 11.5px;">
+                            <i class="fas fa-info-circle me-1"></i> Preview rendered using sample placeholder values.
+                        </small>
+                    </div>
+
+                    <div id="nsSourcePane" style="display: none;">
+                        <div class="mb-3">
+                            <div class="ns-preview-section-title">Raw Title</div>
+                            <div class="p-2 rounded border bg-light" style="font-size: 12.5px;"><code id="view_notif_raw_title">-</code></div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="ns-preview-section-title">Raw Modal Title</div>
+                            <div class="p-2 rounded border bg-light" style="font-size: 12.5px;"><code id="view_notif_raw_modal_title">-</code></div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="ns-preview-section-title">Notification Body HTML</div>
+                            <pre class="ns-source-box"><code id="view_notif_raw_body"></code></pre>
+                        </div>
+                        <div id="view_notif_raw_footer_wrap" class="mb-3" style="display: none;">
+                            <div class="ns-preview-section-title">Custom Modal Footer HTML</div>
+                            <pre class="ns-source-box"><code id="view_notif_raw_footer"></code></pre>
+                        </div>
+                        <div id="view_notif_routes_wrap" class="row" style="display: none;">
+                            <div class="col-md-6 mb-2">
+                                <div class="ns-preview-section-title">Confirm Route</div>
+                                <div class="p-2 rounded border bg-light" style="font-size: 12px;"><code id="view_notif_confirm_route">-</code></div>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <div class="ns-preview-section-title">Reject Route</div>
+                                <div class="p-2 rounded border bg-light" style="font-size: 12px;"><code id="view_notif_reject_route">-</code></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    @can('edit notification templates')
+                        <button type="button" class="btn btn-info text-white btn-sm" id="viewNotifOpenEditBtn" data-id="">
+                            <i class="fas fa-pencil-alt me-1"></i> Edit Template
+                        </button>
+                    @endcan
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" onclick="hideModal('ViewTemplateModal')">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- ══ EDIT TEMPLATE USERS MODAL ══ --}}
     <div class="modal fade" id="EditTemplateusersModal" tabindex="-1" aria-labelledby="editNotificationUsersModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="editNotificationUsersModalLabel" style="font-size: 16px; font-weight: 700;">Edit Notification Users</h5>
+                    <h5 class="modal-title" id="editNotificationUsersModalLabel" style="font-size: 16px; font-weight: 600;">Edit Notification Users</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="hideModal('EditTemplateusersModal')"></button>
                 </div>
                 <form action="{{ route('notification_templates.toggle_users') }}" method="POST" id="editNotificationUsersForm">
@@ -709,17 +1019,15 @@
                     const titlePreview = stripAndLimit(tpl.title, 34);
                     const modalTitlePreview = stripAndLimit(tpl.modal_title, 30);
 
-                    let actionsCol = '';
-                    if (canEdit || canDelete) {
-                        actionsCol = `<td class="table_body_text_2 ns-td-action">`;
-                        if (canEdit) {
-                            actionsCol += `<button type="button" class="btn btn-sm btn-info text-white edit_template me-1" data-id="${tpl.id}" title="Edit"><i class="fas fa-pencil-alt"></i></button>`;
-                        }
-                        if (canDelete) {
-                            actionsCol += `<button type="button" class="btn btn-sm btn-danger delete_template" data-id="${tpl.id}" title="Delete"><i class="fas fa-trash-alt"></i></button>`;
-                        }
-                        actionsCol += `</td>`;
+                    let actionsCol = `<td class="table_body_text_2 ns-td-action">`;
+                    actionsCol += `<button type="button" class="btn btn-sm btn-primary view_template me-1" data-id="${tpl.id}" title="View Template"><i class="fas fa-eye"></i></button>`;
+                    if (canEdit) {
+                        actionsCol += `<button type="button" class="btn btn-sm btn-info text-white edit_template me-1" data-id="${tpl.id}" title="Edit"><i class="fas fa-pencil-alt"></i></button>`;
                     }
+                    if (canDelete) {
+                        actionsCol += `<button type="button" class="btn btn-sm btn-danger delete_template" data-id="${tpl.id}" title="Delete"><i class="fas fa-trash-alt"></i></button>`;
+                    }
+                    actionsCol += `</td>`;
 
                     html += `
                         <tr>
@@ -727,15 +1035,15 @@
                                 <input type="checkbox" class="togelcheck changeStatus" data-id="${tpl.id}" ${checked} ${canEdit ? '' : 'disabled'} />
                             </td>
                             <td class="table_body_text_2" style="font-weight:600;">${escapeHtml(tpl.name)}</td>
-                            <td class="table_body_text_2"><code>${escapeHtml(tpl.template_key)}</code></td>
-                            <td class="table_body_text_2">${escapeHtml(tpl.function_name)}</td>
-                            <td class="table_body_text_2">${escapeHtml(tpl.controller)}</td>
                             <td class="table_body_text_2 text-center">
                                 <span class="ns-link-blue view_users" data-id="${tpl.id}">
                                     <i class="fa-solid fa-users"></i>
                                     <span>View (${usersCount})</span>
                                 </span>
                             </td>
+                            <td class="table_body_text_2"><code>${escapeHtml(tpl.template_key)}</code></td>
+                            <td class="table_body_text_2">${escapeHtml(tpl.function_name)}</td>
+                            <td class="table_body_text_2">${escapeHtml(tpl.controller)}</td>
                             <td class="table_body_text_2" title="${escapeHtml(tpl.title)}">${escapeHtml(titlePreview)}</td>
                             <td class="table_body_text_2" title="${escapeHtml(tpl.modal_title)}">${escapeHtml(modalTitlePreview)}</td>
                             <td class="table_body_text_2" title="${escapeHtml($('<div>').html(tpl.notification_body || '').text().trim())}">${escapeHtml(bodyPreview)}</td>
@@ -789,6 +1097,167 @@
                         toastr.error(xhr.responseJSON?.message || 'Failed to update status.', 'Error!');
                     }
                 });
+            });
+
+            // View template preview
+            $(document).on('click', '.view_template', function() {
+                const templateId = $(this).data('id');
+
+                $.ajax({
+                    url: "{{ url('notifications/settings/templates') }}/" + templateId + "/preview",
+                    method: 'GET',
+                    dataType: 'json',
+                    beforeSend: function() {
+                        $(".main-loading").fadeIn();
+                    },
+                    success: function(response) {
+                        $(".main-loading").fadeOut();
+                        if (response.status !== 'success' || !response.data) {
+                            toastr.error(response.message || 'Failed to load template preview.', 'Error!');
+                            return;
+                        }
+
+                        const data = response.data;
+                        $('#viewTemplateModalLabel').text(data.name || 'View Notification Template');
+
+                        const isActive = Number(data.is_active) === 1;
+                        $('#view_notif_status_badge')
+                            .text(isActive ? 'Active' : 'Inactive')
+                            .removeClass('bg-success bg-secondary')
+                            .addClass(isActive ? 'bg-success' : 'bg-secondary');
+
+                        $('#view_notif_key').text(data.template_key || '-');
+                        $('#view_notif_handler').text((data.controller || '-') + ' @ ' + (data.function_name || '-'));
+
+                        const recipientParts = [`${data.users_count || 0} Assigned User(s)`];
+                        if (Number(data.notify_inventory_users) === 1) recipientParts.push('Inventory Users');
+                        if (Number(data.notify_order_user) === 1) recipientParts.push('Order/Action Staff');
+                        $('#view_notif_recipients').text(recipientParts.join(' • '));
+
+                        if (data.description) {
+                            $('#view_notif_description').text(data.description);
+                            $('#view_notif_description_wrap').show();
+                        } else {
+                            $('#view_notif_description_wrap').hide();
+                        }
+
+                        // Inbox preview
+                        $('#view_notif_inbox_title').text(data.rendered_title || data.title || 'Notification');
+                        const plainBody = $('<div>').html(data.rendered_body || data.notification_body || '').text().trim();
+                        $('#view_notif_inbox_excerpt').text(plainBody ? (plainBody.length > 140 ? plainBody.substring(0, 140) + '...' : plainBody) : 'No notification body configured.');
+
+                        // Modal preview
+                        $('#view_notif_modal_title').text(data.rendered_modal_title || data.rendered_title || 'Notification');
+                        $('#view_notif_modal_body').html(
+                            (data.rendered_body && data.rendered_body.trim() !== '')
+                                ? data.rendered_body
+                                : '<p class="text-muted mb-0">No notification body defined.</p>'
+                        );
+
+                        // Footer preview
+                        const footerContainer = $('#view_notif_modal_footer');
+                        if (data.rendered_modal_footer && data.rendered_modal_footer.trim() !== '') {
+                            footerContainer.html(`
+                                <div class="px-3 pt-2" style="background:#fcfcfd; border-top:1px solid #f0f0f0;">
+                                    <span class="badge bg-info text-dark" style="font-size:10px;">Custom Modal Footer</span>
+                                </div>
+                                <div class="p-3" style="pointer-events:none; background:#fcfcfd;">${data.rendered_modal_footer}</div>
+                            `);
+                        } else {
+                            let rightBtns = `<span class="ns-mock-btn" style="background:#0d9488;color:#fff;"><i class="fas fa-external-link-alt"></i> VIEW DETAILS</span>`;
+                            if (data.reject_route) {
+                                rightBtns += `<span class="ns-mock-btn" style="background:#dc2626;color:#fff;">REJECT</span>`;
+                            }
+                            if (data.confirm_route) {
+                                rightBtns += `<span class="ns-mock-btn" style="background:#0d9488;color:#fff;"><i class="far fa-check-square"></i> CONFIRM</span>`;
+                            }
+                            footerContainer.html(`
+                                <div class="ns-modal-mock-footer">
+                                    <div class="d-flex gap-2 flex-wrap me-auto">
+                                        <span class="ns-mock-btn" style="background:#e5e7eb;color:#374151;">CLOSE</span>
+                                        <span class="ns-mock-btn" style="background:none;border:1.5px solid #d1d5db;color:#6b7280;"><i class="far fa-bell"></i> MARK AS UNREAD</span>
+                                        <span class="ns-mock-btn" style="background:none;border:1.5px solid #fecaca;color:#dc2626;"><i class="far fa-trash-alt"></i> DELETE</span>
+                                    </div>
+                                    ${rightBtns}
+                                </div>
+                            `);
+                        }
+
+                        // Raw / Details tab
+                        $('#view_notif_raw_title').text(data.title || '-');
+                        $('#view_notif_raw_modal_title').text(data.modal_title || '-');
+                        $('#view_notif_raw_body').text(data.notification_body || '');
+
+                        if (data.modal_footer && data.modal_footer.trim() !== '') {
+                            $('#view_notif_raw_footer').text(data.modal_footer);
+                            $('#view_notif_raw_footer_wrap').show();
+                        } else {
+                            $('#view_notif_raw_footer_wrap').hide();
+                        }
+
+                        if (data.confirm_route || data.reject_route) {
+                            $('#view_notif_confirm_route').text(data.confirm_route || '-');
+                            $('#view_notif_reject_route').text(data.reject_route || '-');
+                            $('#view_notif_routes_wrap').show();
+                        } else {
+                            $('#view_notif_routes_wrap').hide();
+                        }
+
+                        $('#viewNotifOpenEditBtn').data('id', data.id).attr('data-id', data.id);
+
+                        // Reset to preview tab
+                        $('#ViewTemplateModal .ns-view-tab').removeClass('active');
+                        $('#ViewTemplateModal .ns-view-tab[data-target="preview"]').addClass('active');
+                        $('#nsPreviewPane').show();
+                        $('#nsSourcePane').hide();
+                        $('#nsSourceCopyWrap').hide();
+
+                        showModal('ViewTemplateModal');
+                    },
+                    error: function(xhr) {
+                        $(".main-loading").fadeOut();
+                        toastr.error(xhr.responseJSON?.message || 'Failed to load notification template preview.', 'Error!');
+                    }
+                });
+            });
+
+            $('#ViewTemplateModal').on('click', '.ns-view-tab', function() {
+                const target = $(this).data('target');
+                $('#ViewTemplateModal .ns-view-tab').removeClass('active');
+                $(this).addClass('active');
+                if (target === 'source') {
+                    $('#nsPreviewPane').hide();
+                    $('#nsSourcePane').show();
+                    $('#nsSourceCopyWrap').show();
+                } else {
+                    $('#nsSourcePane').hide();
+                    $('#nsPreviewPane').show();
+                    $('#nsSourceCopyWrap').hide();
+                }
+            });
+
+            $('#copyNotifBodySourceBtn').on('click', function() {
+                const sourceText = $('#view_notif_raw_body').text();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(sourceText).then(function() {
+                        toastr.success('Notification body HTML copied to clipboard!', 'Copied!');
+                    });
+                } else {
+                    const temp = $('<textarea>');
+                    $('body').append(temp);
+                    temp.val(sourceText).select();
+                    document.execCommand('copy');
+                    temp.remove();
+                    toastr.success('Notification body HTML copied to clipboard!', 'Copied!');
+                }
+            });
+
+            $('#viewNotifOpenEditBtn').on('click', function() {
+                const templateId = $(this).data('id');
+                hideModal('ViewTemplateModal');
+                if (templateId) {
+                    $(`.edit_template[data-id="${templateId}"]`).first().trigger('click');
+                }
             });
 
             // Edit template

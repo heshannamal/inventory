@@ -204,7 +204,7 @@ class USPShippingService
             throw new \RuntimeException('Order not found.');
         }
 
-        if (ShippingLabel::where('order_id', $order->id)->exists()) {
+        if (ShippingLabel::where('order_id', $order->id)->where('direction', 'outbound')->exists()) {
             throw new \RuntimeException('Shipment already exists for this order.');
         }
 
@@ -286,6 +286,7 @@ class USPShippingService
         $shipment = new ShippingLabel();
         $shipment->order_id = $order->id;
         $shipment->order_no = $orderNo;
+        $shipment->direction = 'outbound';
         $shipment->shipping_name = $shippingName;
         $shipment->carrier = 'USPS';
         $shipment->shipment_id = 'USPS-' . $orderNo . '-' . time();

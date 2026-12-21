@@ -8,237 +8,69 @@
 
 @section('content')
     <style>
-        .filter_text {
-            font-size: 11px;
-            color: gray;
+        /* ===== Stock Adjustments  ===== */
+        .op-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
+        .op-card + .op-card { margin-top: 12px; }
+        .op-list { min-height: calc(100vh - 200px); }
+
+        /* Filter chips */
+        .op-filters { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+        .op-chip {
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");
+            flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 4px 12px;
+            background: #F4F5F6; border: 1px solid #E1E3E5; border-radius: 20px; font-size: 13px; color: #8A9198; white-space: nowrap; cursor: pointer;
         }
+        .op-chip:focus-within { border-color: #47D6B6; }
+        .op-chip input, .op-chip select { border: 0; outline: 0; padding: 0; background-color: transparent; font-size: 13px; color: #333F48; cursor: pointer; }
+        .op-chip select { appearance: none; max-width: 160px; padding-right: 14px; background: var(--chev) right center / 9px no-repeat; text-overflow: ellipsis; }
+        .op-chip input::-webkit-calendar-picker-indicator { width: 9px; height: 9px; margin-left: 4px; background: var(--chev) center / 9px no-repeat; }
+        .sa-clear { flex: 0 0 auto; margin-left: auto; position: sticky; right: 0; padding: 0 0 0 12px; border: 0; background: #fff; font-size: 14px; font-weight: 600; text-transform: uppercase; color: #14191D; white-space: nowrap; }
+        .sa-clear:hover { color: #E5484D; }
 
-        .filter_card {
-            padding: 3px 17px;
-            border: 1px solid rgb(228, 228, 228);
-            border-radius: 23px;
-        }
+        /* Search */
+        .op-search { position: relative; width: 320px; max-width: 100%; }
+        .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 15px; }
+        .op-search input { width: 100%; padding: 6px 6px 6px 24px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 14px; color: #14191D; }
+        .op-search input:focus { border-bottom-color: #47D6B6; }
 
-        .main_filter_card {
-            padding: 5px;
-            border-radius: initial;
-            border: unset;
-        }
+        /* Buttons (also used inside the Adjust Stock popup) */
+        .green_button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 14px; border: 0; border-radius: 4px; background: #47D6B6; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 3px 10px #196F6F29; }
+        .green_button:hover { background: #3cc3a5; color: #fff; }
+        .gray_button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #D6D8DA; border-radius: 4px; background: #F4F5F6; color: #5C656D; cursor: pointer; }
+        .blue_button { padding: 5px 10px; border: 0; border-radius: 4px; background: #52A8F5; color: #fff; cursor: pointer; }
+        .blue_button:hover { background: #3b93e3; }
+        .sa-main-btn { text-transform: uppercase; white-space: nowrap; }
+        @media (max-width: 768px) { .mobile-btn-12 { width: 100% !important; } }
 
-        .table_header_text {
-            border: unset;
-            background-color: #333F48 !important;
-            color: white !important;
-            font-size: 11px;
-            font-weight: 400;
-        }
+        /* Table */
+        #adj-table { min-width: 1000px; margin: 0; }
+        #adj-table > :not(:first-child) { border-top: 0 !important; }
+        .table_header_text { background: #6F6F6F !important; color: #fff !important; border: 0 !important; padding: 12px 10px !important; font-size: 13px; font-weight: 600; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+        .table_body_text_2 { color: #14191D !important; font-size: 14px; padding: 10px !important; border: 0 !important; vertical-align: middle !important; background-color: unset !important; }
+        .table_body_text { border: unset !important; vertical-align: middle; }
+        #adj-table-body tr { border-bottom: 1px solid #ECEDEE !important; }
+        #adj-table td:nth-child(2) { font-weight: 600; }                       /* Product name */
+        #adj-table th:nth-child(6), #adj-table td:nth-child(6) { text-align: right; padding-right: 24px !important; } /* Qty */
+        .positive_qty { color: #3BAA6B; font-weight: 600; }
+        .negative_qty { color: #E5484D; font-weight: 600; }
 
-        .table_body_text_2 {
-            color: #14191D !important;
-            font-size: 12px;
-            font-weight: 300;
-            border: unset !important;
-            vertical-align: middle !important;
-            background-color: unset !important;
-        }
+        /* Pagination (buttons are made by renderPagination) */
+        #adj-pagination-container { padding: 14px 0 2px; }
+        #adj-pagination-info { font-size: 13px; color: #8A9198; }
+        #adj-pagination-controls { gap: 4px !important; align-items: center; }
+        #adj-pagination-controls button { min-width: 30px; height: 30px; padding: 0 8px; background: none; border: 1px solid transparent; border-radius: 2px; box-shadow: none; color: #8A9198; font-size: 13px; font-weight: 400; }
+        #adj-pagination-controls button.green_button { background: #F4F5F6; border-color: #D6D8DA; color: #14191D; }
+        #adj-pagination-controls button:disabled { opacity: .4; cursor: default; }
 
-        .table_body_text {
-            border: unset !important;
-            vertical-align: middle;
-        }
+        /* Adjust Stock popup helpers */
+        .instruction-box { display: none; margin-top: 6px; padding: 10px 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 12px; color: #166534; }
+        .instruction-box ul { margin: 4px 0 0 0; padding-left: 18px; }
+        .instruction-toggle { margin-left: 8px; font-size: 11px; color: #47D6B6; text-decoration: underline; cursor: pointer; }
+        .current-stock-badge { display: inline-block; margin-top: 4px; padding: 2px 10px; background: #EFF1F4; border: 1px solid #D6D8DA; border-radius: 12px; font-size: 11px; color: #333F48; }
+        .select2-container { width: 100% !important; }
+        .color-swatch-box { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 1px solid rgba(0, 0, 0, .25); border-radius: 2px; flex-shrink: 0; vertical-align: middle; }
+        .color-option-wrapper { display: inline-flex; align-items: center; vertical-align: middle; }
 
-        /* .sa-filter-card { padding: 3px 17px; border: 1px solid #e4e4e4; border-radius: 23px; } */
-        /* .sa-main-card { padding: 10px; border: unset; box-shadow: unset; background: transparent; } */
-        .font_13_gray {
-            color: #5C656D;
-            font-size: 13px;
-        }
-
-        .gray_button {
-            background-color: #EFF1F4;
-            border: 1px solid #D6D8DA;
-            padding: 4px 10px;
-            box-shadow: 0px 3px 8px 0px #9CA7A729;
-            /* border-radius: 5px; */
-            color: #5C656D;
-            cursor: pointer;
-        }
-
-        .green_button {
-            background-color: #47D6B6;
-            padding: 5px 10px;
-            box-shadow: 0px 3px 16px 0px #196F6F29;
-            /* border-radius: 5px; */
-            color: #fff;
-            border: unset;
-            cursor: pointer;
-        }
-
-        .blue_button {
-            background-color: #52A8F5;
-            padding: 5px 10px;
-            box-shadow: 0px 3px 16px 0px #52A8F529;
-            border-radius: 5px;
-            color: #FFFFFF;
-            border: unset;
-            cursor: pointer;
-            transition: background-color 0.2s ease;
-        }
-
-        .blue_button:hover {
-            background-color: #3b93e3;
-        }
-
-        .table_header_text {
-            border: unset;
-            background-color: rgba(50, 50, 50, 1) !important;
-            color: white !important;
-            font-size: 11px;
-            font-weight: 400;
-        }
-
-        .table_body_text_2 {
-            color: #14191D !important;
-            font-size: 12px;
-            font-weight: 300;
-            border: unset !important;
-            vertical-align: middle !important;
-        }
-
-        .padding_5px_lr {
-            padding: 0px 5px;
-            display: flex;
-        }
-
-        /* .filter_text { font-size: 11px; color: gray; } */
-        /* .filter_text_topic { font-weight: 600; } */
-        .positive_qty {
-            color: #03AF28;
-            font-weight: 600;
-        }
-
-        .negative_qty {
-            color: #FF0004;
-            font-weight: 600;
-        }
-
-        .instruction-box {
-            background: #f0fdf4;
-            border: 1px solid #bbf7d0;
-            border-radius: 8px;
-            padding: 10px 14px;
-            font-size: 12px;
-            color: #166534;
-            margin-top: 6px;
-            display: none;
-        }
-
-        .instruction-box ul {
-            margin: 4px 0 0 0;
-            padding-left: 18px;
-        }
-
-        .instruction-toggle {
-            font-size: 11px;
-            color: #47D6B6;
-            cursor: pointer;
-            text-decoration: underline;
-            margin-left: 8px;
-        }
-
-        .current-stock-badge {
-            display: inline-block;
-            background: #EFF1F4;
-            border: 1px solid #D6D8DA;
-            border-radius: 12px;
-            padding: 2px 10px;
-            font-size: 11px;
-            color: #333F48;
-            margin-top: 4px;
-        }
-
-        .select2-container {
-            width: 100% !important;
-        }
-
-        .color-swatch-box {
-            display: inline-block;
-            width: 14px;
-            height: 14px;
-            border: 1px solid rgba(0, 0, 0, 0.25);
-            border-radius: 2px;
-            margin-right: 8px;
-            flex-shrink: 0;
-            vertical-align: middle;
-        }
-
-        .color-option-wrapper {
-            display: inline-flex;
-            align-items: center;
-            vertical-align: middle;
-        }
-
-        @media (max-width: 768px) {
-            .mobile-btn-12 {
-                width: 100% !important;
-            }
-        }
-        .adj-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 0 5px;
-}
-
-.adj-toolbar .filter_card {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    /* min-height: 34px; */
-    flex: 0 0 auto;
-}
-
-/* Label eka thani row ekakata */
-.adj-toolbar .filter_card > .filter_text:first-child {
-    white-space: nowrap;
-}
-
-.adj-toolbar .filter_card > input,
-.adj-toolbar .filter_card > select {
-    padding: 0;
-    border: 0;
-    outline: none;
-    background: transparent;
-}
-
-.adj-toolbar .filter_card > input[type="date"] { min-width: 115px; }
-.adj-toolbar .filter_card > select { min-width: 90px; max-width: 150px; }
-
-/* Search: ithuru space eka gannawa */
-.adj-toolbar__search {
-    position: relative;
-    flex: 1 1 200px;
-    min-width: 180px;
-}
-
-.adj-toolbar__btn {
-    flex: 0 0 auto;
-    white-space: nowrap;
-}
-
-@media (max-width: 991px) {
-    .adj-toolbar .filter_card,
-    .adj-toolbar__search,
-    .adj-toolbar__btn {
-        flex: 1 1 100%;
-    }
-    .adj-toolbar .filter_card > input,
-    .adj-toolbar .filter_card > select {
-        flex: 1 1 0;
-        max-width: none;
-    }
-}
 /* ---------- Dialog ---------- */
 #createAdjustmentModal .modal-dialog {
     max-width: 95% !important;
@@ -474,6 +306,55 @@
         justify-content: flex-end;
     }
 }
+
+        /* ===== Filters fit on ONE line, no scrollbar: dropdown chips share the width and shrink ===== */
+        .op-filters { flex-wrap: nowrap !important; overflow: hidden !important; }
+        .op-filters .op-chip { flex: 1 1 0; min-width: 0; overflow: hidden; }
+        .op-filters .op-chip:has(input[type="date"]) { flex: 0 0 auto; }          /* dates keep their full width */
+        .op-filters .op-chip select { flex: 1 1 auto; min-width: 48px; width: 100%; max-width: none !important; text-overflow: ellipsis; overflow: hidden; }   /* always room for "All" */
+        .op-filters .op-chip { min-width: max-content; }   /* a chip never shrinks smaller than its label + short value */
+        .op-filters .op-chip:has(select) { min-width: min-content; }   /* shrink, but never below: label + "All" */
+        .op-filters .op-chip input[type="date"] { width: 104px; min-width: 104px; }   /* compact dates: no extra empty space */
+        .op-filters #clear_filters, .op-filters #clear_filters_container, .op-filters .sa-clear { flex: 0 0 auto; position: static !important; margin-left: 8px; }
+        @media (max-width: 1400px) {
+            .op-filters { gap: 6px !important; }
+            .op-filters .op-chip { padding: 4px 9px; font-size: 12px; }
+            .op-filters .op-chip input, .op-filters .op-chip select { font-size: 12px; }
+            .op-filters #clear_filters, .op-filters #clear_filters_btn, .op-filters .sa-clear { font-size: 12px !important; }
+        }
+        /* Tablets and phones: wrap neatly into rows instead */
+        @media (max-width: 991.98px) {
+            .op-filters { flex-wrap: wrap !important; }
+            .op-filters .op-chip, .op-filters .op-chip:has(input[type="date"]) { flex: 1 1 calc(33.33% - 6px); }
+        }
+        @media (max-width: 575.98px) {
+            .op-filters .op-chip, .op-filters .op-chip:has(input[type="date"]) { flex: 1 1 calc(50% - 6px); }
+        }
+
+        @media (max-width: 1440px) {
+            .op-filters .op-chip input[type="date"] { width: 96px; min-width: 96px; }
+            .op-filters .op-chip select { min-width: 44px; }
+        }
+        /* Too narrow for one line: wrap neatly instead of cutting words off */
+        @media (max-width: 1199.98px) {
+            .op-filters { flex-wrap: wrap !important; }
+            .op-filters .op-chip:has(select) { flex: 0 0 auto; }
+        }
+
+        /* Laptop screens: Clear Filters becomes a small round "x" so the whole row fits on one line */
+        @media (max-width: 1440px) {
+            .op-filters { gap: 5px !important; }
+            .op-filters .op-chip { padding: 4px 8px; }
+            .op-filters .op-chip select { padding-right: 12px; background-size: 8px; }
+            .op-filters .op-clear-text { display: none; }
+            .op-filters #clear_filters, .op-filters #clear_filters_btn, .op-filters .sa-clear {
+                display: inline-flex !important; align-items: center; justify-content: center;
+                width: 28px; height: 28px; margin-left: 4px !important; padding: 0 !important;
+                border: 1px solid #E1E3E5 !important; border-radius: 50% !important; background: #F4F5F6 !important;
+            }
+            .op-filters #clear_filters i, .op-filters #clear_filters_btn i, .op-filters .sa-clear i { margin: 0 !important; }
+            .op-filters #clear_filters:hover, .op-filters #clear_filters_btn:hover, .op-filters .sa-clear:hover { border-color: #E5484D !important; }
+        }
     </style>
 
     @section('back')
@@ -482,80 +363,68 @@
     </a>
     @endsection
 
-    {{-- Filter Bar --}}
-    <div class="col-lg-12" style="margin-top: 5px;">
-        <div class="card main_filter_card" style="padding:10px;">
+    {{-- ===== Filters ===== --}}
+    <div class="op-card">
+        <div class="op-filters">
+            <label class="op-chip" for="start_date">Start Date | <input type="date" id="start_date" name="start_date"></label>
+            <label class="op-chip" for="end_date">End Date | <input type="date" id="end_date" name="end_date"></label>
+            <label class="op-chip" for="filter_inventory_type_id">
+                Inventory Type |
+                <select id="filter_inventory_type_id">
+                    <option value="">All</option>
+                    @foreach ($inventoryTypes as $type)
+                        <option value="{{ $type->id }}">{{ $type->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <button type="button" class="sa-clear" id="sa_clear_filters" title="Clear Filters"><i class="fa-solid fa-xmark me-1"></i><span class="op-clear-text">Clear Filters</span></button>
+        </div>
+    </div>
 
-            <!-- One row: filters + search + button -->
-            <div class="adj-toolbar">
-
-                <div class="filter_card">
-                    <span class="filter_text">Start Date |</span>
-                    <input type="date" id="start_date" name="start_date" class="filter_text">
+    {{-- ===== Adjustments list ===== --}}
+    <div class="op-card op-list">
+        <div class="row g-2 align-items-center pb-3">
+            <div class="col-12 col-md-4"></div>
+            <div class="col-12 col-md-4 d-flex justify-content-center">
+                <div class="op-search">
+                    <i class="fa fa-search"></i>
+                    <input type="text" id="search_input" placeholder="Search by Product Name" autocomplete="off">
                 </div>
-
-                <div class="filter_card">
-                    <span class="filter_text">End Date |</span>
-                    <input type="date" id="end_date" name="end_date" class="filter_text">
-                </div>
-
-                <div class="filter_card">
-                    <span class="filter_text">Inventory Type |</span>
-                    <select id="filter_inventory_type_id" class="filter_text">
-                        <option value="">All</option>
-                        @foreach ($inventoryTypes as $type)
-                            <option class="filter_text" value="{{ $type->id }}">{{ $type->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="search-container adj-toolbar__search">
-                    <i class="fa fa-search"
-                        style="font-size: 19px;color: #B3B3B3;position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 2;">
-                    </i>
-                    <input type="text" id="search_input" class="form-control" placeholder="Search Adjustment..."
-                        style="font-size: 12px; padding-left: 50px; position: relative; z-index: 1; color: #B3B3B3;">
-                </div>
-
+            </div>
+            <div class="col-12 col-md-4 d-flex justify-content-md-end">
                 @can('manage stock adjustment')
-                    <button class="green_button mobile-btn-12 adj-toolbar__btn" id="btn-open-create-modal" type="button">
-                        <i class="fa fa-plus"></i> Adjustment
+                    <button class="green_button sa-main-btn mobile-btn-12" id="btn-open-create-modal" type="button">
+                        <i class="fa-solid fa-sliders"></i> Adjust Stock
                     </button>
                 @endcan
             </div>
+        </div>
 
-            <div style="border-bottom: 1px solid #D6D8DA; margin-top: 10px;"></div>
+        <div class="recent_order overflow-auto">
+            <table class="table" id="adj-table">
+                <thead>
+                    <tr>
+                        <th class="table_header_text">Date</th>
+                        <th class="table_header_text">Product Name</th>
+                        <th class="table_header_text">Inventory Type</th>
+                        <th class="table_header_text">Size</th>
+                        <th class="table_header_text">Color</th>
+                        <th class="table_header_text">Qty Adjust</th>
+                        <th class="table_header_text">Reason</th>
+                        <th class="table_header_text">Adjusted By</th>
+                    </tr>
+                </thead>
+                <tbody id="adj-table-body">
+                    <tr>
+                        <td colspan="10" style="text-align:center; padding:30px;" class="table_body_text_2">Loading...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
-            <div class="row" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-                <div class="col-md-12 recent_order" style="padding:15px 0; overflow-x:auto;">
-                    <table class="table align-items-center" id="adj-table" style="min-width:100%;">
-                        <thead>
-                            <tr>
-                                <th class="table_header_text">Date</th>
-                                <th class="table_header_text">Product</th>
-                                <th class="table_header_text">Inventory Type</th>
-                                <th class="table_header_text">Size</th>
-                                <th class="table_header_text">Color</th>
-                                <th class="table_header_text">Qty Adjusted</th>
-                                <th class="table_header_text">Reason</th>
-                                <th class="table_header_text">Adjusted By</th>
-                            </tr>
-                        </thead>
-                        <tbody id="adj-table-body">
-                            <tr>
-                                <td colspan="10" style="text-align:center; padding:30px;" class="table_body_text_2">
-                                    Loading...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div id="adj-pagination-container"
-                    style="padding:15px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid #D6D8DA;">
-                    <span class="font_13_gray" id="adj-pagination-info">Showing 0 entries</span>
-                    <div id="adj-pagination-controls" style="display:flex; gap:5px;"></div>
-                </div>
-            </div>
+        <div id="adj-pagination-container" style="display:flex; justify-content:space-between; align-items:center;">
+            <span id="adj-pagination-info">Showing 0 entries</span>
+            <div id="adj-pagination-controls" style="display:flex; gap:5px;"></div>
         </div>
     </div>
 
@@ -1266,6 +1135,16 @@
 
             /* ─── Init ─── */
             loadAdjustments();
+        });
+    </script>
+
+    <script>
+        // "Clear Filters": empty the filters, then reuse the page's own change handler to reload the list
+        $(function () {
+            $('#sa_clear_filters').on('click', function () {
+                $('#start_date, #end_date, #filter_inventory_type_id, #search_input').val('');
+                $('#filter_inventory_type_id').trigger('change');
+            });
         });
     </script>
 @endsection

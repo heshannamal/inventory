@@ -40,7 +40,7 @@ class SalesTaxReportController extends Controller
             return response()->json(['error' => 'Permission Error!'], 403);
         }
 
-        $baseQuery = OrderPaymentDetail::with(['order.inventoryType', 'order.salesChannel']);
+        $baseQuery = OrderPaymentDetail::with(['order.inventoryType', 'order.salesChannel'])->where('is_refund', 0);
 
         // Filter: Inventory Type
         if ($request->has('inventory_type_id') && $request->inventory_type_id != 'all' && !empty($request->inventory_type_id)) {

@@ -61,7 +61,7 @@ class LoginController extends Controller
             $request->session()->regenerate();
 
             $user = Auth::user();
-            if ($user && ($user->hasRole('customer') || (!$user->hasRole('super_admin') && $user->getAllPermissions()->isEmpty()))) {
+            if ($user && ($user->isCustomerOnly() || (!$user->hasRole('super_admin') && $user->getAllPermissions()->isEmpty()))) {
                 return redirect()->route('no_permission');
             }
 

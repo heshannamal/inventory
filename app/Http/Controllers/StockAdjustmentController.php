@@ -431,12 +431,12 @@ class StockAdjustmentController extends Controller
                 ? 'Stock adjusted successfully.'
                 : "{$processedCount} stock adjustments completed successfully.";
 
-            try {
-                $inventoryTypeIds = array_values(array_unique(array_filter(array_map(
-                    fn ($row) => (int) ($row['inventory_type_id'] ?? 0),
-                    $items
-                ))));
+            $inventoryTypeIds = array_values(array_unique(array_filter(array_map(
+                fn ($row) => (int) ($row['inventory_type_id'] ?? 0),
+                $items
+            ))));
 
+            try {
                 app_Notify()->sendNotification('key_stock_adjustment_created', [
                     '{performed_by}' => auth()->user()->name ?? 'Staff',
                     '{count}'        => (string) $processedCount,
@@ -448,6 +448,55 @@ class StockAdjustmentController extends Controller
                 ]);
             } catch (\Throwable $e) {
                 \Log::error("Failed to send stock adjustment notification: " . $e->getMessage());
+            }
+
+            try {
+                $inventoryTypeNames = !empty($inventoryTypeIds)
+                    ? InventoryType::whereIn('id', $inventoryTypeIds)->pluck('name')->filter()->implode(', ')
+                    : '';
+
+                $addedCount = 0;
+                $deductedCount = 0;
+                $reasons = [];
+                foreach ($items as $row) {
+                    $qtyVal = (int) ($row['quantity'] ?? 0);
+                    if ($qtyVal > 0) {
+                        $addedCount++;
+                    } elseif ($qtyVal < 0) {
+                        $deductedCount++;
+                    }
+                    $rowReason = trim((string) ($row['reason'] ?? ''));
+                    if ($rowReason !== '' && !in_array($rowReason, $reasons, true)) {
+                        $reasons[] = $rowReason;
+                    }
+                }
+
+                $summaryParts = [];
+                if ($addedCount > 0) {
+                    $summaryParts[] = "{$addedCount} Added";
+                }
+                if ($deductedCount > 0) {
+                    $summaryParts[] = "{$deductedCount} Deducted";
+                }
+                $adjustmentSummary = !empty($summaryParts) ? implode(' / ', $summaryParts) : "{$processedCount} Item(s)";
+                $adjustmentReason = empty($reasons)
+                    ? 'No reason provided'
+                    : (count($reasons) === 1
+                        ? $reasons[0]
+                        : implode('; ', array_slice($reasons, 0, 3)) . (count($reasons) > 3 ? '...' : ''));
+
+                email_Notify()->sendEmailFromTemplate('key_email_stock_adjustment_created', [
+                    'count'             => (string) $processedCount,
+                    'performedBy'       => auth()->user()->name ?? 'Staff',
+                    'inventoryType'     => $inventoryTypeNames !== '' ? $inventoryTypeNames : 'N/A',
+                    'adjustmentSummary' => $adjustmentSummary,
+                    'adjustmentReason'  => $adjustmentReason,
+                    'adjustedAt'        => now()->format('m/d/Y, h:i a'),
+                    'actionUrl'         => route('stock_adjustment'),
+                    'additional_to'     => email_Notify()->getInventoryStaffEmails($inventoryTypeIds),
+                ]);
+            } catch (\Throwable $emailEx) {
+                \Log::error("Failed to send stock adjustment email notification: " . $emailEx->getMessage());
             }
 
             return response()->json([

@@ -58,6 +58,8 @@
     address {
         margin-bottom: 0;
     }
+    /* compact address: street on one line, city/state small below */
+    .cust-addr { max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .select2-container {
         font-size: 12px;
     }
@@ -221,15 +223,17 @@
             <!-- Toolbar: filters + clear + search + buttons (one row) -->
             <div class="customers-toolbar">
 
-                <div class="filter_card">
-                    <span class="filter_text">Inventory Type |</span>
-                    <select class="filter_text" name="inventory_type_id" id="inventory_type_id">
-                        <option class="filter_text" value="" {{ request('inventory_type_id') === null || request('inventory_type_id') === '' ? 'selected' : '' }}>All</option>
-                        @foreach ($inventoryTypes as $inventoryType)
-                            <option class="filter_text" value="{{ $inventoryType->id }}" {{ request('inventory_type_id') == $inventoryType->id ? 'selected' : '' }}>{{ $inventoryType->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                @if ($canSelectInventoryType)
+                    <div class="filter_card">
+                        <span class="filter_text">Inventory Type |</span>
+                        <select class="filter_text" name="inventory_type_id" id="inventory_type_id">
+                            <option class="filter_text" value="" {{ request('inventory_type_id') === null || request('inventory_type_id') === '' ? 'selected' : '' }}>{{ $canManageAllInventory ? 'All' : 'All My Inventories' }}</option>
+                            @foreach ($inventoryTypes as $inventoryType)
+                                <option class="filter_text" value="{{ $inventoryType->id }}" {{ request('inventory_type_id') == $inventoryType->id ? 'selected' : '' }}>{{ $inventoryType->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
 
                 <div class="filter_card">
                     <span class="filter_text">Country |</span>
@@ -351,8 +355,8 @@
                                 <td scope="col" class="table_body_text_2">{{ $customer->customerDetail->first_name ?? '' }}</td>
                                 <td scope="col" class="table_body_text_2">{{ $customer->customerDetail->last_name ?? '' }}</td>
                                 <td scope="col" class="table_body_text_2">
-                                    <address>{{ $customer->customerDetail->address ?? '' }}, {{ $customer->customerDetail->street ?? '' }}, {{ $customer->customerDetail->city ?? '' }},</address>
-                                    <address>{{ $customer->customerDetail->state ?? '' }}</address>
+                                    <address class="cust-addr" title="{{ $customer->customerDetail->address ?? '' }}, {{ $customer->customerDetail->street ?? '' }}">{{ $customer->customerDetail->address ?? '' }}, {{ $customer->customerDetail->street ?? '' }}</address>
+                                    <div class="cell-sub">{{ $customer->customerDetail->city ?? '' }}{{ !empty($customer->customerDetail->state) ? ', '.$customer->customerDetail->state : '' }}</div>
                                 </td>
                                 <td scope="col" class="table_body_text_2">{{ $customer->customerDetail->country ?? '' }}</td>
                                 @can('delete customers')

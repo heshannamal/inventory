@@ -83,7 +83,7 @@
     font-size: 12px;
 }
     .add_btn {
-        border-radius: unset !important;
+        border-radius: 4px !important;
         padding: 4px 10px !important;
     }
     .pagination-sm {

@@ -62,6 +62,7 @@ class PermissionsSeeder extends Seeder
             'manage shipping labels',
             'manage packing slips',
             'manage pos',
+            'manage pos orders',
             'manage inventory',
             'manage barcodes',
             'manage stock adjustment',
@@ -69,6 +70,9 @@ class PermissionsSeeder extends Seeder
             'manage order reports',
             'manage payment reports',
             'manage sales tax reports',
+            'manage returns',
+            'manage product display settings',
+            'manage system api',
 
             // Granular permissions for packing slips & shipping labels
             'create packing slips',

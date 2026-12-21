@@ -7,6 +7,15 @@ use Illuminate\Http\Request;
 
 class PosOrderController extends Controller
 {
+    protected $posInventoryId;
+    protected $posSalesChannelId;
+
+    public function __construct()
+    {
+      $this->posInventoryId = config('app.pos_inventory_type_id', 4); // pos channel is 4
+      $this->posSalesChannelId = config('app.pos_sales_channel_id', 4); // pos channel is 4
+    }
+    
     public function posOrder() {
 
         $orders = Order::with(
@@ -16,8 +25,8 @@ class PosOrderController extends Controller
             'orderItems.colorDetail',
             'returns'
         )
-        ->where('inventory_type_id', 5)
-        ->where('sales_channel_id', 3)
+        ->where('inventory_type_id', $this->posInventoryId)
+        ->where('sales_channel_id', $this->posSalesChannelId)
         ->orderBy('id', 'DESC')
         ->get();
 

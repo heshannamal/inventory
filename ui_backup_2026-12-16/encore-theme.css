@@ -1,0 +1,105 @@
+/*
+ * Encore Custom — shared admin theme
+ * Loaded once by resources/views/layouts/app.blade.php for every admin page.
+ * Change the look of all pages here instead of page by page.
+ */
+/* =====================================================================
+   SYSTEM-WIDE THEME LAYER
+   Gives every older page the same look as the redesigned pages
+   (cards, filter chips, search, table header, buttons, status pills).
+   Uses "body ..." so it wins over each page's own older styles.
+   ===================================================================== */
+
+/* Cards */
+body .main_filter_card { background: #fff !important; border: 0 !important; border-radius: 6px !important; padding: 12px 16px !important; box-shadow: none !important; }
+body .content-div .card { border: 0; border-radius: 6px; }
+
+/* Filter chips */
+body .filter_card {
+    display: inline-flex !important; align-items: center; gap: 4px; padding: 4px 12px !important; min-height: 0 !important;
+    background: #F4F5F6 !important; border: 1px solid #E1E3E5 !important; border-radius: 20px !important; white-space: nowrap;
+}
+body .filter_card:focus-within { border-color: #47D6B6 !important; }
+body .filter_card .filter_text, body .filter_card > span { font-size: 13px !important; color: #8A9198 !important; }
+body .filter_card select, body .filter_card input {
+    font-size: 13px !important; color: #333F48 !important; border: 0 !important; outline: 0; background-color: transparent !important; box-shadow: none !important;
+}
+
+/* Search boxes: underline style like the redesigned pages */
+body .search-container input.form-control {
+    height: auto !important; padding: 6px 6px 6px 28px !important; border: 0 !important; border-bottom: 1px solid #D6D8DA !important;
+    border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 14px !important; color: #14191D !important;
+}
+body .search-container input.form-control:focus { border-bottom-color: #47D6B6 !important; }
+body .search-container .fa-search { left: 4px !important; font-size: 15px !important; color: #B3B3B3 !important; }
+
+/* Tables: gray header, readable rows */
+body .table_header_text {
+    background: #6F6F6F !important; color: #fff !important; border: 0 !important; padding: 12px 10px !important;
+    font-size: 13px !important; font-weight: 600 !important; text-transform: uppercase; white-space: nowrap; vertical-align: middle;
+}
+body .table_body_text_2, body .table_body_text { color: #14191D !important; font-size: 14px !important; font-weight: 400 !important; padding: 10px !important; vertical-align: middle !important; }
+body .content-div thead[style*="background"] { background: #6F6F6F !important; }
+body .content-div .table > :not(:first-child) { border-top: 0 !important; }
+/* tables that use plain Bootstrap headers (table-light etc.) */
+body .content-div .table > thead > tr > th:not(.table_header_text) {
+    background: #6F6F6F !important; color: #fff !important; border: 0 !important; padding: 12px 10px;
+    font-size: 13px; font-weight: 600; text-transform: uppercase; white-space: nowrap; vertical-align: middle;
+}
+body .content-div .table > tbody > tr > td { border-color: #ECEDEE; }
+
+/* Buttons */
+body .green_button, body .add_btn {
+    display: inline-flex !important; align-items: center; justify-content: center; gap: 5px;
+    background: #47D6B6 !important; color: #fff !important; border: 1px solid #47D6B6 !important; border-radius: 4px !important;
+    padding: 5px 12px !important; font-size: 12px !important; font-weight: 600 !important; text-transform: uppercase; text-decoration: none !important; box-shadow: none !important; cursor: pointer;
+}
+body .green_button:hover, body .add_btn:hover { background: #3cc3a5 !important; border-color: #3cc3a5 !important; }
+body .gray_button {
+    display: inline-flex !important; align-items: center; justify-content: center; gap: 5px;
+    background: #B3B3B3 !important; color: #fff !important; border: 1px solid #B3B3B3 !important; border-radius: 4px !important;
+    padding: 5px 12px !important; font-size: 12px !important; font-weight: 600 !important; text-transform: uppercase; text-decoration: none !important; box-shadow: none !important; cursor: pointer;
+}
+body .gray_button:hover { background: #a1a1a1 !important; border-color: #a1a1a1 !important; }
+body .green_button:disabled, body .gray_button:disabled { opacity: .55; cursor: default; }
+
+/* Status pills */
+body .paid_card, body .pending_card, body .unfulfilled_card, body .withdrawn_card,
+body .active_card, body .draft_card {
+    padding: 2px 10px !important; border: 1px solid; border-radius: 20px !important; font-size: 12px; font-weight: 400;
+}
+body .paid_card, body .active_card { color: #3BAA6B !important; background: #E8F8EE !important; border-color: #CDEFD9 !important; }
+body .pending_card, body .unfulfilled_card { color: #E0A800 !important; background: #FFF6D6 !important; border-color: #FBE6A2 !important; }
+body .withdrawn_card { color: #7A8187 !important; background: #EFF0F1 !important; border-color: #E1E3E5 !important; }
+body .draft_card { color: #2B7BB9 !important; background: #E8F3FC !important; border-color: #CFE5F7 !important; }
+
+/* Page-number buttons (1, 2, 3...) keep the light pagination look */
+body [id*="pagination"] .gray_button, body [class*="pagination"] .gray_button,
+body [id*="pagination"] button.gray_button {
+    min-width: 30px; height: 30px; padding: 0 8px !important; background: none !important; color: #8A9198 !important;
+    border: 1px solid transparent !important; font-size: 13px !important; font-weight: 400 !important; text-transform: none;
+}
+body [id*="pagination"] .green_button, body [class*="pagination"] .green_button {
+    min-width: 30px; height: 30px; padding: 0 8px !important; background: #F4F5F6 !important; color: #14191D !important;
+    border: 1px solid #D6D8DA !important; font-size: 13px !important; font-weight: 400 !important; text-transform: none;
+}
+body [id*="pagination"] .gray_button:hover:not(:disabled) { background: #F4F5F6 !important; }
+
+/* Small gray helper text used under counts and in toolbars */
+body .font_13_gray { font-size: 15px !important; color: #5C656D !important; }
+
+/* Laptop screens */
+@media (max-width: 1440px) {
+    body .table_header_text, body .content-div .table > thead > tr > th:not(.table_header_text) { font-size: 12px !important; padding: 10px 8px !important; }
+    body .table_body_text_2, body .table_body_text { font-size: 13px !important; padding: 8px !important; }
+    body .filter_card { padding: 4px 9px !important; }
+    body .filter_card .filter_text, body .filter_card > span, body .filter_card select, body .filter_card input { font-size: 12px !important; }
+}
+
+/* Filter chips on every page: the selected value ("All", "Paid"...) sits in the middle of its space */
+body .op-chip select, body .filter_card select {
+    text-align: center;
+    text-align-last: center;          /* Chrome / Edge */
+    -moz-text-align-last: center;     /* Firefox */
+}
+body .op-chip select option, body .filter_card select option { text-align: left; }   /* the open list stays normal */

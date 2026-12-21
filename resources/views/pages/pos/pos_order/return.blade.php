@@ -56,7 +56,7 @@
 
     .return_card_title {
         font-size: 16px;
-        font-weight: 700;
+        font-weight: 600;
         color: #1e293b;
         margin-bottom: 14px;
         display: flex;
@@ -129,7 +129,7 @@
         background: #f8fafc;
         width: 34px;
         height: 100%;
-        font-weight: 700;
+        font-weight: 600;
         cursor: pointer;
         color: #1e293b;
     }
@@ -142,7 +142,7 @@
         width: 44px;
         border: none;
         text-align: center;
-        font-weight: 700;
+        font-weight: 600;
         font-size: 14px;
         outline: none;
     }
@@ -379,7 +379,7 @@
         border-radius: 10px;
         padding: 13px 16px;
         font-size: 15px;
-        font-weight: 700;
+        font-weight: 600;
         color: #fff;
         background: #b34646;
         cursor: pointer;
@@ -462,7 +462,7 @@
     .color_swatch_pill.active {
         border-color: #212529;
         background: #f1f5f9;
-        font-weight: 700;
+        font-weight: 600;
     }
 
     .badge_soft {
@@ -500,7 +500,7 @@
                         <i class="fa-solid fa-arrow-left"></i> Back to Orders
                     </a>
                     <div>
-                        <div style="font-size:20px; font-weight:700; color:#0f172a;">
+                        <div style="font-size:20px; font-weight:600; color:#0f172a;">
                             Return &amp; Exchange &mdash; Order #{{ $order->id }}
                         </div>
                         <div style="font-size:12px; color:#64748b;">
@@ -566,7 +566,7 @@
                                                    {{ $isPreselected ? 'checked' : '' }}
                                                    {{ $returnableQty <= 0 ? 'disabled' : '' }}>
                                             <div style="flex:1; min-width:0;">
-                                                <div style="font-weight:700; font-size:14px; color:#1e293b;">
+                                                <div style="font-weight:600; font-size:14px; color:#1e293b;">
                                                     {{ $item->subProduct?->product_name ?? 'N/A' }}
                                                     @if(($item->item_type ?? 'original') === 'exchange')
                                                         <span class="badge_soft ms-1" style="background:#dbeafe; color:#1d4ed8;">Exchange Item</span>
@@ -656,14 +656,14 @@
 
                         <div class="mode_tabs">
                             <button type="button" class="mode_tab_btn active" id="modeRefundBtn" data-mode="refund">
-                                <div style="font-weight:700; font-size:14px;">
+                                <div style="font-weight:600; font-size:14px;">
                                     <i class="fa-solid fa-money-bill-wave me-1"></i> Direct Refund Only
                                 </div>
                                 <span class="mode_sub">Give cash or card refund back for returned items</span>
                             </button>
 
                             <button type="button" class="mode_tab_btn" id="modeExchangeBtn" data-mode="exchange">
-                                <div style="font-weight:700; font-size:14px;">
+                                <div style="font-weight:600; font-size:14px;">
                                     <i class="fa-solid fa-bag-shopping me-1"></i> Exchange / Buy New Items
                                 </div>
                                 <span class="mode_sub">Apply return credit toward new products &amp; settle difference</span>
@@ -693,7 +693,7 @@
 
                             <!-- SELECTED EXCHANGE ITEMS CART -->
                             <div id="exchangeCartWrap" style="display:none; margin-bottom:16px;">
-                                <div style="font-size:13px; font-weight:700; color:#1e293b; margin-bottom:8px;">
+                                <div style="font-size:13px; font-weight:600; color:#1e293b; margin-bottom:8px;">
                                     Replacement / Newly Bought Items (<span id="exchangeCartCount">0</span>)
                                 </div>
                                 <div id="exchangeCartItems"></div>
@@ -726,7 +726,7 @@
 
                         <!-- RETURN CREDIT BREAKDOWN -->
                         <div style="background:#f8fafc; border-radius:10px; padding:12px 14px; margin-bottom:12px;">
-                            <div style="font-size:12px; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:8px;">
+                            <div style="font-size:12px; font-weight:600; color:#64748b; text-transform:uppercase; margin-bottom:8px;">
                                 Return Credit
                             </div>
                             <div class="summary_line">
@@ -743,14 +743,14 @@
                             </div>
                             <hr style="margin:8px 0;">
                             <div class="summary_line mb-0" style="font-size:14px;">
-                                <span style="font-weight:700; color:#0f172a;">Total Return Credit</span>
+                                <span style="font-weight:600; color:#0f172a;">Total Return Credit</span>
                                 <strong style="color:#15803d; font-size:16px;" id="sumReturnCredit">$0.00</strong>
                             </div>
                         </div>
 
                         <!-- EXCHANGE TOTAL BREAKDOWN -->
                         <div id="sumExchangeBox" style="display:none; background:#f8fafc; border-radius:10px; padding:12px 14px; margin-bottom:12px;">
-                            <div style="font-size:12px; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:8px;">
+                            <div style="font-size:12px; font-weight:600; color:#64748b; text-transform:uppercase; margin-bottom:8px;">
                                 Newly Bought Items
                             </div>
                             <div class="summary_line">
@@ -763,7 +763,7 @@
                             </div>
                             <hr style="margin:8px 0;">
                             <div class="summary_line mb-0" style="font-size:14px;">
-                                <span style="font-weight:700; color:#0f172a;">New Items Total</span>
+                                <span style="font-weight:600; color:#0f172a;">New Items Total</span>
                                 <strong style="color:#1e40af; font-size:16px;" id="sumExchangeTotal">$0.00</strong>
                             </div>
                         </div>
@@ -771,7 +771,7 @@
                         <!-- EXPLICIT SALES TAX SETTLEMENT CALLOUT -->
                         <div id="taxSettlementBox" style="display:none; background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:10px 13px; margin-bottom:12px; font-size:12px;">
                             <div class="d-flex justify-content-between align-items-center">
-                                <span style="font-weight:700; color:#92400e;" id="taxSettlementTitle">Sales Tax Settlement</span>
+                                <span style="font-weight:600; color:#92400e;" id="taxSettlementTitle">Sales Tax Settlement</span>
                                 <strong id="taxSettlementAmount" style="font-size:14px; color:#92400e;">$0.00</strong>
                             </div>
                             <div id="taxSettlementSub" style="font-size:11px; color:#78350f; margin-top:3px;"></div>
@@ -780,19 +780,19 @@
                         <!-- NET SETTLEMENT BANNER -->
                         <div id="netSettlementBanner" class="net_banner net_banner_refund">
                             <div>
-                                <div style="font-size:11px; font-weight:700; text-transform:uppercase;" id="netBannerLabel">
+                                <div style="font-size:11px; font-weight:600; text-transform:uppercase;" id="netBannerLabel">
                                     Refund Due to Customer
                                 </div>
                                 <div style="font-size:11px; opacity:0.85;" id="netBannerSub">
                                     Select items to calculate
                                 </div>
                             </div>
-                            <div style="font-size:22px; font-weight:800;" id="netBannerAmount">$0.00</div>
+                            <div style="font-size:22px; font-weight:600;" id="netBannerAmount">$0.00</div>
                         </div>
 
                         <!-- SETTLEMENT METHOD CONTROLS -->
                         <div id="settlementControlsWrap">
-                            <label style="font-size:12px; font-weight:700; color:#334155; display:block; margin-bottom:6px;" id="settlementMethodLabel">
+                            <label style="font-size:12px; font-weight:600; color:#334155; display:block; margin-bottom:6px;" id="settlementMethodLabel">
                                 Refund Method
                             </label>
                             <div class="method_pills">
@@ -881,17 +881,17 @@
 <div class="variant_modal_overlay" id="variantModal">
     <div class="variant_modal_box">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="mb-0" style="font-size:16px; font-weight:700;" id="varModalTitle">Select Variant</h5>
+            <h5 class="mb-0" style="font-size:16px; font-weight:600;" id="varModalTitle">Select Variant</h5>
             <button type="button" id="closeVariantModal" style="border:none; background:#f1f5f9; width:30px; height:30px; border-radius:50%; cursor:pointer;">&times;</button>
         </div>
 
         <div class="mb-3">
-            <label style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:6px;">Size</label>
+            <label style="font-size:12px; font-weight:600; color:#475569; display:block; margin-bottom:6px;">Size</label>
             <div id="varSizesContainer" class="d-flex flex-wrap gap-2"></div>
         </div>
 
         <div class="mb-3" id="varColorsWrap" style="display:none;">
-            <label style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:6px;">Color</label>
+            <label style="font-size:12px; font-weight:600; color:#475569; display:block; margin-bottom:6px;">Color</label>
             <div id="varColorsContainer" class="d-flex flex-wrap gap-2"></div>
         </div>
 
@@ -907,7 +907,7 @@
             </div>
         </div>
 
-        <button type="button" id="confirmAddExchangeItemBtn" class="btn btn-dark w-100" style="font-weight:700; border-radius:9px; padding:10px;">
+        <button type="button" id="confirmAddExchangeItemBtn" class="btn btn-dark w-100" style="font-weight:600; border-radius:9px; padding:10px;">
             <i class="fa-solid fa-plus me-1"></i> Add to Exchange Cart
         </button>
     </div>
@@ -1357,7 +1357,7 @@
             html += `
                 <div class="exchange_cart_item">
                     <div style="flex:1; min-width:0;">
-                        <div style="font-weight:700; font-size:13px; color:#1e293b;">${escapeHtml(item.name)}</div>
+                        <div style="font-weight:600; font-size:13px; color:#1e293b;">${escapeHtml(item.name)}</div>
                         <div style="font-size:11px; color:#64748b; display:flex; align-items:center; gap:6px;">
                             <span>${money(item.price)}</span>
                             <span>&bull; ${escapeHtml(item.size_name || 'Standard')}</span>
@@ -1720,6 +1720,7 @@
 
                     const ret = res.order_return;
                     const receiptUrl = res.receipt_url;
+                    const sendEBillUrl = res.send_ebill_url;
 
                     PosSwal.fire({
                         icon: 'success',
@@ -1736,7 +1737,59 @@
                                 <div class="mt-2 pt-2 border-top"><strong>Original Sale Total:</strong> ${money(ret.order?.invoice_total ?? 0)}</div>
                                 <div><strong>Net Order Total:</strong> ${money(ret.order?.net_invoice_total ?? ret.order?.invoice_total ?? 0)}</div>
                             </div>
+                            <div style="margin-top:12px; text-align:left;">
+                                <label style="font-size:12px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Send Return E-Bill to Customer (Optional)</label>
+                                <div style="display:flex; gap:6px;">
+                                    <input type="email" id="swalReturnEBillEmail" placeholder="customer@email.com" style="flex:1; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
+                                    <button type="button" id="swalSendReturnEBillBtn" style="border:none; background:#111518; color:#fff; padding:8px 12px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;">Send E-Bill</button>
+                                </div>
+                                <div id="swalReturnEBillMsg" style="font-size:12px; margin-top:5px;"></div>
+                            </div>
                         `,
+                        didOpen: () => {
+                            const btn = document.getElementById('swalSendReturnEBillBtn');
+                            const emailEl = document.getElementById('swalReturnEBillEmail');
+                            const msgEl = document.getElementById('swalReturnEBillMsg');
+                            if (btn && sendEBillUrl) {
+                                btn.addEventListener('click', function () {
+                                    const email = (emailEl.value || '').trim();
+                                    if (!email) {
+                                        msgEl.style.color = '#b91c1c';
+                                        msgEl.textContent = 'Please enter a valid email address.';
+                                        return;
+                                    }
+                                    btn.disabled = true;
+                                    btn.textContent = 'Sending...';
+                                    msgEl.textContent = '';
+
+                                    $.ajax({
+                                        url: sendEBillUrl,
+                                        method: 'POST',
+                                        data: {
+                                            _token: $('meta[name="csrf-token"]').attr('content'),
+                                            email: email
+                                        },
+                                        success: function (ebRes) {
+                                            btn.disabled = false;
+                                            btn.textContent = 'Send E-Bill';
+                                            if (ebRes && ebRes.success) {
+                                                msgEl.style.color = '#15803d';
+                                                msgEl.textContent = ebRes.message || 'Return E-Bill sent successfully.';
+                                            } else {
+                                                msgEl.style.color = '#b91c1c';
+                                                msgEl.textContent = ebRes?.message || 'Failed to send E-Bill.';
+                                            }
+                                        },
+                                        error: function (xhr) {
+                                            btn.disabled = false;
+                                            btn.textContent = 'Send E-Bill';
+                                            msgEl.style.color = '#b91c1c';
+                                            msgEl.textContent = xhr.responseJSON?.message || 'Failed to send E-Bill.';
+                                        }
+                                    });
+                                });
+                            }
+                        },
                         showCancelButton: true,
                         confirmButtonText: 'Print Receipt',
                         cancelButtonText: 'Back to Orders',

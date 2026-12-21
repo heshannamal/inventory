@@ -24,9 +24,7 @@ class ProductDisplayDetailController extends Controller
             return false;
         }
 
-        return $user->hasRole('super_admin')
-            || $user->hasRole('admin')
-            || $user->can('manage inventory type filter');
+        return $user->canManageAllInventoryTypes();
     }
 
     /**
@@ -38,14 +36,18 @@ class ProductDisplayDetailController extends Controller
             return redirect()->back()->with('error', 'Permission Error!');
         }
 
-        $canManageInventoryType = $this->canManageInventoryType();
-        $inventoryTypes = collect();
+        $user = Auth::user();
+        $canManageAllInventory = $user->canManageAllInventoryTypes();
+        $inventoryTypes = $user->getAccessibleInventoryTypes();
+        $canManageInventoryType = $canManageAllInventory || $inventoryTypes->count() > 1;
+        $singleInventoryType = !$canManageInventoryType ? $inventoryTypes->first() : null;
 
-        if ($canManageInventoryType) {
-            $inventoryTypes = InventoryType::where('is_active', 1)->orderBy('name')->get();
-        }
-
-        return view('pages.product_display_settings.index', compact('canManageInventoryType', 'inventoryTypes'));
+        return view('pages.product_display_settings.index', compact(
+            'canManageInventoryType',
+            'canManageAllInventory',
+            'inventoryTypes',
+            'singleInventoryType'
+        ));
     }
 
     /**
@@ -57,21 +59,26 @@ class ProductDisplayDetailController extends Controller
             return response()->json(['error' => 'Permission Error!'], 403);
         }
 
-        $canManageInventoryType = $this->canManageInventoryType();
+        $user = Auth::user();
+        $canManageAllInventory = $user->canManageAllInventoryTypes();
         $inventoryTypeId = $request->input('inventory_type_id');
         $search = trim($request->input('search', ''));
         $perPage = (int) $request->input('per_page', 10);
 
-        // For non-admin/unpermitted users, strictly scope to user's assigned inventory_id
-        if (!$canManageInventoryType) {
-            $inventoryTypeId = Auth::user()->inventory_id;
-        }
-
         // Base query for ProductDisplayDetail
         $detailQuery = ProductDisplayDetail::with('inventoryType');
 
-        if (!empty($inventoryTypeId) && $inventoryTypeId !== 'all') {
-            $detailQuery->where('inventory_type_id', $inventoryTypeId);
+        if ($canManageAllInventory) {
+            if (!empty($inventoryTypeId) && $inventoryTypeId !== 'all') {
+                $detailQuery->where('inventory_type_id', (int) $inventoryTypeId);
+            }
+        } else {
+            $allowedIds = $user->getInventoryTypeIds();
+            if (!empty($inventoryTypeId) && $inventoryTypeId !== 'all' && in_array((int) $inventoryTypeId, $allowedIds, true)) {
+                $detailQuery->where('inventory_type_id', (int) $inventoryTypeId);
+            } else {
+                $detailQuery->whereIn('inventory_type_id', !empty($allowedIds) ? $allowedIds : [-1]);
+            }
         }
 
         if (!empty($search)) {
@@ -198,10 +205,16 @@ class ProductDisplayDetailController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Permission Error!'], 403);
         }
 
-        $canManageInventoryType = $this->canManageInventoryType();
+        $user = Auth::user();
+        $canManageAllInventory = $user->canManageAllInventoryTypes();
 
-        if (!$canManageInventoryType) {
-            $request->merge(['inventory_type_id' => Auth::user()->inventory_id]);
+        if (!$canManageAllInventory) {
+            if (!$request->filled('inventory_type_id')) {
+                $request->merge(['inventory_type_id' => $user->getPrimaryInventoryTypeId()]);
+            }
+            if (!$user->hasInventoryType($request->input('inventory_type_id'))) {
+                return response()->json(['status' => 'error', 'message' => 'You do not have permission for this inventory type.'], 403);
+            }
         }
 
         $request->validate([
@@ -333,10 +346,16 @@ class ProductDisplayDetailController extends Controller
         }
 
         $detail = ProductDisplayDetail::findOrFail($id);
-        $canManageInventoryType = $this->canManageInventoryType();
+        $user = Auth::user();
+        $canManageAllInventory = $user->canManageAllInventoryTypes();
 
-        if (!$canManageInventoryType) {
-            $request->merge(['inventory_type_id' => Auth::user()->inventory_id]);
+        if (!$canManageAllInventory) {
+            if (!$request->filled('inventory_type_id')) {
+                $request->merge(['inventory_type_id' => $user->getPrimaryInventoryTypeId()]);
+            }
+            if (!$user->hasInventoryType($request->input('inventory_type_id'))) {
+                return response()->json(['status' => 'error', 'message' => 'You do not have permission for this inventory type.'], 403);
+            }
         }
 
         $request->validate([

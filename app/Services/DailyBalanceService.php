@@ -219,11 +219,13 @@ class DailyBalanceService
             ->orderBy('name')
             ->get(['id', 'name', 'email'])
             ->map(function (User $u) {
+                $roleNames = $u->getRoleNames()->values()->toArray();
                 return [
                     'id' => $u->id,
                     'name' => $u->name,
                     'email' => $u->email,
-                    'role' => $u->getRoleNames()->first() ?? 'Staff',
+                    'role' => !empty($roleNames) ? implode(', ', $roleNames) : 'Staff',
+                    'roles' => $roleNames,
                 ];
             })
             ->values();

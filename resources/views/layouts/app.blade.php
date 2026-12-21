@@ -102,7 +102,8 @@
         }
 
         body {
-            font-family: "SF Pro Text", "Myriad Set Pro", "SF Pro Icons", "Apple Legacy Chevron", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+            font-family: Helvetica, sans-serif;
+            font-weight: 400;
         }
 
         .ml-auto {
@@ -179,12 +180,12 @@
 
         a.text-decoration-none {
             color: #6d6d6d;
-            font-weight: bold;
+            font-weight: 600;
         }
 
         a.text-decoration-none:hover {
             color: #2e2e2eff;
-            font-weight: bold;
+            font-weight: 600;
         }
 
         .pointer_cursor {
@@ -214,7 +215,65 @@
             background-color: #a1a1a1 !important;
             border-color: #a1a1a1 !important;
         }
+
+        /* Lighter bold text across the whole system */
+        b, strong, .fw-bold, th { font-weight: 600 !important; }
+
+        /* Status labels (Paid, Fulfilled, Unfulfilled, Created, Not Created, Pending...):
+           same width and centered text on every page, so each column lines up */
+        .paid_card, .pending_card, .unfulfilled_card, .withdrawn_card {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            min-width: 112px;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        /* ===== Shared look for all pages ===== */
+        /* thin, tidy scrollbar for wide tables (instead of the thick gray Windows bar) */
+        .recent_order, .overflow-auto, .table-responsive { scrollbar-width: thin; scrollbar-color: #C3C7CB transparent; }
+        .recent_order::-webkit-scrollbar, .overflow-auto::-webkit-scrollbar, .table-responsive::-webkit-scrollbar { height: 6px; width: 6px; }
+        .recent_order::-webkit-scrollbar-thumb, .overflow-auto::-webkit-scrollbar-thumb, .table-responsive::-webkit-scrollbar-thumb { background: #C3C7CB; border-radius: 6px; }
+
+        /* ===== Normal laptop screens (1440 x 900 and smaller) ===== */
+        @media (max-width: 1440px) {
+            body .table_header_text { font-size: 12px; padding: 10px 8px !important; }
+            body .table_body_text_2 { font-size: 13px; padding: 8px !important; }
+            body .paid_card, body .pending_card, body .unfulfilled_card, body .withdrawn_card { min-width: 96px; font-size: 11px; }
+            body .op-card, body .sl-card, body .ps-card, body .inv-card, body .pd-card, body .bc-card, body .db-card { padding: 10px 14px; }
+            body .top_topic_text { font-size: 24px; }
+        }
+
+        /* ===== Filter + Clear Filters buttons: small, same height as the filter chips ===== */
+        body .rr-btn-outline, body .pd-btn-outline, body .db-btn-outline {
+            padding: 4px 10px !important; font-size: 12px !important; gap: 4px !important; line-height: 1.4;
+        }
+        body .rr-btn-outline i, body .pd-btn-outline i, body .db-btn-outline i { font-size: 11px; }
+        body .rr-link, body .pd-link, body .db-link,
+        body #clear_filters, body .op-clear, body #clear_filters_btn, body .sa-clear {
+            font-size: 12px !important; padding-top: 0 !important; padding-bottom: 0 !important;
+        }
+
+        /* ===== Page toolbar buttons (Add / Create / Import / Manage / Transfer / Adjust): small and the same on every page ===== */
+        body .sl-card .sl-btn,                          /* Shipping Labels */
+        body .op-list .green_button,                    /* Orders, POS Orders, Inventory Orders, Stock Adjustments */
+        body .ps-card .ps-btn,                          /* Packing Slips */
+        body .inv-card .green_button,                   /* Inventory */
+        body .pd-card .green_button,                    /* Product Display Settings */
+        body .db-card .db-btn-green {                   /* POS Daily Balance */
+            padding: 5px 12px !important; min-width: 0 !important; gap: 5px !important;
+            font-size: 12px !important; line-height: 1.4; box-shadow: none !important;
+        }
+        body .sl-card .sl-btn i, body .op-list .green_button i, body .ps-card .ps-btn i,
+        body .inv-card .green_button i, body .pd-card .green_button i, body .db-card .db-btn-green i { font-size: 11px; }
+
+        /* ===== Friendly table rows (shared): second detail in small gray text under the main value ===== */
+        .cell-sub { margin-top: 2px; font-size: 12px; font-weight: 400; color: #8A9198; white-space: nowrap; }
+        .cell-nowrap { white-space: nowrap; }
     </style>
+    <!-- Shared admin theme for every page (edit this one file to change the look everywhere) -->
+    <link rel="stylesheet" href="{{ asset('public/css/encore-theme.css') }}?v=8">
 </head>
 
 <body class="body_class" style=" background-size: cover;">

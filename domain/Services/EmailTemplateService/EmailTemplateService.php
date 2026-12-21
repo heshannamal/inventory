@@ -59,6 +59,10 @@ class EmailTemplateService
     {
         $this->email_template_user->where('template_id', $id)->delete();
 
+        $toUserIds = array_values(array_unique(array_filter($toUserIds)));
+        $ccUserIds = array_values(array_unique(array_filter($ccUserIds)));
+        $bccUserIds = array_values(array_unique(array_filter($bccUserIds)));
+
         foreach ($toUserIds as $userId) {
             $this->email_template_user->create([
                 'template_id' => $id,

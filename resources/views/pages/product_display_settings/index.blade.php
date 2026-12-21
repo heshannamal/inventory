@@ -8,252 +8,93 @@
 
 @section('content')
 <style>
-    .filter_text {
-        font-size: 11px;
-        color: gray;
-    }
+    /* ===== Product Display Settings (Figma) ===== */
+    .pd-card { background: #fff; border-radius: 6px; padding: 12px 16px; min-height: calc(100vh - 120px); }
 
-    .filter_card {
-        padding: 3px 17px;
-        border: 1px solid rgb(228, 228, 228);
-        border-radius: 23px;
-        background-color: #fff;
+    /* Filter chip + search */
+    .op-chip {
+        --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");
+        display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 4px 12px;
+        background: #F4F5F6; border: 1px solid #E1E3E5; border-radius: 20px; font-size: 13px; color: #8A9198; white-space: nowrap; cursor: pointer;
     }
+    .op-chip:focus-within { border-color: #47D6B6; }
+    .op-chip select { appearance: none; border: 0; outline: 0; max-width: 180px; padding: 0 14px 0 0; font-size: 13px; color: #333F48; cursor: pointer; background: var(--chev) right center / 9px no-repeat; }
+    .op-search { position: relative; width: 340px; max-width: 100%; }
+    .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 15px; }
+    .op-search input { width: 100%; padding: 6px 6px 6px 24px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 14px; color: #14191D; }
+    .op-search input:focus { border-bottom-color: #47D6B6; }
 
-    .main_filter_card {
-        padding: 5px;
-        border-radius: initial;
-        border: unset;
-        background-color: #fff;
-    }
+    /* Buttons */
+    .green_button, .gray_button, .pd-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 14px; border-radius: 4px; font-size: 14px; font-weight: 600; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+    .green_button { background: #47D6B6; border: 1px solid #47D6B6; color: #fff; box-shadow: 0 3px 10px #196F6F29; }
+    .green_button:hover { background: #3cc3a5; color: #fff; }
+    .gray_button { min-width: 100px; background: #B3B3B3; border: 1px solid #B3B3B3; color: #fff; }
+    .gray_button:hover { background: #a1a1a1; color: #fff; }
+    .pd-btn-outline { background: #fff; border: 1px solid #47D6B6; color: #2fb698; }
+    .pd-btn-outline:hover { background: #F2FCF9; }
+    .pd-link { background: none; border: 0; padding: 0 6px; font-size: 14px; font-weight: 600; text-transform: uppercase; color: #8A9198; }
+    .pd-link:hover { color: #E5484D; }
+    .pd-divider { width: 1px; height: 26px; background: #D6D8DA; }
 
-    .font_13_gray {
-        color: #5C656D;
-        font-size: 13px;
-    }
+    /* Tables */
+    #product_display_table { min-width: 700px; margin: 0; }
+    .table_header_text, .sub_table_header_text { background: #6F6F6F !important; color: #fff !important; border: 0 !important; padding: 12px 10px !important; font-size: 13px; font-weight: 600; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+    .table_body_text_2 { color: #14191D !important; font-size: 14px; padding: 9px 10px !important; border: 0 !important; vertical-align: middle !important; }
+    .table_body_text { border: unset !important; vertical-align: middle; }
+    #product_display_table > :not(:first-child), .pd-nested > :not(:first-child) { border-top: 0 !important; }
+    .pd-col-icon { width: 60px; text-align: center; }
+    .pd-col-count { width: 28%; }
 
-    .gray_button {
-        background-color: #EFF1F4;
-        border: 1px solid #D6D8DA;
-        padding: 4px 10px;
-        box-shadow: 0px 3px 8px 0px #9CA7A729;
-        /* border-radius: 5px; */
-        color: #5C656D;
-        font-size: 12px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-    }
+    .main-row { cursor: pointer; border-bottom: 1px solid #ECEDEE; }
+    .main-row:hover > td { background: #FAFBFB; }
+    .pd-name { font-weight: 600; }
+    .expand-icon { display: inline-block; color: #14191D; transition: transform .3s ease; }
+    .expanded .expand-icon { transform: rotate(90deg); }
 
-    .gray_button:hover {
-        background-color: #e2e5e8;
-        color: #333;
-    }
+    /* Opened product (display details) */
+    .expandable-row > td { padding: 0 !important; background: #fff !important; }
+    .pd-nested { width: 100%; margin: 0; }
+    .pd-nested th.pd-col-icon, .pd-nested td.pd-col-icon { background: #fff !important; }
+    .variant-row { cursor: pointer; }
+    .variant-row > td:not(.pd-col-icon) { background: #F4F4F4 !important; border-bottom: 1px solid #E6E6E6 !important; }
+    .variant-row:hover > td:not(.pd-col-icon) { background: #ECECEC !important; }
+    .img-thumbnail-custom { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid #D6D8DA; background: #fff; }
+    .pd-icons { display: inline-flex; align-items: center; }
+    .pd-icon { background: none; border: 0; padding: 2px 9px; color: #8A9198; font-size: 15px; line-height: 1; }
+    .pd-icon + .pd-icon { border-left: 1px solid #D6D8DA; }
+    .pd-icon:hover { color: #14191D; }
+    .pd-icon-red, .pd-icon-red:hover { color: #E5484D; }
 
-    .green_button {
-        background-color: #47D6B6;
-        padding: 5px 12px;
-        box-shadow: 0px 3px 16px 0px #196F6F29;
-        /* border-radius: 5px; */
-        color: #FFFFFF;
-        border: unset;
-        font-size: 12px;
-        font-weight: 500;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-    }
+    /* Pagination (buttons are made by renderPagination) */
+    #pagination_container { padding: 14px 0 2px; }
+    #pagination_info { font-size: 13px; color: #8A9198; }
+    #pagination_container button { min-width: 30px; height: 30px; padding: 0 8px !important; background: none !important; border: 1px solid transparent !important; border-radius: 2px; box-shadow: none !important; color: #8A9198 !important; font-size: 13px; font-weight: 400; text-transform: none; }
+    #pagination_container button[style*="#47D6B6"] { background: #F4F5F6 !important; border-color: #D6D8DA !important; color: #14191D !important; }
+    #pagination_container button:disabled { opacity: .4; cursor: default; }
 
-    .green_button:hover {
-        background-color: #3bc2a3;
-        color: #fff;
-    }
+    /* View popup */
+    .detail-main-img-container { width: 100%; max-height: 280px; margin-bottom: 15px; padding: 12px; display: flex; align-items: center; justify-content: center; background: #F4F5F7; border: 1px solid #E1E3E5; border-radius: 6px; }
+    .detail-main-img { max-height: 250px; max-width: 100%; object-fit: contain; border-radius: 4px; }
+    .sub-img-thumb { width: 100%; height: 75px; object-fit: cover; border-radius: 4px; border: 2px solid #E1E3E5; cursor: pointer; transition: border-color .2s; }
+    .sub-img-thumb:hover { border-color: #47D6B6; }
+    .modal-detail-title { margin: 10px 0 4px; font-size: 20px; font-weight: 600; color: #14191D; }
+    .modal-actual-product-name { margin-bottom: 15px; font-size: 14px; color: #5C656D; }
+    .font_13_gray { color: #5C656D; font-size: 14px; }
+    .price-box-theme { display: flex; align-items: center; justify-content: space-between; padding: 10px 15px; background: #F4F5F6; border: 1px solid #E1E3E5; border-radius: 6px; }
+    .price-label-theme { font-size: 12px; font-weight: 600; text-transform: uppercase; color: #8A9198; }
+    .price-value-display { font-size: 20px; font-weight: 600; color: #14191D; }
 
-    .table_header_text {
-        border: unset !important;
-        background-color: rgba(50, 50, 50, 1) !important;
-        color: white !important;
-        font-size: 11px;
-        font-weight: 400;
-    }
-
-    .sub_table_header_text {
-        border: unset !important;
-        background-color: #4A5560 !important;
-        color: white !important;
-        font-size: 11px;
-        font-weight: 400;
-    }
-
-    .table_body_text_2 {
-        color: #14191D !important;
-        font-size: 12px;
-        font-weight: 300;
-        border: unset !important;
-        vertical-align: middle !important;
-    }
-
-    .table_body_text {
-        border: unset !important;
-        vertical-align: middle;
-    }
-
-    .padding_5px_lr {
-        padding: 0px 5px;
-        display: flex;
-    }
-
-    .active_card {
-        color: #03AF28;
-        background-color: #D5FFDD;
-        padding: 3px 10px;
-        border-radius: 15px;
-        font-size: 11px;
-        font-weight: 500;
-    }
-
-    .draft_card {
-        color: #52A8F5;
-        background-color: #D5EBFF;
-        padding: 3px 10px;
-        border-radius: 15px;
-        font-size: 11px;
-        font-weight: 500;
-    }
-
-    .main-row {
-        cursor: pointer;
-        transition: background-color 0.2s ease;
-    }
-
-    .main-row:hover {
-        background-color: #f7f9fa;
-    }
-
-    .variant-row {
-        cursor: pointer;
-        transition: background-color 0.15s ease;
-    }
-
-    .variant-row:hover {
-        background-color: #eeeeee !important;
-    }
-
-    .expand-icon {
-        transition: transform 0.3s ease;
-        display: inline-block;
-        color: #5C656D;
-    }
-
-    .expanded .expand-icon {
-        transform: rotate(90deg);
-        color: #47D6B6;
-    }
-
-    .img-thumbnail-custom {
-        width: 44px;
-        height: 44px;
-        object-fit: cover;
-        border-radius: 6px;
-        border: 1px solid #D6D8DA;
-        background: #fff;
-    }
-
-    /* View Modal Styling */
-    .detail-main-img-container {
-        width: 100%;
-        max-height: 280px;
-        background: #f7f9fa;
-        border-radius: 8px;
-        padding: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid #D6D8DA;
-        margin-bottom: 15px;
-    }
-
-    .detail-main-img {
-        max-height: 250px;
-        max-width: 100%;
-        object-fit: contain;
-        border-radius: 6px;
-    }
-
-    .sub-img-thumb {
-        width: 100%;
-        height: 75px;
-        object-fit: cover;
-        border-radius: 6px;
-        border: 2px solid #D6D8DA;
-        cursor: pointer;
-        transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-
-    .sub-img-thumb:hover {
-        transform: translateY(-2px);
-        border-color: #47D6B6;
-    }
-
-    .modal-detail-title {
-        font-weight: 700;
-        font-size: 1.3rem;
-        color: #14191D;
-        margin-top: 10px;
-        margin-bottom: 4px;
-    }
-
-    .modal-actual-product-name {
-        font-weight: 400;
-        font-size: 0.9rem;
-        color: #5C656D;
-        margin-bottom: 15px;
-    }
-
-    .price-box-theme {
-        background: #EFF1F4;
-        border-radius: 8px;
-        padding: 10px 15px;
-        border: 1px solid #D6D8DA;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-    .price-label-theme {
-        font-size: 11px;
-        color: #5C656D;
-        text-transform: uppercase;
-        font-weight: 600;
-    }
-
-    .price-value-display {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #03AF28;
-    }
-
-    .select2-container {
-        width: 100% !important;
-    }
-
-    .modal-header-theme {
-        /* background-color: #333F48; */
-        color: #000000;
-        border-top-left-radius: calc(0.3rem - 1px);
-        border-top-right-radius: calc(0.3rem - 1px);
-    }
-    .modal-header-theme .modal-title {
-        /* color: #ffffff; */
-        font-size: 16px;
-        font-weight: 500;
-    }
-    .modal-header-theme .btn-close, .modal-header-theme .close {
-        color: #838383 !important;
-        opacity: 0.8;
-    }
+    /* Popup header / footer (both popups) */
+    .modal-header-theme { padding: 16px 20px 12px; border-bottom: 1px solid #E4E6E8; }
+    .modal-header-theme .modal-title { font-size: 22px; font-weight: 600; color: #14191D; }
+    .modal-header-theme .close { font-size: 26px; line-height: 1; color: #8A9198 !important; }
+    #displayDetailFormModal label { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 400 !important; color: #14191D !important; }
+    #displayDetailFormModal .form-control { height: 36px; font-size: 14px !important; border-color: #D6D8DA; border-radius: 0; }
+    #displayDetailFormModal input[type="file"].form-control { height: auto; }
+    .select2-container { width: 100% !important; }
+    #displayDetailFormModal .select2-selection--single { height: 36px; border-color: #D6D8DA; border-radius: 0; }
+    #displayDetailFormModal .select2-selection__rendered { line-height: 34px !important; font-size: 14px; }
+    #displayDetailFormModal .select2-selection__arrow { height: 34px !important; }
 </style>
 @section('back')
   <a href="{{ route('dashboard') }}" class="back-link">
@@ -261,72 +102,69 @@
   </a>
 @endsection
 
-<div class="col-lg-12" style="">
-    <!-- Filter Bar Card -->
-    <div class="card main_filter_card" style="padding: 10px;">
-        <div class="row pb-2 align-items-center" style="margin: unset; border-bottom: 1px solid #D6D8DA;">
-            @if($canManageInventoryType)
-            <div class="col-md-3 col-sm-12 justify-content-center mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                    <span class="filter_text col-sm-5 p-0 text-end">Inventory Type |</span>
-                    <select class="filter_text col-sm-7 p-0 border-0 bg-transparent" name="inventory_type" id="filter_inventory_type">
-                        <option class="filter_text" value="all">All Inventory</option>
+<div class="pd-card">
+    {{-- ===== Toolbar ===== --}}
+    <div class="row g-2 align-items-center pb-3">
+        <div class="col-12 col-xl-3">
+            @if ($canManageInventoryType)
+                <label class="op-chip" for="filter_inventory_type">
+                    Inventory Type |
+                    <select name="inventory_type" id="filter_inventory_type">
+                        <option value="all">{{ ($canManageAllInventory ?? false) ? 'All Inventory' : 'All My Inventories' }}</option>
                         @foreach ($inventoryTypes as $inventoryType)
-                            <option class="filter_text" value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
+                            <option value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
                         @endforeach
                     </select>
-                </div>
-            </div>
+                </label>
             @endif
+        </div>
 
-            <div class="col-md-{{ $canManageInventoryType ? '5' : '8' }} col-sm-12 d-flex align-items-center justify-content-center mb-1 mt-1 padding_5px_lr">
-                <div class="search-container" style="position: relative; width: 100%;">
-                    <i class="fa fa-search" style="font-size: 16px; color: #B3B3B3; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 2;"></i>
-                    <input type="text" id="search_input" class="form-control" placeholder="Search by sub-product name or display title..." style="font-size: 12px; padding-left: 38px; color: #333F48;">
-                </div>
+        <div class="col-12 col-xl-4 d-flex justify-content-center">
+            <div class="op-search">
+                <i class="fa fa-search"></i>
+                <input type="text" id="search_input" placeholder="Search by sub-product name or display title" autocomplete="off">
             </div>
+        </div>
 
-            <div class="col-md-4 col-sm-12 justify-content-end mb-1 mt-1 d-flex align-items-center gap-2 padding_5px_lr">
-                <button type="button" class="gray_button" onclick="fetchTableData(1)">
-                    <i class="fas fa-filter"></i> Filter
-                </button>
-                <button type="button" class="gray_button" onclick="resetFilters()">
-                    <i class="fas fa-redo"></i> Reset
-                </button>
-                @if(auth()->user()->can('create product display settings') || auth()->user()->can('manage product display settings'))
+        <div class="col-12 col-xl-5 d-flex justify-content-end align-items-center flex-wrap gap-2">
+            <button type="button" class="pd-btn-outline" onclick="fetchTableData(1)">
+                <i class="fas fa-filter"></i> Filter
+            </button>
+            <button type="button" class="pd-link" onclick="resetFilters()">
+                <i class="fa-solid fa-xmark me-1"></i>Clear Filters
+            </button>
+            @if (auth()->user()->can('create product display settings') || auth()->user()->can('manage product display settings'))
+                <span class="pd-divider"></span>
                 <button type="button" class="green_button" onclick="openCreateModal()">
                     <i class="fas fa-plus"></i> Add Display Detail
                 </button>
-                @endif
-            </div>
+            @endif
         </div>
+    </div>
 
-        <!-- Table Container -->
-        <div class="recent_order" style="padding: 15px 5px; overflow-x: auto; width: 100%;">
-            <table class="table align-items-center mb-0" id="product_display_table" style="min-width: 100%;">
-                <thead style="background-color: #333F48;">
-                    <tr>
-                        <th scope="col" class="table_header_text" style="width: 45px; text-align: center;"></th>
-                        <th scope="col" class="table_header_text">Sub Product Name</th>
-                        <th scope="col" class="table_header_text" style="text-align: center;">Display Details Count</th>
-                    </tr>
-                </thead>
-                <tbody id="table_body">
-                    <!-- Dynamic Rows Loaded via AJAX -->
-                </tbody>
-            </table>
-        </div>
+    {{-- ===== Table (rows are added by renderTableRows) ===== --}}
+    <div class="recent_order overflow-auto">
+        <table class="table mb-0" id="product_display_table">
+            <thead>
+                <tr>
+                    <th scope="col" class="table_header_text pd-col-icon"></th>
+                    <th scope="col" class="table_header_text">Sub Product Name</th>
+                    <th scope="col" class="table_header_text pd-col-count">Display Details Count</th>
+                </tr>
+            </thead>
+            <tbody id="table_body">
+                <!-- Dynamic Rows Loaded via AJAX -->
+            </tbody>
+        </table>
+    </div>
 
-        <!-- Pagination Controls -->
-        <div id="pagination_container" style="padding: 15px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #D6D8DA;">
-            <div class="pagination-info" style="font-size: 12px; color: #5C656D;">
-                <span id="pagination_info">Showing 0 to 0 of 0 entries</span>
-            </div>
-            <div class="pagination-controls" style="display: flex; gap: 5px; align-items: center;">
-                <button id="pagination_prev" class="gray_button" style="padding: 4px 12px; cursor: pointer;" disabled>Previous</button>
-                <div id="pagination_pages" style="display: flex; gap: 4px;"></div>
-                <button id="pagination_next" class="gray_button" style="padding: 4px 12px; cursor: pointer;" disabled>Next</button>
-            </div>
+    <!-- Pagination Controls -->
+    <div id="pagination_container" class="d-flex justify-content-between align-items-center">
+        <span id="pagination_info">Showing 0 to 0 of 0 entries</span>
+        <div class="d-flex gap-1 align-items-center">
+            <button id="pagination_prev" class="gray_button" disabled><i class="fa fa-chevron-left"></i></button>
+            <div id="pagination_pages" class="d-flex gap-1"></div>
+            <button id="pagination_next" class="gray_button" disabled><i class="fa fa-chevron-right"></i></button>
         </div>
     </div>
 </div>
@@ -400,7 +238,7 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer border-0 pt-0">
+            <div class="modal-footer border-0 pt-0 px-4 pb-4">
                 <button type="button" class="gray_button" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
@@ -446,7 +284,7 @@
                             </select>
                         </div>
                         @else
-                        <input type="hidden" id="form-inventory-type-id" name="inventory_type_id" value="{{ auth()->user()->inventory_id }}">
+                        <input type="hidden" id="form-inventory-type-id" name="inventory_type_id" value="{{ $singleInventoryType->id ?? auth()->user()->getPrimaryInventoryTypeId() }}">
                         @endif
 
                         <!-- Display Product Name -->
@@ -499,7 +337,7 @@
                     </div>
                 </div>
 
-                <div class="modal-footer border-0 pt-0">
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
                     <button type="button" class="gray_button" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" id="btn-save-detail" class="green_button">Save Changes</button>
                 </div>
@@ -624,37 +462,38 @@
             let childRowsHtml = '';
             item.display_details.forEach(function(detail) {
                 const priceBadge = detail.product_price !== 'N/A'
-                    ? `<span style="color: #03AF28; font-weight: 600;">${detail.product_price}</span>`
+                    ? `<span>${detail.product_price}</span>`
                     : `<span class="text-muted">-</span>`;
 
                 const inventoryColHtml = canManageInventory
-                    ? `<td scope="col" class="table_body_text_2"><span class="draft_card">${detail.inventory_name}</span></td>`
+                    ? `<td scope="col" class="table_body_text_2">${detail.inventory_name}</td>`
                     : '';
 
                 childRowsHtml += `
                     <tr class="variant-row" onclick="viewDetailModal(${detail.id}, event)">
-                        <td scope="col" class="table_body_text_2 text-center" style="padding-left: 4rem; padding-right: 2rem;">
+                        <td scope="col" class="table_body_text_2 pd-col-icon"></td>
+                        <td scope="col" class="table_body_text_2" style="width: 70px;">
                             <img src="${detail.product_main_image}" class="img-thumbnail-custom" alt="Thumbnail">
                         </td>
+                        <td scope="col" class="table_body_text_2">${detail.product_name}</td>
                         ${inventoryColHtml}
-                        <td scope="col" class="table_body_text_2" style="font-weight: 500;">
-                            ${detail.product_name}
-                        </td>
-                        <td scope="col" class="table_body_text_2">${priceBadge}</td>
-                        <td scope="col" class="table_body_text_2 text-right" onclick="event.stopPropagation();">
-                            <button type="button" class="gray_button" title="View Detail" onclick="viewDetailModal(${detail.id}, event)">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                            @if(auth()->user()->can('edit product display settings') || auth()->user()->can('manage product display settings'))
-                            <button type="button" class="gray_button" title="Edit" onclick="openEditModal(${detail.id})">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            @endif
-                            @if(auth()->user()->can('delete product display settings') || auth()->user()->can('manage product display settings'))
-                            <button type="button" class="gray_button" style="color: #FF0004;" title="Delete" onclick="deleteDetail(${detail.id})">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                            @endif
+                        <td scope="col" class="table_body_text_2 text-end">${priceBadge}</td>
+                        <td scope="col" class="table_body_text_2 text-center" onclick="event.stopPropagation();">
+                            <span class="pd-icons">
+                                <button type="button" class="pd-icon" title="View Detail" onclick="viewDetailModal(${detail.id}, event)">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                                @if(auth()->user()->can('edit product display settings') || auth()->user()->can('manage product display settings'))
+                                <button type="button" class="pd-icon" title="Edit" onclick="openEditModal(${detail.id})">
+                                    <i class="fas fa-pen"></i>
+                                </button>
+                                @endif
+                                @if(auth()->user()->can('delete product display settings') || auth()->user()->can('manage product display settings'))
+                                <button type="button" class="pd-icon pd-icon-red" title="Delete" onclick="deleteDetail(${detail.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                @endif
+                            </span>
                         </td>
                     </tr>
                 `;
@@ -663,28 +502,29 @@
             const inventoryHeaderCol = canManageInventory ? `<th scope="col" class="sub_table_header_text">Inventory Name</th>` : '';
 
             const parentRowHtml = `
-                <tr id="${parentRowId}" class="main-row" style="border-bottom: 1px solid #DEDEDE;" onclick="toggleRow('${subProductId}')">
-                    <td scope="col" class="table_body_text_2 text-center">
+                <tr id="${parentRowId}" class="main-row" onclick="toggleRow('${subProductId}')">
+                    <td scope="col" class="table_body_text_2 pd-col-icon">
                         <span class="expand-icon" id="expand_icon_${subProductId}"><i class="fa-solid fa-angle-right"></i></span>
                     </td>
-                    <td scope="col" class="table_body_text_2" style="font-weight: 500;">
-                        ${item.sub_product_name}
+                    <td scope="col" class="table_body_text_2">
+                        <span class="pd-name">${item.sub_product_name}</span>
                         ${item.sub_product_no ? `<small class="text-muted ms-2">(${item.sub_product_no})</small>` : ''}
                     </td>
-                    <td scope="col" class="table_body_text_2 text-center">
-                        <span class="active_card">${item.details_count} Detail${item.details_count !== 1 ? 's' : ''}</span>
+                    <td scope="col" class="table_body_text_2 pd-col-count">
+                        ${item.details_count} Detail${item.details_count !== 1 ? 's' : ''}
                     </td>
                 </tr>
-                <tr id="${childContainerId}" class="expandable-row" style="display: none; background-color: #fafafa;">
-                    <td colspan="3" style="padding: unset; background-color: rgb(242, 242, 242);">
-                        <table class="table table-sm mb-0" style="width: 100%;">
-                            <thead style="background-color: #4A5560;">
+                <tr id="${childContainerId}" class="expandable-row" style="display: none;">
+                    <td colspan="3">
+                        <table class="table mb-0 pd-nested">
+                            <thead>
                                 <tr>
-                                    <th scope="col" class="sub_table_header_text" style="width: 65px; text-align: center; padding-left: 4rem; padding-right: 2rem;">Image</th>
-                                    ${inventoryHeaderCol}
+                                    <th scope="col" class="sub_table_header_text pd-col-icon"></th>
+                                    <th scope="col" class="sub_table_header_text">Image</th>
                                     <th scope="col" class="sub_table_header_text">Product Display Title</th>
-                                    <th scope="col" class="sub_table_header_text">Display Price</th>
-                                    <th scope="col" class="sub_table_header_text text-right"></th>
+                                    ${inventoryHeaderCol}
+                                    <th scope="col" class="sub_table_header_text text-end">Display Price ($)</th>
+                                    <th scope="col" class="sub_table_header_text text-center" style="width: 140px;">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>

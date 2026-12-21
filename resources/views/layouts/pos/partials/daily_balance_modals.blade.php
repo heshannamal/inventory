@@ -46,7 +46,7 @@
     .pos-db-modal-header h5 {
         margin: 0;
         font-size: 17px;
-        font-weight: 700;
+        font-weight: 600;
         color: #1e293b;
         display: flex;
         align-items: center;
@@ -135,7 +135,7 @@
         padding-top: 10px;
         margin-top: 8px;
         font-size: 15px;
-        font-weight: 700;
+        font-weight: 600;
         color: #0f172a;
     }
 
@@ -162,7 +162,7 @@
 
     .pos-db-auth-override-title {
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 600;
         color: #92400e;
         margin-bottom: 10px;
         display: flex;
@@ -230,7 +230,7 @@
         border-radius: 10px;
         padding: 12px 18px;
         font-size: 14px;
-        font-weight: 700;
+        font-weight: 600;
         color: #fff;
         cursor: pointer;
         transition: 0.2s;

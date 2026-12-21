@@ -35,7 +35,7 @@ class PaymentReportController extends Controller
             return response()->json(['error' => 'Permission Error!'], 403);
         }
 
-        $baseQuery = OrderPaymentDetail::with(['order.shippingMethodDetail']);
+        $baseQuery = OrderPaymentDetail::with(['order.shippingMethodDetail'])->where('is_refund', 0);
 
         if ($request->has('payment_status') && $request->payment_status != 'all') {
             $baseQuery->whereHas('order', function ($q) use ($request) {

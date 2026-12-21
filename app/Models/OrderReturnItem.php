@@ -14,18 +14,21 @@ class OrderReturnItem extends Model
         'size_id',
         'color_master_id',
         'quantity',
+        'inspected_quantity',
         'unit_price',
         'prorated_discount',
         'prorated_tax',
         'refund_line_total',
         'reason',
         'condition',
+        'inspection_notes',
         'restock',
         'restocked_at',
     ];
 
     protected $casts = [
         'quantity' => 'integer',
+        'inspected_quantity' => 'integer',
         'unit_price' => 'decimal:2',
         'prorated_discount' => 'decimal:2',
         'prorated_tax' => 'decimal:2',

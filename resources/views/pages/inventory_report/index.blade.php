@@ -218,107 +218,7 @@
         width: 100% !important;
     }
 
-    /* ---------- Panel ---------- */
-.inv-filters {
-    background: #fff;
-    /* border: 1px solid #e9edf2 !important; */
-    border-radius: 10px;
-    padding: 10px 8px !important;
-    /* box-shadow: 0 2px 8px rgba(20, 25, 29, 0.05); */
-}
-
-.inv-filters .row { row-gap: 4px; }
-
-/* ---------- Field: label + select eka row ekakata ---------- */
-.inv-filters .filter_card {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    height: 34px;
-    padding: 0 14px;
-    border: 1px solid #e1e5ea;
-    border-radius: 18px;
-    background: #fff;
-    transition: border-color .2s ease, box-shadow .2s ease;
-}
-
-.inv-filters .filter_card:hover,
-.inv-filters .filter_card:focus-within {
-    /* border-color: #47D6B6;
-    box-shadow: 0 0 0 3px rgba(71, 214, 182, 0.15); */
-}
-
-/* ---------- Label ---------- */
-.inv-filters .filter_card > span.filter_text {
-    flex: 0 0 auto;
-    font-size: 11px;
-    font-weight: 500;
-    color: #8a94a0;
-    white-space: nowrap;
-    text-align: left !important;
-    padding: 0 !important;
-    width: auto !important;
-    max-width: none !important;
-}
-
-/* ---------- Select ---------- */
-.inv-filters .filter_card > select {
-    flex: 1 1 0;
-    min-width: 0 !important;
-    width: auto !important;
-    height: 100%;
-    border: 0;
-    outline: none;
-    background-color: transparent;
-    font-size: 12px;
-    font-weight: 500;
-    color: #14191D;
-    padding: 0 !important;
-    cursor: pointer;
-    text-overflow: ellipsis;
-}
-
-/* ---------- Date picker ---------- */
-.inv-filters .calendar_div {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 !important;
-    font-size: 12px;
-}
-
-.inv-filters #selected-range {
-    font-size: 12px;
-    font-weight: 500;
-    color: #14191D;
-}
-
-/* ---------- Select2 (use karanawanam) ---------- */
-.inv-filters .filter_card .select2-container {
-    flex: 1 1 0;
-    min-width: 0;
-    width: auto !important;
-}
-
-.inv-filters .select2-container--default .select2-selection--single {
-    border: 0;
-    background: transparent;
-    height: 32px;
-}
-
-.inv-filters .select2-container--default .select2-selection--single .select2-selection__rendered {
-    padding: 0;
-    line-height: 32px;
-    font-size: 12px;
-    font-weight: 500;
-    color: #14191D;
-}
-
-.inv-filters .select2-container--default .select2-selection--single .select2-selection__arrow {
-    height: 32px;
-    top: 0;
-    right: 0;
-}
+    /* Filter chips use the shared theme (public/css/encore-theme.css) */
 /* Header: hama th ekatama thani row ekakata */
 #inventory_note_table thead th {
     white-space: nowrap;
@@ -361,189 +261,6 @@
         color: #999 !important;
         background-color: #ffffff !important;
     }
-
-/* ---------- Panel (compact) ---------- */
-.inv-filters {
-    background: #fff;
-    border-radius: 12px;
-    padding: 8px 6px !important;
-}
-
-.inv-filters .row {
-    margin: 0 !important;
-    row-gap: 0;
-}
-
-.inv-filters .row.mt-2 {
-    margin-top: 4px !important;
-}
-
-/* Bootstrap mt-1/mb-1 ayith kala, height adu wenna */
-.inv-filters .row > [class*="col-"] {
-    margin: 0 !important;
-    padding: 3px 4px;
-}
-
-/* ---------- Pill: [ label segment | value ] ---------- */
-.inv-filters .filter_card {
-    display: flex !important;
-    align-items: stretch !important;
-    gap: 0 !important;
-    height: 28px;
-    padding: 0 !important;
-    border: 1px solid #e3e7ec;
-    border-radius: 14px;
-    background: #fff;
-    overflow: hidden;
-    transition: border-color .2s ease, box-shadow .2s ease, transform .15s ease;
-}
-
-.inv-filters .filter_card:hover {
-    border-color: #b9c2cc;
-    transform: translateY(-1px);
-}
-
-.inv-filters .filter_card:focus-within {
-    /* border-color: #47D6B6; */
-    /* box-shadow: 0 0 0 3px rgba(71, 214, 182, 0.16); */
-}
-
-/* ---------- Label segment ---------- */
-.inv-filters .filter_card > span.filter_text {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    height: 100%;
-    padding: 0 10px 0 12px !important;
-    background: #f3f5f7;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-    color: #7b8693;
-    white-space: nowrap;
-    text-align: left !important;
-    width: auto !important;
-    max-width: none !important;
-    transition: background-color .2s ease, color .2s ease;
-}
-
-.inv-filters .filter_card:focus-within > span.filter_text {
-    background: #e4f8f3;
-    /* color: #0b8f73; */
-}
-
-/* ---------- Value (select) ---------- */
-.inv-filters .filter_card > select {
-    flex: 1 1 0;
-    min-width: 0 !important;
-    width: auto !important;
-    height: 100%;
-    padding: 0 24px 0 10px !important;
-    border: 0;
-    outline: none;
-    background-color: transparent;
-    font-size: 12px;
-    font-weight: 500;
-    color: #14191D;
-    cursor: pointer;
-    text-overflow: ellipsis;
-    -webkit-appearance: none;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a94a0' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 9px center;
-}
-
-/* ---------- "All" nowana value ekak select karapu filter: teal dot ---------- */
-.inv-filters .filter_card:has(select option:checked:not([value=""])) > span.filter_text {
-    color: #14191D;
-}
-
-.inv-filters .filter_card:has(select option:checked:not([value=""]))::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    right: 24px;
-    width: 6px;
-    height: 6px;
-    margin-top: -3px;
-    border-radius: 50%;
-    background: #47D6B6;
-    pointer-events: none;
-}
-
-.inv-filters .filter_card { position: relative; }
-
-/* ---------- Date range pill ---------- */
-.inv-filters .calendar_div {
-    display: flex !important;
-    align-items: stretch !important;
-    gap: 0 !important;
-    flex: 1 1 auto;
-    height: 100%;
-    padding: 0 !important;
-    font-size: 12px;
-}
-
-.inv-filters .calendar_div:hover {
-    box-shadow: none;
-}
-
-/* calendar icon: label segment ekak wage */
-.inv-filters .calendar_div > i {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    background: #e4f8f3;
-    font-size: 12px;
-    margin: 0;
-}
-
-.inv-filters #selected-range {
-    display: flex;
-    align-items: center;
-    flex: 1 1 auto;
-    padding: 0 12px;
-    font-size: 12px;
-    font-weight: 500;
-    color: #14191D;
-    white-space: nowrap;
-}
-
-/* ---------- Select2 (use karanawanam) ---------- */
-.inv-filters .filter_card .select2-container {
-    flex: 1 1 0;
-    min-width: 0;
-    width: auto !important;
-}
-
-.inv-filters .select2-container--default .select2-selection--single {
-    border: 0;
-    background: transparent;
-    height: 26px;
-}
-
-.inv-filters .select2-container--default .select2-selection--single .select2-selection__rendered {
-    padding: 0 20px 0 10px;
-    line-height: 26px;
-    font-size: 12px;
-    font-weight: 500;
-    color: #14191D;
-}
-
-.inv-filters .select2-container--default .select2-selection--single .select2-selection__arrow {
-    height: 26px;
-    top: 0;
-    right: 4px;
-}
-
-/* ---------- Mobile ---------- */
-@media (max-width: 767px) {
-    .inv-filters .row > [class*="col-"] {
-        padding: 2px 4px;
-    }
-}
 
 </style>
 
@@ -649,10 +366,11 @@
     <div class="col-lg-12">
         <div class="card main_filter_card inv-filters" style="padding: 10px;">
 
-            {{-- Row 1 --}}
-            <div class="row" style="margin: unset">
+            {{-- All filters on one line --}}
+            <div class="row" style="margin: unset; row-gap: 6px;">
                 <div class="col-md-4 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
                     <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
+                        <span class="filter_text p-0" style="white-space: nowrap;">Date Range |</span>
                         <div class="calendar_div" style="display: flex; align-items: center; gap: 6px; padding: 0;">
                             <i class="fa fa-calendar" style="color: #47D6B6;"></i>
                             <span id="selected-range" style="cursor: pointer;"></span>
@@ -683,10 +401,8 @@
                         </select>
                     </div>
                 </div>
-            </div>
 
-            {{-- Row 2 --}}
-            <div class="row mt-2" style="margin: unset">
+            {{-- (was Row 2: now on the same line) --}}
                 <div class="col-md-4 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
                     <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
                         <span class="filter_text p-0 text-end" style="white-space: nowrap;">Performed By |</span>

@@ -50,7 +50,7 @@
             border-bottom: 2.5px solid transparent;
             color: #6b7280;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
             letter-spacing: .6px;
             padding: 0 18px;
             cursor: pointer;
@@ -75,7 +75,7 @@
             color: #374151;
             border-radius: 20px;
             font-size: 10.5px;
-            font-weight: 700;
+            font-weight: 600;
             padding: 1px 7px;
             line-height: 1.6;
         }
@@ -138,7 +138,7 @@
             border-radius: 5px;
             color: #6b7280;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 600;
             letter-spacing: .5px;
             padding: 6px 14px;
             cursor: pointer;
@@ -188,7 +188,7 @@
 
         .section-label {
             font-size: 12.5px;
-            font-weight: 700;
+            font-weight: 600;
             color: #9ca3af;
             letter-spacing: .4px;
             text-transform: uppercase;
@@ -289,7 +289,7 @@
             color: #0d9488;
             border-radius: 20px;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 600;
             padding: 2px 10px 2px 8px;
             margin-left: 10px;
         }
@@ -330,7 +330,7 @@
             border-radius: 5px;
             color: #374151;
             font-size: 11.5px;
-            font-weight: 700;
+            font-weight: 600;
             padding: 4px 22px 3px 10px;
             cursor: pointer;
             outline: none;
@@ -432,7 +432,7 @@
 
         /* Source */
         .notif-source {
-            font-weight: 700;
+            font-weight: 600;
             font-size: 13px;
             color: #111827;
             white-space: nowrap;
@@ -464,7 +464,7 @@
         }
 
         .notif-type {
-            font-weight: 700;
+            font-weight: 600;
             color: #111827;
             font-size: 13px;
             white-space: nowrap;
@@ -491,7 +491,7 @@
             color: #15803d;
             border-radius: 5px;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 600;
             padding: 2px 8px;
             white-space: nowrap;
             margin: 0 4px;

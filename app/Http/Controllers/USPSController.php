@@ -112,6 +112,30 @@ class USPSController extends Controller
                 } catch (\Throwable $e) {
                     Log::error('Failed to send shipping label notification: ' . $e->getMessage());
                 }
+
+                try {
+                    $orderForEmail = Order::select('id', 'inventory_type_id')->find($orderId);
+                    $inventoryEmails = ($orderForEmail && $orderForEmail->inventory_type_id)
+                        ? email_Notify()->getInventoryStaffEmails([(int) $orderForEmail->inventory_type_id])
+                        : [];
+
+                    email_Notify()->sendEmailFromTemplate('key_email_shipping_label_created', [
+                        'orderId'                   => $orderId,
+                        'skip_order_customer_email' => true,
+                        'orderNo'                   => $this->order_number($orderId),
+                        'createdBy'                 => auth()->user()->name ?? 'Staff',
+                        'carrier'                   => $shipment->carrier ?? 'USPS',
+                        'service'                   => $shipment->service ?? 'USPS Ground Advantage',
+                        'shippingRate'              => isset($shipment->rate) && $shipment->rate !== null
+                            ? '$' . number_format((float) $shipment->rate, 2)
+                            : 'N/A',
+                        'createdAt'                 => now()->format('m/d/Y, h:i a'),
+                        'actionUrl'                 => route('shipping_labels.index'),
+                        'additional_to'             => $inventoryEmails,
+                    ]);
+                } catch (\Throwable $emailEx) {
+                    Log::error('Failed to send shipping label email notification: ' . $emailEx->getMessage());
+                }
             } catch (\Throwable $e) {
                 $errors[] = 'Order #' . $this->order_number($orderId) . ': ' . $e->getMessage();
             }
@@ -162,7 +186,7 @@ class USPSController extends Controller
             throw new \RuntimeException('Order not found.');
         }
 
-        if (ShippingLabel::where('order_id', $order->id)->exists()) {
+        if (ShippingLabel::where('order_id', $order->id)->where('direction', 'outbound')->exists()) {
             throw new \RuntimeException('Shipment already exists for this order.');
         }
 
@@ -222,6 +246,7 @@ class USPSController extends Controller
         $shipment = new ShippingLabel();
         $shipment->order_id = $order->id;
         $shipment->order_no = $orderNo;
+        $shipment->direction = 'outbound';
         $shipment->shipping_name = $shippingName;
         $shipment->carrier = 'USPS';
         $shipment->shipment_id = 'USPS-' . $orderNo . '-' . time();
@@ -594,7 +619,12 @@ class USPSController extends Controller
             'recipient_city' => 'required|string|max:100',
             'recipient_state' => ['required', 'regex:/^[A-Za-z]{2}$/'],
             'recipient_zip' => ['required', 'regex:/^\d{5}(-\d{4})?$/'],
-            'recipient_phone' => 'nullable|string|max:36',
+            'recipient_phone' => [
+                'nullable',
+                'string',
+                'max:16',
+                'regex:/^(?:\+?[1-9][0-9]{7,14}|[0-9]{6,15})$/',
+            ],
             'recipient_email' => 'nullable|email|max:190',
             'weight_lb' => 'required|numeric|min:0.01|max:70',
             'length_in' => 'required|numeric|min:0.1|max:130',
@@ -628,7 +658,8 @@ class USPSController extends Controller
             'recipient_state.regex' => 'Recipient state must be exactly 2 letters, for example CA.',
             'recipient_zip.required' => 'Recipient ZIP code is required.',
             'recipient_zip.regex' => 'Recipient ZIP code must be 5 digits or ZIP+4, for example 94901 or 94901-1234.',
-            'recipient_phone.max' => 'Recipient phone may not be longer than 36 characters.',
+            'recipient_phone.max' => 'Recipient phone may not be longer than 16 characters.',
+            'recipient_phone.regex' => 'Recipient phone must contain digits only with an optional leading + (e.g. +18885014999 or 8885014999). Spaces, hyphens, and parentheses are not allowed.',
             'recipient_email.email' => 'Recipient email must be a valid email address.',
             'recipient_email.max' => 'Recipient email may not be longer than 190 characters.',
             'weight_lb.required' => 'Package weight is required.',

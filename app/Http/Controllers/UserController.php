@@ -107,12 +107,25 @@ class UserController extends Controller
             $users = UserFacade::getPaginatedSystemUsers($request);
             
             $mappedData = collect($users->items())->map(function ($u) {
+                $roleNames = $u->getRoleNames()->values()->toArray();
+                $userGroupNames = $u->userGroups->pluck('name')->values()->toArray();
+                if (empty($userGroupNames) && $u->userGroupDetail) {
+                    $userGroupNames = [$u->userGroupDetail->name];
+                }
+                $inventoryTypeNames = $u->inventoryTypes->pluck('name')->values()->toArray();
+                if (empty($inventoryTypeNames) && $u->inventoryTypeDetail) {
+                    $inventoryTypeNames = [$u->inventoryTypeDetail->name];
+                }
                 return [
                     'id' => $u->id,
                     'name' => $u->name,
                     'email' => $u->email,
-                    'role' => $u->role ?? 'N/A',
-                    'inventory_type' => $u->inventoryTypeDetail->name ?? 'None',
+                    'role' => !empty($roleNames) ? implode(', ', $roleNames) : 'N/A',
+                    'roles' => $roleNames,
+                    'user_group' => !empty($userGroupNames) ? implode(', ', $userGroupNames) : 'None',
+                    'user_groups' => $userGroupNames,
+                    'inventory_type' => !empty($inventoryTypeNames) ? implode(', ', $inventoryTypeNames) : 'None',
+                    'inventory_types' => $inventoryTypeNames,
                     'profile_pic_url' => $u->profile_pic_url,
                     'is_active' => $u->is_active,
                     'edit_url' => route('users.edit', $u->id)

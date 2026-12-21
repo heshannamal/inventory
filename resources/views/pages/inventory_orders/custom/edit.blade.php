@@ -377,6 +377,55 @@
     #inventoryOrderEditForm .main_filter_card > .row:first-child button {
         width: 100%;
     }
+
+    #inventoryOrderEditForm .custom-footer-bar {
+        padding: 12px !important;
+        gap: 12px !important;
+    }
+
+    #inventoryOrderEditForm .custom-footer-fields,
+    #inventoryOrderEditForm .custom-footer-field-inv,
+    #inventoryOrderEditForm .custom-footer-field-desc,
+    #inventoryOrderEditForm .custom-footer-actions,
+    #inventoryOrderEditForm .custom-footer-actions button {
+        width: 100%;
+        flex: 1 1 100%;
+    }
+}
+#inventoryOrderEditForm .custom-footer-bar {
+    margin: 20px 0 0 !important;
+    padding: 14px 20px !important;
+    background: #fafbfc;
+    border-top: 1px solid #e6eaf0;
+    border-bottom: 0 !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+#inventoryOrderEditForm .custom-footer-fields {
+    flex: 1 1 420px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 14px;
+}
+#inventoryOrderEditForm .custom-footer-field-inv {
+    flex: 0 1 240px;
+    min-width: 190px;
+}
+#inventoryOrderEditForm .custom-footer-field-desc {
+    flex: 1 1 240px;
+    min-width: 200px;
+}
+#inventoryOrderEditForm .custom-footer-field-desc textarea.form-control {
+    min-height: 34px;
+    height: 34px;
+    resize: vertical;
+}
+#inventoryOrderEditForm .custom-footer-actions {
+    padding: 0;
 }
 .red_button {
     color: #dc3545 !important;
@@ -411,30 +460,6 @@
                         </button>
                     </div>
                 </div> --}}
-
-                <div class="form-section">
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="inventory_type_id" class="form-label">Inventory Type <span style="color: red;">*</span></label>
-                            <select class="form-control form-control-sm" id="inventory_type_id" name="inventory_type_id" required>
-                                <option value="">Select Inventory Type</option>
-                                @foreach($inventoryTypes as $type)
-                                    <option {{ $inventoryOrder->inventory_type_id == $type->id ? 'selected':'' }} value="{{ $type->id }}">{{ $type->name }}</option>
-                                @endforeach
-                            </select>
-                            @error('inventory_type_id')
-                                <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
-                            @enderror
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="description" class="form-label">Description</label>
-                            <textarea class="form-control form-control-sm" id="description" name="description" rows="3" placeholder="Enter description (optional)">{{ $inventoryOrder->description }}</textarea>
-                            @error('description')
-                                <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-                </div>
 
                 <div class="form-section">
                     <div class="row" style="margin-bottom: 15px;">
@@ -536,9 +561,36 @@
                         </table>
                     </div>
                 </div>
-                <div class="row" style="display: flex; align-items: center; gap: 6px; margin: unset; padding-bottom: 10px; border-bottom: 1px solid #D6D8DA; padding-right: 15px; padding-top: 10px;">
 
-                    <div class="col-auto ml-auto" style="padding: unset;">
+                <div class="row custom-footer-bar">
+                    <div class="custom-footer-fields">
+                        <div class="custom-footer-field-inv">
+                            <label for="inventory_type_id" class="form-label mb-1">Inventory Type <span style="color: red;">*</span></label>
+                            @if ($canSelectInventoryType)
+                                <select class="form-control form-control-sm" id="inventory_type_id" name="inventory_type_id" required>
+                                    <option value="">Select Inventory Type</option>
+                                    @foreach($inventoryTypes as $type)
+                                        <option {{ old('inventory_type_id', $inventoryOrder->inventory_type_id) == $type->id ? 'selected':'' }} value="{{ $type->id }}">{{ $type->name }}</option>
+                                    @endforeach
+                                </select>
+                            @else
+                                <input type="text" class="form-control form-control-sm" value="{{ $inventoryOrder->inventoryType->name ?? ($singleInventoryType->name ?? 'N/A') }}" readonly>
+                                <input type="hidden" id="inventory_type_id" name="inventory_type_id" value="{{ $inventoryOrder->inventory_type_id ?? ($singleInventoryType->id ?? '') }}">
+                            @endif
+                            @error('inventory_type_id')
+                                <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="custom-footer-field-desc">
+                            <label for="description" class="form-label mb-1">Description</label>
+                            <textarea class="form-control form-control-sm" id="description" name="description" rows="1" placeholder="Enter description (optional)">{{ old('description', $inventoryOrder->description) }}</textarea>
+                            @error('description')
+                                <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="col-auto ml-auto custom-footer-actions">
                         <button type="submit" class="green_button">
                             Update
                         </button>

@@ -48,7 +48,7 @@
         .logo-encore {
             font-family: 'Orbitron', sans-serif;
             font-size: 38px;
-            font-weight: 900;
+            font-weight: 600;
             letter-spacing: 5px;
             color: #000000;
             line-height: 1;
@@ -58,7 +58,7 @@
         .logo-inventory {
             font-family: 'Orbitron', sans-serif;
             font-size: 19px;
-            font-weight: 800;
+            font-weight: 600;
             letter-spacing: 5.5px;
             color: #000000;
             line-height: 1;

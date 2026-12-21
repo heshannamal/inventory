@@ -82,6 +82,30 @@ class ShippingLabelController extends Controller
                     \Log::error('Failed to send shipping label notification: ' . $e->getMessage());
                 }
 
+                try {
+                    $orderForEmail = Order::select('id', 'inventory_type_id')->find((int) $request->order_id);
+                    $inventoryEmails = ($orderForEmail && $orderForEmail->inventory_type_id)
+                        ? email_Notify()->getInventoryStaffEmails([(int) $orderForEmail->inventory_type_id])
+                        : [];
+
+                    email_Notify()->sendEmailFromTemplate('key_email_shipping_label_created', [
+                        'orderId'                   => (int) $request->order_id,
+                        'skip_order_customer_email' => true,
+                        'orderNo'                   => str_pad((string) $request->order_id, 4, '0', STR_PAD_LEFT),
+                        'createdBy'                 => auth()->user()->name ?? 'Staff',
+                        'carrier'                   => $shippingLabel->carrier ?? 'USPS',
+                        'service'                   => $shippingLabel->service ?? 'USPS Ground Advantage',
+                        'shippingRate'              => isset($shippingLabel->rate) && $shippingLabel->rate !== null
+                            ? '$' . number_format((float) $shippingLabel->rate, 2)
+                            : 'N/A',
+                        'createdAt'                 => now()->format('m/d/Y, h:i a'),
+                        'actionUrl'                 => route('shipping_labels.index'),
+                        'additional_to'             => $inventoryEmails,
+                    ]);
+                } catch (\Throwable $emailEx) {
+                    \Log::error('Failed to send shipping label email notification: ' . $emailEx->getMessage());
+                }
+
                 return redirect()->back()->with('success', 'USPS shipment record created. Select it to create or manage the shipping label.');
             } catch (\Throwable $th) {
                 return redirect()->back()->with('error', $th->getMessage());

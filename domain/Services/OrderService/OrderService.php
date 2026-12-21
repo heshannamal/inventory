@@ -80,13 +80,19 @@ class OrderService
 
     public function getPaginatedOrders($request, $limit = 25)
     {
-        $orderQry = $this->order;
-        if (auth()->user()->hasAnyRole(['super_admin', 'admin'])) {
-            if (isset($request->inventory_id)) {
-                $orderQry->where('inventory_id', $request->inventory_id);
+        $orderQry = $this->order->newQuery();
+        $user = auth()->user();
+        if ($user && $user->canManageAllInventoryTypes()) {
+            if (isset($request->inventory_id) && $request->inventory_id !== '') {
+                $orderQry->where('inventory_id', (int) $request->inventory_id);
             }
-        } else {
-            $orderQry->where('inventory_id', auth()->user()->inventory_id);
+        } elseif ($user) {
+            $allowedIds = $user->getInventoryTypeIds();
+            if (isset($request->inventory_id) && $request->inventory_id !== '' && in_array((int) $request->inventory_id, $allowedIds, true)) {
+                $orderQry->where('inventory_id', (int) $request->inventory_id);
+            } else {
+                $orderQry->whereIn('inventory_id', !empty($allowedIds) ? $allowedIds : [-1]);
+            }
         }
         $orders = $orderQry->orderBy('id', 'DESC')->paginate($limit);
         return $orders;

@@ -46,37 +46,37 @@
 
                         <div class="col-md-12 mb-3">
                             <div class="form-group">
-                                <label for="role_id" class="form-label" style="font-size: 13px;">User Role</label>
-                                <select class="form-control" id="role_id" name="role" style="font-size: 11px;" required>
-                                    <option value="">Select Role</option>
+                                <label for="role_id" class="form-label" style="font-size: 13px; color: #7a828a;">User Role(s)</label>
+                                <select class="form-control encore-multi-select" id="role_id" name="roles[]" multiple="multiple" style="width: 100%;">
                                     @foreach ($roles as $r)
                                         <option value="{{ $r->name }}">{{ $r->name }}</option>
                                     @endforeach
                                 </select>
+                                <div id="role_id_error" class="text-danger mt-1" style="font-size: 11px; display: none;">Please select at least one user role.</div>
                             </div>
                         </div>
 
                         <div class="col-md-12 mb-3">
                             <div class="form-group">
-                                <label for="user_group_id" class="form-label" style="font-size: 13px;">User Group</label>
-                                <select class="form-control" id="user_group_id" name="user_group_id" style="font-size: 11px;" required>
-                                    <option value="">Select Group</option>
+                                <label for="user_group_id" class="form-label" style="font-size: 13px; color: #7a828a;">User Group(s)</label>
+                                <select class="form-control encore-multi-select" id="user_group_id" name="user_group_ids[]" multiple="multiple" style="width: 100%;">
                                     @foreach ($userGroups as $ug)
                                         <option value="{{ $ug->id }}">{{ $ug->name }}</option>
                                     @endforeach
                                 </select>
+                                <div id="user_group_id_error" class="text-danger mt-1" style="font-size: 11px; display: none;">Please select at least one user group.</div>
                             </div>
                         </div>
 
                         <div class="col-md-12 mb-3">
                             <div class="form-group">
-                                <label for="inventory_id" class="form-label" style="font-size: 13px;">Inventory Type</label>
-                                <select class="form-control" id="inventory_id" name="inventory_id" style="font-size: 11px;" required>
-                                    <option value="">Select Type</option>
+                                <label for="inventory_id" class="form-label" style="font-size: 13px; color: #7a828a;">Inventory Type(s)</label>
+                                <select class="form-control encore-multi-select" id="inventory_id" name="inventory_type_ids[]" multiple="multiple" style="width: 100%;">
                                     @foreach ($inventoryTypes as $type)
                                         <option value="{{ $type->id }}">{{ $type->name }}</option>
                                     @endforeach
                                 </select>
+                                <div id="inventory_id_error" class="text-danger mt-1" style="font-size: 11px; display: none;">Please select at least one inventory type.</div>
                             </div>
                         </div>
 
@@ -109,8 +109,73 @@
     </div>
 </div>
 
+@include('pages.settings.users.partials.multi_select_styles')
+
 <script>
     $(document).ready(function() {
+        function initCreateUserSelect2() {
+            if (!$('#role_id').hasClass('select2-hidden-accessible')) {
+                $('#role_id').select2({
+                    dropdownParent: $('#addUserModal'),
+                    dropdownCssClass: 'encore-multi-select-dropdown',
+                    placeholder: 'Select Role(s)',
+                    closeOnSelect: false,
+                    width: '100%'
+                });
+            }
+            if (!$('#user_group_id').hasClass('select2-hidden-accessible')) {
+                $('#user_group_id').select2({
+                    dropdownParent: $('#addUserModal'),
+                    dropdownCssClass: 'encore-multi-select-dropdown',
+                    placeholder: 'Select User Group(s)',
+                    closeOnSelect: false,
+                    width: '100%'
+                });
+            }
+            if (!$('#inventory_id').hasClass('select2-hidden-accessible')) {
+                $('#inventory_id').select2({
+                    dropdownParent: $('#addUserModal'),
+                    dropdownCssClass: 'encore-multi-select-dropdown',
+                    placeholder: 'Select Inventory Type(s)',
+                    closeOnSelect: false,
+                    width: '100%'
+                });
+            }
+        }
+
+        initCreateUserSelect2();
+
+        $('#addUserModal').on('shown.bs.modal', function() {
+            initCreateUserSelect2();
+        });
+
+        $('#addUserModal').on('hidden.bs.modal', function() {
+            $('#role_id').val(null).trigger('change');
+            $('#user_group_id').val(null).trigger('change');
+            $('#inventory_id').val(null).trigger('change');
+            $('#role_id_error').hide();
+            $('#user_group_id_error').hide();
+            $('#inventory_id_error').hide();
+        });
+
+        $('#role_id').on('change', function() {
+            if ($(this).val() && $(this).val().length > 0) {
+                $('#role_id_error').hide();
+            }
+        });
+
+        $('#user_group_id').on('change', function() {
+            if ($(this).val() && $(this).val().length > 0) {
+                $('#user_group_id_error').hide();
+            }
+        });
+
+        $('#inventory_id').on('change', function() {
+            if ($(this).val() && $(this).val().length > 0) {
+                $('#inventory_id_error').hide();
+            }
+        });
+
         // Preview image immediately after selection
         $('#create_profile_pic_file').on('change', function(e) {
             if (e.target.files && e.target.files[0]) {
@@ -122,7 +187,37 @@
             }
         });
 
-        $(document).on('submit', '#addUserForm', function() {
+        $(document).on('submit', '#addUserForm', function(e) {
+            var isValidMulti = true;
+            var selectedRoles = $('#role_id').val();
+            if (!selectedRoles || selectedRoles.length === 0) {
+                $('#role_id_error').show();
+                isValidMulti = false;
+            } else {
+                $('#role_id_error').hide();
+            }
+
+            var selectedGroups = $('#user_group_id').val();
+            if (!selectedGroups || selectedGroups.length === 0) {
+                $('#user_group_id_error').show();
+                isValidMulti = false;
+            } else {
+                $('#user_group_id_error').hide();
+            }
+
+            var selectedInventories = $('#inventory_id').val();
+            if (!selectedInventories || selectedInventories.length === 0) {
+                $('#inventory_id_error').show();
+                isValidMulti = false;
+            } else {
+                $('#inventory_id_error').hide();
+            }
+
+            if (!isValidMulti) {
+                e.preventDefault();
+                return false;
+            }
+
             if ($(this).valid()) {
                 $(".main-loading").fadeIn();
             }

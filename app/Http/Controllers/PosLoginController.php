@@ -24,7 +24,7 @@ class PosLoginController extends Controller
 
             // ❌ check POS permission (inventory + group)
             if (
-                ($user->inventory_id == 5 && $user->user_group_id == 2) ||
+                ($user->hasInventoryType(config('app.pos_inventory_type_id')) && $user->hasUserGroup(config('app.pos_user_group_id'))) ||
                 $user->hasRole('super_admin') ||
                 $user->can('manage pos')
             ) {

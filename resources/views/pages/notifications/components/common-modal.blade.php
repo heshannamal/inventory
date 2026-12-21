@@ -36,7 +36,7 @@
 
     .ncm-title {
         font-size: 17px;
-        font-weight: 700;
+        font-weight: 600;
         color: #111827;
         line-height: 1.4;
         margin: 0;
@@ -97,7 +97,7 @@
         border-radius: 7px;
         color: #374151;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 600;
         letter-spacing: .5px;
         padding: 9px 20px;
         cursor: pointer;
@@ -114,7 +114,7 @@
         border-radius: 7px;
         color: #6b7280;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 600;
         letter-spacing: .5px;
         padding: 8px 16px;
         cursor: pointer;
@@ -135,7 +135,7 @@
         border-radius: 7px;
         color: #dc2626;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 600;
         letter-spacing: .5px;
         padding: 8px 14px;
         cursor: pointer;
@@ -155,7 +155,7 @@
         border-radius: 7px;
         color: #fff;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 600;
         letter-spacing: .5px;
         padding: 9px 20px;
         cursor: pointer;
@@ -173,7 +173,7 @@
         border-radius: 7px;
         color: #fff !important;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 600;
         letter-spacing: .5px;
         padding: 9px 20px;
         cursor: pointer;
@@ -246,7 +246,7 @@
 <div id="ncmConfirmDialog" class="ncm-sub-backdrop">
     <div style="background:#fff; border-radius:12px; width:100%; max-width:520px; box-shadow:0 16px 48px rgba(0,0,0,.18); font-family:'Inter','Segoe UI',sans-serif; margin:16px; overflow:hidden;">
         <div style="display:flex; align-items:flex-start; justify-content:space-between; padding:20px 26px 16px; border-bottom:1px solid #f0f0f0;">
-            <h3 style="font-size:16px; font-weight:700; color:#111827; margin:0;">Confirmation Required</h3>
+            <h3 style="font-size:16px; font-weight:600; color:#111827; margin:0;">Confirmation Required</h3>
             <button type="button" onclick="closeNcmConfirmDialog()" style="background:none; border:none; color:#9ca3af; font-size:17px; cursor:pointer;">
                 <i class="fas fa-times"></i>
             </button>
@@ -272,7 +272,7 @@
 <div id="ncmRejectDialog" class="ncm-sub-backdrop">
     <div style="background:#fff; border-radius:12px; width:100%; max-width:540px; box-shadow:0 16px 48px rgba(0,0,0,.18); font-family:'Inter','Segoe UI',sans-serif; margin:16px; overflow:hidden;">
         <div style="display:flex; align-items:flex-start; justify-content:space-between; padding:20px 26px 16px; border-bottom:1px solid #f0f0f0;">
-            <h3 style="font-size:16px; font-weight:700; color:#111827; margin:0;">Rejection Reason</h3>
+            <h3 style="font-size:16px; font-weight:600; color:#111827; margin:0;">Rejection Reason</h3>
             <button type="button" onclick="closeNcmRejectDialog()" style="background:none; border:none; color:#9ca3af; font-size:17px; cursor:pointer;">
                 <i class="fas fa-times"></i>
             </button>

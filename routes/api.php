@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\OrderApiController;
+use App\Http\Controllers\Api\OrderReturnApiController;
 use App\Http\Controllers\Api\SubscribersApiController;
 use App\Http\Controllers\Api\ProductApiController;
 use App\Http\Controllers\Api\AuthApiController;
@@ -39,6 +40,7 @@ Route::prefix('v1/auth')->group(function () {
 // ── v1 Authenticated User With 'admin_data_api' key APIs ──────────────────────────────────────
 Route::prefix('v1')->middleware('api.token.auth:admin_data_api')->group(function () {
     Route::get('/sales-channels', [ProductApiController::class, 'salesChannels']);
+    Route::get('/inventory-types', [ProductApiController::class, 'inventoryTypes']);
     Route::post('/notifications/inventory-order-sent', [NotificationApiController::class, 'inventoryOrderSent']);
 });
 
@@ -79,6 +81,14 @@ Route::prefix('v1')->middleware('api.token.auth:inventory_products_api')->group(
         Route::post('/store', [OrderApiController::class, 'storeOrder']);
         Route::get('/get_customer_order_by_id/{id}', [OrderApiController::class, 'getCustomerOrderById']);
         Route::get('/get_receipt_details/{id}', [OrderApiController::class, 'getOrderReceiptDetails']);
+
+        // Online Return Merchandise Authorization (RMA) Customer API
+        Route::get('/{orderId}/returns', [OrderReturnApiController::class, 'index']);
+        Route::post('/{orderId}/returns', [OrderReturnApiController::class, 'store']);
+        Route::get('/returns/{returnId}', [OrderReturnApiController::class, 'show']);
+        Route::post('/returns/{returnId}/cancel', [OrderReturnApiController::class, 'cancel']);
+        Route::post('/returns/{returnId}/proofs', [OrderReturnApiController::class, 'uploadProofs']);
+        Route::get('/returns/{returnId}/proofs/{proofId}', [OrderReturnApiController::class, 'viewProof']);
     });
 });
 

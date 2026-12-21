@@ -131,7 +131,7 @@
                             <form id="acceptForm" action="{{ route('inventory_orders.system.accept') }}" method="POST" style="display: inline;">
                                 @csrf
                                 <input type="hidden" name="ec_order_id" value="{{ $ecOrder->id }}">
-                                <input type="hidden" name="inventory_type_id" value="{{ $inventoryAddedOrder->inventory_type_id ?? auth()->user()->inventory_id }}">
+                                <input type="hidden" name="inventory_type_id" value="{{ $inventoryAddedOrder->inventory_type_id ?? auth()->user()->getPrimaryInventoryTypeId() }}">
                                 {{-- <input type="hidden" name="items" id="items_data"> --}}
                                 <button type="button" id="acceptBtn" class="green_button">
                                     Accept and Add

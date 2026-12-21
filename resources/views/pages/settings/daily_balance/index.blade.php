@@ -3,99 +3,76 @@
 @section('content')
 
 <style>
-    .main_filter_card {
-        padding: 15px;
-        border-radius: initial;
-        border: unset;
+    /* ===== POS Daily Balance  ===== */
+    .db-stat-card { height: 100%; padding: 14px 16px; background: #fff; border-radius: 6px; }
+    .db-stat-label { font-size: 13px; font-weight: 600; text-transform: uppercase; color: #14191D; }
+    .db-stat-value { margin-top: 4px; font-size: 26px; font-weight: 600; color: #14191D; line-height: 1.2; }
+    .db-stat-note { margin-top: 2px; font-size: 13px; color: #8A9198; }
+    .db-card { background: #fff; border-radius: 6px; padding: 12px 16px; min-height: calc(100vh - 260px); }
+
+    /* Tabs (underline style) */
+    .db-tabs { display: flex; gap: 24px; border-bottom: 1px solid #E4E6E8; }
+    .db-tab-btn { position: relative; padding: 8px 2px 10px; border: 0; background: none; font-size: 14px; font-weight: 600; text-transform: uppercase; color: #8A9198; cursor: pointer; }
+    .db-tab-btn:hover { color: #14191D; }
+    .db-tab-btn.active { color: #14191D; }
+    .db-tab-btn.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #14191D; }
+    .db-help { margin: 10px 0 14px; font-size: 14px; color: #5C656D; }
+
+    /* Search + buttons */
+    .op-search { position: relative; width: 100%; max-width: 360px; }
+    .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 15px; }
+    .op-search input { width: 100%; padding: 6px 6px 6px 24px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 14px; color: #14191D; }
+    .op-search input:focus { border-bottom-color: #47D6B6; }
+    .green_button, .db-btn-green { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid #47D6B6; border-radius: 4px; background: #47D6B6; color: #fff !important; font-size: 14px; font-weight: 600; text-transform: uppercase; text-decoration: none; white-space: nowrap; box-shadow: 0 3px 10px #196F6F29; }
+    .green_button:hover, .db-btn-green:hover { background: #3cc3a5; }
+    .db-btn-outline { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid #47D6B6; border-radius: 4px; background: #fff; color: #2fb698; font-size: 14px; font-weight: 600; text-transform: uppercase; }
+    .db-link { background: none; border: 0; padding: 0 6px; font-size: 14px; font-weight: 600; text-transform: uppercase; color: #8A9198; }
+    .db-link:hover { color: #E5484D; }
+
+    /* Filter chips (history tab) */
+    .op-chip {
+        --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");
+        display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 4px 12px;
+        background: #F4F5F6; border: 1px solid #E1E3E5; border-radius: 20px; font-size: 13px; color: #8A9198; white-space: nowrap; cursor: pointer;
     }
-    .font_13_gray {
-        color: #5C656D;
-        font-size: 13px;
-    }
-    .table_header_text {
-        border: unset;
-        background-color: rgba(50, 50, 50, 1) !important;
-        color: white !important;
-        font-size: 11px;
-        font-weight: 400;
-    }
-    .table_body_text_2 {
-        color: #14191D !important;
-        font-size: 12px;
-        font-weight: 400;
-        border: unset !important;
-        vertical-align: middle !important;
-    }
-    .user-avatar {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        object-fit: cover;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .db-stat-card {
-        background: #fff;
-        border: 1px solid #EAECEF;
-        border-radius: 8px;
-        padding: 14px 16px;
-        height: 100%;
-    }
-    .db-stat-label {
-        font-size: 11px;
-        color: #6C757D;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-    }
-    .db-stat-value {
-        font-size: 20px;
-        font-weight: 700;
-        color: #14191D;
-        margin-top: 4px;
-    }
-    .db-tab-btn {
-        border: none;
-        background: #EFF1F4;
-        color: #5C656D;
-        padding: 7px 16px;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        border-radius: 4px;
-        transition: all 0.2s;
-    }
-    .db-tab-btn.active {
-        background: #212529;
-        color: #fff;
-    }
-    .perm-switch {
-        width: 2.4em !important;
-        height: 1.25em !important;
-        cursor: pointer;
-    }
-    .status-pill {
-        display: inline-block;
-        padding: 3px 10px;
-        border-radius: 12px;
-        font-size: 11px;
-        font-weight: 600;
-    }
-    .status-pill-open {
-        background: #D1F7E5;
-        color: #0F7A4D;
-    }
-    .status-pill-closed {
-        background: #FDE2E2;
-        color: #B91C1C;
-    }
-    .status-pill-pending {
-        background: #FEF3C7;
-        color: #92400E;
-    }
+    .op-chip:focus-within { border-color: #47D6B6; }
+    .op-chip input, .op-chip select { border: 0; outline: 0; padding: 0; background-color: transparent; font-size: 13px; color: #333F48; cursor: pointer; }
+    .op-chip select { appearance: none; padding-right: 14px; background: var(--chev) right center / 9px no-repeat; }
+    .op-chip input::-webkit-calendar-picker-indicator { width: 9px; height: 9px; margin-left: 4px; background: var(--chev) center / 9px no-repeat; }
+
+    /* Tables */
+    .db-table { min-width: 1000px; margin: 0; }
+    .db-table > :not(:first-child) { border-top: 0 !important; }
+    .table_header_text { background: #6F6F6F !important; color: #fff !important; border: 0 !important; padding: 12px 10px !important; font-size: 13px; font-weight: 600; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+    .table_body_text_2 { color: #14191D !important; font-size: 14px; padding: 8px 10px !important; border: 0 !important; vertical-align: middle !important; }
+    .db-table tbody tr { border-bottom: 1px solid #ECEDEE; }
+    .user-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid #E1E3E5; }
+    .db-user { font-weight: 600; }
+    .db-inv + .db-inv::before { content: ", "; }
+
+    /* Pills */
+    .db-pill { display: inline-block; padding: 2px 12px; border: 1px solid; border-radius: 20px; font-size: 12px; white-space: nowrap; }
+    .db-pill-gray { color: #7A8187; background: #EFF0F1; border-color: #E1E3E5; }
+    .db-pill-green { color: #3BAA6B; background: #E8F8EE; border-color: #CDEFD9; }
+    .db-pill-blue { color: #2B7BB9; background: #E8F3FC; border-color: #CFE5F7; font-size: 11px; padding: 1px 8px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 12px; border: 1px solid; border-radius: 20px; font-size: 13px; font-weight: 400; }
+    .status-pill-open { color: #3BAA6B; background: #E8F8EE; border-color: #CDEFD9; }
+    .status-pill-closed { color: #E5484D; background: #FDECEC; border-color: #F8D1D2; }
+    .status-pill-pending { color: #E0A800; background: #FFF6D6; border-color: #FBE6A2; }
+
+    /* Permission switches */
+    .perm-switch { width: 2.4em !important; height: 1.25em !important; cursor: pointer; background-color: #D6D8DA; border-color: #C3C7CB; box-shadow: none !important; }
+    .perm-switch:checked { background-color: #47D6B6; border-color: #47D6B6; }
+
+    /* History pagination */
+    #history_pagination .pagination { gap: 4px; }
+    #history_pagination .page-link { min-width: 30px; height: 30px; padding: 0 8px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 2px !important; color: #8A9198; font-size: 13px; box-shadow: none; }
+    #history_pagination .page-item.active .page-link { background: #F4F5F6; border-color: #D6D8DA; color: #14191D; }
 </style>
 
 @section('topic')
     <div>
-        <span class="top_topic_text">POS Daily Balance Management</span>
+        <span class="top_topic_text">POS Daily Balance</span>
     </div>
 @endsection
 
@@ -105,218 +82,209 @@
     </a>
 @endsection
 
-<!-- Today's Snapshot -->
-<div class="col-lg-12 mb-3">
-    <div class="row g-2" style="margin: unset;">
-        <div class="col-md-3 col-sm-6">
-            <div class="db-stat-card">
-                <div class="db-stat-label">Today ({{ $todayStatus['date'] }})</div>
-                <div class="db-stat-value">
-                    @if ($todayStatus['state'] === 'open')
-                        <span class="status-pill status-pill-open"><i class="fa-solid fa-door-open me-1"></i> Shop Open</span>
-                    @elseif ($todayStatus['state'] === 'closed')
-                        <span class="status-pill status-pill-closed"><i class="fa-solid fa-lock me-1"></i> Day Closed</span>
-                    @else
-                        <span class="status-pill status-pill-pending"><i class="fa-solid fa-clock me-1"></i> Not Opened</span>
-                    @endif
-                </div>
-                <div class="text-muted mt-1" style="font-size: 11px;">
-                    @if ($todayStatus['opened_at'])
-                        Opened: {{ $todayStatus['opened_at'] }}
-                    @else
-                        Waiting to open shop
-                    @endif
-                </div>
+{{-- ===== Today's Snapshot ===== --}}
+<div class="row g-3 mb-3" style="margin: unset;">
+    <div class="col-md-3 col-sm-6 ps-0">
+        <div class="db-stat-card">
+            <div class="db-stat-label">Today <span class="fw-normal text-secondary">({{ $todayStatus['date'] }})</span></div>
+            <div class="mt-2">
+                @if ($todayStatus['state'] === 'open')
+                    <span class="status-pill status-pill-open"><i class="fa-solid fa-door-open"></i> Shop Open</span>
+                @elseif ($todayStatus['state'] === 'closed')
+                    <span class="status-pill status-pill-closed"><i class="fa-solid fa-lock"></i> Day Closed</span>
+                @else
+                    <span class="status-pill status-pill-pending"><i class="fa-regular fa-clock"></i> Not Open Yet</span>
+                @endif
+            </div>
+            <div class="db-stat-note mt-2">
+                @if ($todayStatus['opened_at'])
+                    Opened: {{ $todayStatus['opened_at'] }}
+                @else
+                    Waiting to open shop
+                @endif
             </div>
         </div>
-        <div class="col-md-3 col-sm-6">
-            <div class="db-stat-card">
-                <div class="db-stat-label">Opening Balance</div>
-                <div class="db-stat-value">${{ number_format($todayStatus['opening_balance'], 2) }}</div>
-                <div class="text-muted mt-1" style="font-size: 11px;">
-                    {{ $todayStatus['opened_authorized_by_name'] ? 'Auth by: ' . $todayStatus['opened_authorized_by_name'] : 'Not opened yet' }}
-                </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="db-stat-card">
+            <div class="db-stat-label">Opening Balance</div>
+            <div class="db-stat-value">${{ number_format($todayStatus['opening_balance'], 2) }}</div>
+            <div class="db-stat-note">
+                {{ $todayStatus['opened_authorized_by_name'] ? 'Auth by: ' . $todayStatus['opened_authorized_by_name'] : 'Not opened yet' }}
             </div>
         </div>
-        <div class="col-md-3 col-sm-6">
-            <div class="db-stat-card">
-                <div class="db-stat-label">Today Cash Sales</div>
-                <div class="db-stat-value">${{ number_format($todayStatus['cash_sales'], 2) }}</div>
-                <div class="text-muted mt-1" style="font-size: 11px;">
-                    {{ $todayStatus['cash_orders_count'] }} cash order(s) | Card: ${{ number_format($todayStatus['card_sales'], 2) }}
-                </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="db-stat-card">
+            <div class="db-stat-label">Today Cash Sales</div>
+            <div class="db-stat-value">${{ number_format($todayStatus['cash_sales'], 2) }}</div>
+            <div class="db-stat-note">
+                {{ $todayStatus['cash_orders_count'] }} Cash orders | Card: ${{ number_format($todayStatus['card_sales'], 2) }}
             </div>
         </div>
-        <div class="col-md-3 col-sm-6">
-            <div class="db-stat-card">
-                <div class="db-stat-label">Expected Drawer Balance</div>
-                <div class="db-stat-value">${{ number_format($todayStatus['expected_balance'], 2) }}</div>
-                <div class="text-muted mt-1" style="font-size: 11px;">
-                    @if ($todayStatus['closing_balance'] !== null)
-                        Closed at: ${{ number_format($todayStatus['closing_balance'], 2) }}
-                    @else
-                        Opening + Cash Sales
-                    @endif
-                </div>
+    </div>
+    <div class="col-md-3 col-sm-6 pe-0">
+        <div class="db-stat-card">
+            <div class="db-stat-label">Expected Drawer Balance</div>
+            <div class="db-stat-value">${{ number_format($todayStatus['expected_balance'], 2) }}</div>
+            <div class="db-stat-note">
+                @if ($todayStatus['closing_balance'] !== null)
+                    Closed at: ${{ number_format($todayStatus['closing_balance'], 2) }}
+                @else
+                    Opening Balance + Cash Sales
+                @endif
             </div>
         </div>
     </div>
 </div>
 
-<!-- Main Card with Tabs -->
-<div class="col-lg-12">
-    <div class="card main_filter_card">
-        <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3" style="border-bottom: 1px solid #D6D8DA; gap: 10px;">
-            <div class="d-flex gap-2">
-                <button type="button" class="db-tab-btn active" data-tab="permissionsTab">
-                    <i class="fa-solid fa-user-shield me-1"></i> Daily Balance Permissions
-                </button>
-                <button type="button" class="db-tab-btn" data-tab="historyTab">
-                    <i class="fa-solid fa-clock-rotate-left me-1"></i> Daily Balance History
-                </button>
+{{-- ===== Tabs ===== --}}
+<div class="db-card">
+    <div class="db-tabs">
+        <button type="button" class="db-tab-btn active" data-tab="permissionsTab">Daily Balance Permissions</button>
+        <button type="button" class="db-tab-btn" data-tab="historyTab">Daily Balance History</button>
+    </div>
+
+    <!-- TAB 1: PERMISSIONS -->
+    <div id="permissionsTab">
+        <div class="db-help">Users granted access can open/close directly or approve POS staff with their account &amp; password.</div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="op-search">
+                <i class="fa fa-search"></i>
+                <input type="text" id="perm_user_search" placeholder="Search by name, email or role" autocomplete="off">
             </div>
-            <div class="font_13_gray">
-                Users granted access can open/close directly or approve POS staff with their account &amp; password.
-            </div>
+            @can('manage role permissions')
+                <a href="{{ route('role_permissions.index') }}" class="db-btn-green">
+                    <i class="fa-solid fa-shield-halved"></i> Manage Role Based Permissions
+                </a>
+            @endcan
         </div>
 
-        <!-- TAB 1: PERMISSIONS -->
-        <div id="permissionsTab">
-            <div class="row mb-3 align-items-center">
-                <div class="col-md-5">
-                    <div class="position-relative">
-                        <i class="fa fa-search" style="position:absolute; left: 12px; top: 50%; transform: translateY(-50%); color:#B3B3B3;"></i>
-                        <input type="text" id="perm_user_search" class="form-control" placeholder="Search staff by name, email, or role..." style="font-size: 12px; padding-left: 36px;">
-                    </div>
-                </div>
-                <div class="col-md-7 text-md-end mt-2 mt-md-0">
-                    <span class="font_13_gray">
-                        <a href="{{ route('role_permissions.index') }}" style="color:#47D6B6; font-weight: 600; text-decoration: none;">
-                            <i class="fa-solid fa-shield me-1"></i> Manage Role-Level Permissions
-                        </a>
-                    </span>
-                </div>
-            </div>
-
-            <div style="overflow-x: auto;">
-                <table class="table align-items-center" id="daily_balance_perm_table" style="min-width: 100%;">
-                    <thead>
-                        <tr>
-                            <th class="table_header_text">User</th>
-                            <th class="table_header_text">Email</th>
-                            <th class="table_header_text">Role</th>
-                            <th class="table_header_text">Inventory</th>
-                            <th class="table_header_text text-center">Can Open Daily Balance</th>
-                            <th class="table_header_text text-center">Can Close Daily Balance</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($users as $u)
-                            <tr class="perm-user-row" data-search="{{ strtolower($u['name'] . ' ' . $u['email'] . ' ' . $u['role']) }}" style="border-bottom: 1px solid #DEDEDE;">
-                                <td class="table_body_text_2">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <img src="{{ $u['profile_pic_url'] }}" alt="Avatar" class="user-avatar">
-                                        <span style="font-weight: 600;">{{ $u['name'] }}</span>
+        <div class="overflow-auto">
+            <table class="table db-table" id="daily_balance_perm_table">
+                <thead>
+                    <tr>
+                        <th class="table_header_text">User</th>
+                        <th class="table_header_text">Email</th>
+                        <th class="table_header_text">Role</th>
+                        <th class="table_header_text">Inventory</th>
+                        <th class="table_header_text text-center">Can Open Daily Balance</th>
+                        <th class="table_header_text text-center">Can Close Daily Balance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($users as $u)
+                        <tr class="perm-user-row" data-search="{{ strtolower($u['name'] . ' ' . $u['email'] . ' ' . $u['role']) }}">
+                            <td class="table_body_text_2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="{{ $u['profile_pic_url'] }}" alt="Avatar" class="user-avatar">
+                                    <span class="db-user">{{ $u['name'] }}</span>
+                                </div>
+                            </td>
+                            <td class="table_body_text_2">{{ $u['email'] }}</td>
+                            <td class="table_body_text_2">
+                                <div class="d-flex flex-wrap gap-1">
+                                    @forelse ($u['roles'] ?? [] as $roleName)
+                                        <span class="db-pill db-pill-gray">{{ $roleName }}</span>
+                                    @empty
+                                        <span class="db-pill db-pill-gray">{{ $u['role'] }}</span>
+                                    @endforelse
+                                </div>
+                            </td>
+                            <td class="table_body_text_2" style="max-width: 260px;">
+                                @forelse ($u['inventory_types'] ?? [] as $invName)
+                                    <span class="db-inv">{{ $invName }}</span>
+                                @empty
+                                    {{ $u['inventory_type'] }}
+                                @endforelse
+                            </td>
+                            <td class="table_body_text_2 text-center">
+                                @if ($u['is_super_admin'])
+                                    <span class="db-pill db-pill-green">Always Allowed</span>
+                                @else
+                                    <div class="form-check form-switch d-inline-flex align-items-center justify-content-center gap-2 m-0">
+                                        <input class="form-check-input perm-switch db-perm-toggle"
+                                            type="checkbox"
+                                            data-user-id="{{ $u['id'] }}"
+                                            data-permission="open daily balance"
+                                            {{ $u['direct_open'] ? 'checked' : '' }}>
                                     </div>
-                                </td>
-                                <td class="table_body_text_2">{{ $u['email'] }}</td>
-                                <td class="table_body_text_2">
-                                    <span class="badge bg-secondary" style="font-size: 10px;">{{ $u['role'] }}</span>
-                                </td>
-                                <td class="table_body_text_2">{{ $u['inventory_type'] }}</td>
-                                <td class="table_body_text_2 text-center">
-                                    @if ($u['is_super_admin'])
-                                        <span class="badge bg-success" style="font-size: 10px;">Always Allowed</span>
-                                    @else
-                                        <div class="form-check form-switch d-inline-flex align-items-center justify-content-center gap-2 m-0">
-                                            <input class="form-check-input perm-switch db-perm-toggle"
-                                                type="checkbox"
-                                                data-user-id="{{ $u['id'] }}"
-                                                data-permission="open daily balance"
-                                                {{ $u['direct_open'] ? 'checked' : '' }}>
-                                        </div>
-                                        @if ($u['via_role_open'])
-                                            <div><span class="badge bg-info text-dark mt-1" style="font-size: 9px;">Via Role</span></div>
-                                        @endif
+                                    @if ($u['via_role_open'])
+                                        <div><span class="db-pill db-pill-blue mt-1">Via Role</span></div>
                                     @endif
-                                </td>
-                                <td class="table_body_text_2 text-center">
-                                    @if ($u['is_super_admin'])
-                                        <span class="badge bg-success" style="font-size: 10px;">Always Allowed</span>
-                                    @else
-                                        <div class="form-check form-switch d-inline-flex align-items-center justify-content-center gap-2 m-0">
-                                            <input class="form-check-input perm-switch db-perm-toggle"
-                                                type="checkbox"
-                                                data-user-id="{{ $u['id'] }}"
-                                                data-permission="close daily balance"
-                                                {{ $u['direct_close'] ? 'checked' : '' }}>
-                                        </div>
-                                        @if ($u['via_role_close'])
-                                            <div><span class="badge bg-info text-dark mt-1" style="font-size: 9px;">Via Role</span></div>
-                                        @endif
+                                @endif
+                            </td>
+                            <td class="table_body_text_2 text-center">
+                                @if ($u['is_super_admin'])
+                                    <span class="db-pill db-pill-green">Always Allowed</span>
+                                @else
+                                    <div class="form-check form-switch d-inline-flex align-items-center justify-content-center gap-2 m-0">
+                                        <input class="form-check-input perm-switch db-perm-toggle"
+                                            type="checkbox"
+                                            data-user-id="{{ $u['id'] }}"
+                                            data-permission="close daily balance"
+                                            {{ $u['direct_close'] ? 'checked' : '' }}>
+                                    </div>
+                                    @if ($u['via_role_close'])
+                                        <div><span class="db-pill db-pill-blue mt-1">Via Role</span></div>
                                     @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center table_body_text_2 py-4">No active staff users found.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center table_body_text_2 py-4">No active staff users found.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 2: HISTORY -->
+    <div id="historyTab" style="display: none;">
+        <div class="d-flex flex-wrap align-items-center gap-2 my-3">
+            <label class="op-chip" for="history_start_date">From Date | <input type="date" id="history_start_date"></label>
+            <label class="op-chip" for="history_end_date">To Date | <input type="date" id="history_end_date"></label>
+            <label class="op-chip" for="history_status">
+                Status |
+                <select id="history_status">
+                    <option value="all">All</option>
+                    <option value="open">Open</option>
+                    <option value="closed">Closed</option>
+                </select>
+            </label>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <button type="button" id="filter_history_btn" class="db-btn-outline"><i class="fas fa-filter"></i> Filter</button>
+                <button type="button" id="reset_history_btn" class="db-link"><i class="fa-solid fa-xmark me-1"></i>Clear Filters</button>
             </div>
         </div>
 
-        <!-- TAB 2: HISTORY -->
-        <div id="historyTab" style="display: none;">
-            <div class="row g-2 mb-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label mb-1" style="font-size: 11px; color: #5C656D;">From Date</label>
-                    <input type="date" id="history_start_date" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label mb-1" style="font-size: 11px; color: #5C656D;">To Date</label>
-                    <input type="date" id="history_end_date" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label mb-1" style="font-size: 11px; color: #5C656D;">Status</label>
-                    <select id="history_status" class="form-control form-control-sm">
-                        <option value="all">All</option>
-                        <option value="open">Open</option>
-                        <option value="closed">Closed</option>
-                    </select>
-                </div>
-                <div class="col-md-3 d-flex gap-2">
-                    <button type="button" id="filter_history_btn" class="green_button">Filter</button>
-                    <button type="button" id="reset_history_btn" class="btn btn-sm btn-light border">Reset</button>
-                </div>
-            </div>
-
-            <div style="overflow-x: auto;">
-                <table class="table align-items-center" style="min-width: 100%;">
-                    <thead>
-                        <tr>
-                            <th class="table_header_text">Date</th>
-                            <th class="table_header_text">Status</th>
-                            <th class="table_header_text text-end">Opening</th>
-                            <th class="table_header_text text-end">Cash Sales</th>
-                            <th class="table_header_text text-end">Expected</th>
-                            <th class="table_header_text text-end">Closing</th>
-                            <th class="table_header_text text-end">Variance</th>
-                            <th class="table_header_text">Opened By / Auth</th>
-                            <th class="table_header_text">Closed By / Auth</th>
-                            <th class="table_header_text">Notes</th>
-                        </tr>
-                    </thead>
-                    <tbody id="history_table_body">
-                        <tr>
-                            <td colspan="10" class="text-center table_body_text_2 py-4">Loading history...</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div id="history_pagination" class="d-flex justify-content-end mt-3"></div>
+        <div class="overflow-auto">
+            <table class="table db-table">
+                <thead>
+                    <tr>
+                        <th class="table_header_text">Date</th>
+                        <th class="table_header_text">Status</th>
+                        <th class="table_header_text text-end">Opening</th>
+                        <th class="table_header_text text-end">Cash Sales</th>
+                        <th class="table_header_text text-end">Expected</th>
+                        <th class="table_header_text text-end">Closing</th>
+                        <th class="table_header_text text-end">Variance</th>
+                        <th class="table_header_text">Opened By / Auth</th>
+                        <th class="table_header_text">Closed By / Auth</th>
+                        <th class="table_header_text">Notes</th>
+                    </tr>
+                </thead>
+                <tbody id="history_table_body">
+                    <tr>
+                        <td colspan="10" class="text-center table_body_text_2 py-4">Loading history...</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
+        <div id="history_pagination" class="d-flex justify-content-end mt-3"></div>
     </div>
 </div>
 

@@ -68,6 +68,17 @@
         padding: 3px 8px;
         border-radius: 15px;
     }
+    .refunded_card {
+        color: #DC2626;
+        background-color: #FEE2E2;
+        padding: 3px 8px;
+        border-radius: 15px;
+        white-space: nowrap;
+    }
+    .refund-row-amount {
+        color: #DC2626 !important;
+        font-weight: 500 !important;
+    }
     .text_link {
         color: black;
         font-weight: 500;
@@ -212,6 +223,7 @@
                             <option class="filter_text" value="0">Pending</option>
                             <option class="filter_text" value="1">Paid</option>
                             <option class="filter_text" value="2">Failed</option>
+                            <option class="filter_text" value="3">Refunded</option>
                         </select>
                     </div>
                 </div>
@@ -346,19 +358,29 @@
                         tbody.empty();
 
                         if(response.data.length === 0) {
-                            tbody.append('<tr><td colspan="11" class="text-center table_body_text_2 p-3">No payments found</td></tr>');
+                            tbody.append('<tr><td colspan="12" class="text-center table_body_text_2 p-3">No payments or refunds found</td></tr>');
                         } else {
                             $.each(response.data, function(index, item) {
                                 let actionCol = '';
                                 if (item.is_merged_qb) {
-                                    actionCol = `<span class="badge-qb-merged" title="Added to Quickbook" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background-color: #28a745; color: #ffffff; font-size: 11px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); cursor: default;">
+                                    let badgeTitle = item.is_refund ? 'Refund Receipt added to Quickbook' : 'Sales Receipt added to Quickbook';
+                                    actionCol = `<span class="badge-qb-merged" title="${badgeTitle}" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background-color: #28a745; color: #ffffff; font-size: 11px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); cursor: default;">
                                         <i class="fa fa-plus"></i>
                                     </span>`;
                                 } else {
-                                    actionCol = `<input type="checkbox" class="payment_checkbox" value="${item.id}" data-order-id="${item.order_id}" style="cursor: pointer; width: 16px; height: 16px;">`;
+                                    actionCol = `<input type="checkbox" class="payment_checkbox" value="${item.id}" data-order-id="${item.order_id}" data-is-refund="${item.is_refund ? 1 : 0}" style="cursor: pointer; width: 16px; height: 16px;">`;
                                 }
 
-                                let tr = `<tr style="border-bottom: 1px solid #DEDEDE;" data-payment-id="${item.id}" data-order-id="${item.order_id}">
+                                let returnSubLabel = '';
+                                if (item.is_refund && item.return_no) {
+                                    returnSubLabel = item.return_url
+                                        ? `<div><a href="${item.return_url}" style="font-size: 10px; color: #DC2626; text-decoration: none;">${item.return_no}</a></div>`
+                                        : `<div style="font-size: 10px; color: #DC2626;">${item.return_no}</div>`;
+                                }
+
+                                let amountClass = item.is_refund ? ' refund-row-amount' : '';
+
+                                let tr = `<tr style="border-bottom: 1px solid #DEDEDE;${item.is_refund ? ' background-color: #fffafa;' : ''}" data-payment-id="${item.id}" data-order-id="${item.order_id}" data-is-refund="${item.is_refund ? 1 : 0}">
                                     <td scope="col" class="table_body_text_2 text-center payment-action-cell" style="vertical-align: middle; text-align: center; width: 40px;">
                                         ${actionCol}
                                     </td>
@@ -368,15 +390,16 @@
                                         <a href="javascript:void(0);" class="text_link view-order" data-id="${item.order_id}">
                                             ${item.order_number}
                                         </a>
+                                        ${returnSubLabel}
                                     </td>
                                     <td scope="col" class="table_body_text_2">${item.sales_channel}</td>
                                     <td scope="col" class="table_body_text_2">${item.payment_method}</td>
-                                    <td scope="col" class="table_body_text_2" style="text-align: right;">${item.sub_total}</td>
+                                    <td scope="col" class="table_body_text_2${amountClass}" style="text-align: right;">${item.sub_total}</td>
                                     <td scope="col" class="table_body_text_2" style="text-align: right;">${item.shipping_fee}</td>
-                                    <td scope="col" class="table_body_text_2" style="text-align: right;">${item.tax}</td>
-                                    <td scope="col" class="table_body_text_2" style="text-align: right;">${item.invoice_total}</td>
+                                    <td scope="col" class="table_body_text_2${amountClass}" style="text-align: right;">${item.tax}</td>
+                                    <td scope="col" class="table_body_text_2${amountClass}" style="text-align: right;">${item.invoice_total}</td>
                                     <td scope="col" class="table_body_text_2" style="text-align: right;">${item.processing_fee}</td>
-                                    <td scope="col" class="table_body_text_2" style="text-align: right;">${item.paid_amount}</td>
+                                    <td scope="col" class="table_body_text_2${amountClass}" style="text-align: right;">${item.paid_amount}</td>
                                 </tr>`;
                                 tbody.append(tr);
                             });
@@ -457,7 +480,7 @@
 
                 Swal.fire({
                     title: 'Merge with QuickBook?',
-                    text: `Are you sure you want to merge ${selectedIds.length} selected payment(s) with QuickBooks?`,
+                    text: `Are you sure you want to merge ${selectedIds.length} selected record(s) with QuickBooks?`,
                     icon: 'question',
                     showCancelButton: true,
                     confirmButtonColor: '#2CA01C',

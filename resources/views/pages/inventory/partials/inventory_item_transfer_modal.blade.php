@@ -23,7 +23,7 @@
                         <label class="form-label">To Inventory Type</label>
                         <select class="form-select" id="transfer_to_inventory_type_id">
                             <option value="">Select inventory type</option>
-                            @foreach ($inventoryTypes as $inventoryType)
+                            @foreach (($transferTargetInventoryTypes ?? $inventoryTypes) as $inventoryType)
                                 <option value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
                             @endforeach
                         </select>

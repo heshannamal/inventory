@@ -24,11 +24,61 @@ use domain\Facades\SalesChannelFacade\SalesChannelFacade;
 class InventoryController extends Controller
 {
     use BarcodeHelper;
+    /**
+     * Resolve effective inventory type filter for the current user.
+     */
+    protected function resolveScopedInventoryTypeIds(Request $request): array
+    {
+        $user = Auth::user();
+        $requested = $request->get('inventory_type', '');
+        $requestedId = ($requested !== null && $requested !== '' && $requested !== 'all') ? (int) $requested : null;
+
+        if ($user->canManageAllInventoryTypes()) {
+            return [
+                'allowed' => true,
+                'ids' => $requestedId ? [$requestedId] : null,
+                'selected_id' => $requestedId,
+            ];
+        }
+
+        $assignedIds = $user->getInventoryTypeIds();
+        if (empty($assignedIds)) {
+            return ['allowed' => true, 'ids' => [-1], 'selected_id' => null];
+        }
+
+        if ($requestedId !== null) {
+            if (!in_array($requestedId, $assignedIds, true)) {
+                return ['allowed' => false, 'ids' => [], 'selected_id' => null];
+            }
+            return ['allowed' => true, 'ids' => [$requestedId], 'selected_id' => $requestedId];
+        }
+
+        return [
+            'allowed' => true,
+            'ids' => $assignedIds,
+            'selected_id' => count($assignedIds) === 1 ? $assignedIds[0] : null,
+        ];
+    }
+
     public function inventory()
     {
         if (Auth::user()->can('manage inventory')) {
-            $inventoryTypes = InventoryTypeFacade::getAllActiveTypes();
-            return view('pages.inventory.index', compact('inventoryTypes'));
+            $user = Auth::user();
+            $canManageAllInventory = $user->canManageAllInventoryTypes();
+            $inventoryTypes = $user->getAccessibleInventoryTypes();
+            $canSelectInventoryType = $canManageAllInventory || $inventoryTypes->count() > 1;
+            $singleInventoryType = !$canSelectInventoryType ? $inventoryTypes->first() : null;
+            $transferTargetInventoryTypes = $canManageAllInventory
+                ? $inventoryTypes
+                : InventoryTypeFacade::getAllActiveTypes();
+
+            return view('pages.inventory.index', compact(
+                'inventoryTypes',
+                'canManageAllInventory',
+                'canSelectInventoryType',
+                'singleInventoryType',
+                'transferTargetInventoryTypes'
+            ));
         } else {
             return redirect()->back()->with('error', 'Permission Error!');
         }
@@ -41,9 +91,15 @@ class InventoryController extends Controller
         }
 
         try {
+            $scope = $this->resolveScopedInventoryTypeIds($request);
+            if (!$scope['allowed']) {
+                return response()->json(['status' => 'error', 'message' => 'You do not have access to this inventory type.'], 403);
+            }
+
             // $filter = $request->get('filter', 'all');
             $search = $request->get('search', '');
-            $inventory_type = $request->get('inventory_type', '');
+            $scopedIds = $scope['ids'];
+            $selectedInventoryId = $scope['selected_id'];
             $stockFilter = $request->get('stock_filter', 'in_stock'); // Default to 'in_stock'
             $page = $request->get('page', 1);
             $perPage = $request->get('per_page', 10);
@@ -61,8 +117,9 @@ class InventoryController extends Controller
             // Get all results first (we need to filter by stock after calculation)
             $allSubProducts = $query->get();
 
-            // Get inventory type model
-            $inventoryTypeModel = $inventory_type ? InventoryTypeFacade::getTypeById($inventory_type) : null;
+            // Get inventory type model / name lookup
+            $inventoryTypeModel = $selectedInventoryId ? InventoryTypeFacade::getTypeById($selectedInventoryId) : null;
+            $inventoryTypeNameMap = InventoryType::pluck('name', 'id')->toArray();
             $filteredProducts = [];
 
             foreach ($allSubProducts as $subProduct) {
@@ -72,8 +129,8 @@ class InventoryController extends Controller
                 $stocks = collect([]);
 
                 $stockQry = MasterStock::where('sub_product_id', $subProduct->id);
-                if($inventory_type){
-                    $stockQry->where('inventory_type_id', $inventory_type);
+                if ($scopedIds !== null) {
+                    $stockQry->whereIn('inventory_type_id', $scopedIds);
                 }
                 $stocks = $stockQry->get();
 
@@ -122,6 +179,21 @@ class InventoryController extends Controller
                     })->toArray();
                 }
 
+                $vendorLabel = 'Common';
+                if ($inventoryTypeModel) {
+                    $vendorLabel = $inventoryTypeModel->name;
+                } elseif ($scopedIds !== null && $stocks->count() > 0) {
+                    $stockInvNames = $stocks->pluck('inventory_type_id')
+                        ->unique()
+                        ->map(fn ($id) => $inventoryTypeNameMap[$id] ?? null)
+                        ->filter()
+                        ->values()
+                        ->toArray();
+                    if (!empty($stockInvNames)) {
+                        $vendorLabel = implode(', ', $stockInvNames);
+                    }
+                }
+
                 $filteredProducts[] = [
                     'id' => $subProduct->id,
                     'product_name' => $subProduct->product_name ?? 'N/A',
@@ -136,7 +208,7 @@ class InventoryController extends Controller
                     'sales_channels' => $salesChannelsArray,
                     'markets' => 5,
                     'category' => $pCategory,
-                    'vendor' => $inventoryTypeModel ? $inventoryTypeModel->name : 'Common',
+                    'vendor' => $vendorLabel,
                     'last_update' => $stocks->count() > 0 && $stocks->max('updated_at') ? $stocks->max('updated_at')->format('d M Y') : date('d M Y'),
                     'total_stock' => $totalStock, // Store for reference
                     'default_image' => $defaultImageUrl,
@@ -197,19 +269,16 @@ class InventoryController extends Controller
         }
 
         try {
-            $inventory_type = $request->get('inventory_type', '');
+            $scope = $this->resolveScopedInventoryTypeIds($request);
+            if (!$scope['allowed']) {
+                return response()->json(['status' => 'error', 'message' => 'You do not have access to this inventory type.'], 403);
+            }
+            $scopedIds = $scope['ids'];
 
-            // if (!$inventory_type) {
-            //     return response()->json([
-            //         'status' => 'error',
-            //         'message' => 'Inventory type is required'
-            //     ], 400);
-            // }
-
-            // Get all master stocks for this sub_product_id and inventory_type
+            // Get all master stocks for this sub_product_id and allowed inventory type(s)
             $stockQry = MasterStock::where('sub_product_id', $subProductId);
-            if($inventory_type){
-                $stockQry->where('inventory_type_id', $inventory_type);
+            if ($scopedIds !== null) {
+                $stockQry->whereIn('inventory_type_id', $scopedIds);
             }
             $stocks = $stockQry->get();
 
@@ -292,20 +361,17 @@ class InventoryController extends Controller
         }
 
         try {
-            $inventory_type = $request->get('inventory_type', '');
+            $scope = $this->resolveScopedInventoryTypeIds($request);
+            if (!$scope['allowed']) {
+                return response()->json(['status' => 'error', 'message' => 'You do not have access to this inventory type.'], 403);
+            }
+            $scopedIds = $scope['ids'];
             $color_master_id = $request->get('color_master_id', null);
-
-            // if (!$inventory_type) {
-            //     return response()->json([
-            //         'status' => 'error',
-            //         'message' => 'Inventory type is required'
-            //     ], 400);
-            // }
 
             // Build query for master stocks
             $query = MasterStock::where('sub_product_id', $subProductId);
-            if ($inventory_type) {
-                $query->where('inventory_type_id', $inventory_type);
+            if ($scopedIds !== null) {
+                $query->whereIn('inventory_type_id', $scopedIds);
             }
 
             // Filter by color_master_id (null for 'common')
@@ -532,6 +598,13 @@ class InventoryController extends Controller
                 ], 422);
             }
 
+            if (!Auth::user()->canManageAllInventoryTypes() && !Auth::user()->hasInventoryType($fromInventoryTypeId)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'You do not have permission to transfer items from this inventory type.'
+                ], 403);
+            }
+
             if (!is_array($selections) || count($selections) === 0) {
                 return response()->json([
                     'status' => 'error',
@@ -682,6 +755,12 @@ class InventoryController extends Controller
                     'status' => 'error',
                     'message' => 'Target inventory type must be different from the source'
                 ], 422);
+            }
+            if (!Auth::user()->canManageAllInventoryTypes() && !Auth::user()->hasInventoryType($fromInventoryTypeId)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'You do not have permission to transfer items from this inventory type.'
+                ], 403);
             }
             if (!is_array($items) || count($items) === 0) {
                 return response()->json([

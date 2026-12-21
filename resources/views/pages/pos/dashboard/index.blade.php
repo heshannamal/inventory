@@ -184,7 +184,7 @@
 
 .product_topic{
     font-size:22px;
-    font-weight:700;
+    font-weight:600;
     margin:0;
 }
 
@@ -266,7 +266,7 @@
 
 .product_price{
     font-size:15px;
-    font-weight:700;
+    font-weight:600;
 }
 
 .product_btn{
@@ -527,7 +527,7 @@
     border-radius: 8px;
     padding: 7px 14px;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     color: #fff;
     cursor: pointer;
     text-decoration: none;

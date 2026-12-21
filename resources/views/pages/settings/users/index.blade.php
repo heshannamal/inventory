@@ -100,7 +100,7 @@
     font-size: 12px;
 }
     .add_btn {
-        border-radius: unset !important;
+        border-radius: 4px !important;
         padding: 4px 10px !important;
     }
 
@@ -296,6 +296,7 @@
                     <th scope="col" class="table_header_text">Name</th>
                     <th scope="col" class="table_header_text">Email</th>
                     <th scope="col" class="table_header_text">Role</th>
+                    <th scope="col" class="table_header_text">User Group</th>
                     <th scope="col" class="table_header_text">Inventory Type</th>
                     <th scope="col" class="table_header_text">Status</th>
                     @if (Gate::check('delete users'))
@@ -305,7 +306,7 @@
 
                 <tbody id="users_body">
                     <tr>
-                        <td colspan="7" class="text-center table_body_text_2 p-3">
+                        <td colspan="8" class="text-center table_body_text_2 p-3">
                             <span class="spinner-border spinner-border-sm" role="status"></span> Loading...
                         </td>
                     </tr>
@@ -381,7 +382,7 @@
                 beforeSend: function() {
                     $('#users_body').html(`
                         <tr>
-                            <td colspan="7" class="text-center table_body_text_2 p-3">
+                            <td colspan="${canDeleteUsers ? 8 : 7}" class="text-center table_body_text_2 p-3">
                                 <span class="spinner-border spinner-border-sm" role="status"></span> Loading...
                             </td>
                         </tr>
@@ -393,13 +394,32 @@
                     tbody.empty();
 
                     if (response.data.length === 0) {
-                        tbody.append(`<tr><td colspan="${canDeleteUsers ? 7 : 6}" class="text-center table_body_text_2 p-3">No system users found</td></tr>`);
+                        tbody.append(`<tr><td colspan="${canDeleteUsers ? 8 : 7}" class="text-center table_body_text_2 p-3">No system users found</td></tr>`);
                     } else {
                         $.each(response.data, function(index, item) {
                             let nameHtml = item.name;
                             if (canEditUsers) {
                                 nameHtml = `<a href="${item.edit_url}" class="text-decoration-none edit-customer">${item.name}</a>`;
                             }
+
+                            let rolesArray = Array.isArray(item.roles) && item.roles.length ? item.roles : [item.role || 'N/A'];
+                            let rolesHtml = rolesArray.map(function(roleName) {
+                                return `<span class="badge bg-secondary" style="font-size: 10px; font-weight: 500;">${$('<div>').text(roleName).html()}</span>`;
+                            }).join(' ');
+
+                            let groupsArray = Array.isArray(item.user_groups) && item.user_groups.length ? item.user_groups : [];
+                            let groupsHtml = groupsArray.length
+                                ? groupsArray.map(function(groupName) {
+                                    return `<span class="badge bg-info text-dark" style="font-size: 10px; font-weight: 500;">${$('<div>').text(groupName).html()}</span>`;
+                                }).join(' ')
+                                : '<span class="text-muted" style="font-size: 11px;">None</span>';
+
+                            let inventoriesArray = Array.isArray(item.inventory_types) && item.inventory_types.length ? item.inventory_types : [];
+                            let inventoriesHtml = inventoriesArray.length
+                                ? inventoriesArray.map(function(invName) {
+                                    return `<span class="badge bg-light text-dark border" style="font-size: 10px; font-weight: 500;">${$('<div>').text(invName).html()}</span>`;
+                                }).join(' ')
+                                : '<span class="text-muted" style="font-size: 11px;">None</span>';
 
                             let tr = `<tr style="border-bottom: 1px solid #DEDEDE;">
                                 <td scope="col" class="table_body_text_2">
@@ -410,12 +430,13 @@
                                 </td>
                                 <td scope="col" class="table_body_text_2">${item.email}</td>
                                 <td scope="col" class="table_body_text_2">
-                                    <span class="badge bg-secondary" style="font-size: 10px; font-weight: 500;">
-                                        ${item.role}
-                                    </span>
+                                    <div class="d-flex flex-wrap gap-1">${rolesHtml}</div>
                                 </td>
                                 <td scope="col" class="table_body_text_2">
-                                    ${item.inventory_type}
+                                    <div class="d-flex flex-wrap gap-1">${groupsHtml}</div>
+                                </td>
+                                <td scope="col" class="table_body_text_2">
+                                    <div class="d-flex flex-wrap gap-1">${inventoriesHtml}</div>
                                 </td>
                                 <td scope="col" class="table_body_text_2">
                                     <input type="checkbox" class="togelcheck changeStatus" data-id="${item.id}" ${item.is_active == 1 ? 'checked' : ''} ${canEditUsers ? '' : 'disabled'} />

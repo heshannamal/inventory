@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ColorMaster;
+use App\Models\InventoryType;
 use App\Models\MainCategoryDbModel;
 use App\Models\MasterStock;
 use App\Models\ProductCategoryDbModel;
@@ -339,6 +340,30 @@ class ProductApiController extends Controller
             return response()->json([
                 'success' => true,
                 'data'    => $channels,
+            ]);
+        } catch (\Throwable $th) {
+            return response()->json([
+                'success' => false,
+                'message' => $th->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * GET /api/v1/inventory-types
+     * Lists all active inventory types.
+     */
+    public function inventoryTypes(Request $request)
+    {
+        try {
+            $inventoryTypes = InventoryType::where('is_active', 1)
+                ->select('id', 'name', 'description')
+                ->orderBy('id')
+                ->get();
+
+            return response()->json([
+                'success' => true,
+                'data'    => $inventoryTypes,
             ]);
         } catch (\Throwable $th) {
             return response()->json([

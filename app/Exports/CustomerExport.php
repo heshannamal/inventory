@@ -57,13 +57,17 @@ class CustomerExport implements FromCollection, WithHeadings, WithMapping, WithS
         }
 
         // Inventory Type Filter
-        if (auth()->user() && auth()->user()->hasAnyRole(['super_admin', 'admin'])) {
+        $authUser = auth()->user();
+        if ($authUser && $authUser->canManageAllInventoryTypes()) {
             if (!empty($this->inventory_type_id)) {
-                $customerQry->where('inventory_id', $this->inventory_type_id);
+                $customerQry->where('inventory_id', (int) $this->inventory_type_id);
             }
-        } else {
-            if (auth()->user()) {
-                $customerQry->where('inventory_id', auth()->user()->inventory_id);
+        } elseif ($authUser) {
+            $allowedIds = $authUser->getInventoryTypeIds();
+            if (!empty($this->inventory_type_id) && in_array((int) $this->inventory_type_id, $allowedIds, true)) {
+                $customerQry->where('inventory_id', (int) $this->inventory_type_id);
+            } else {
+                $customerQry->whereIn('inventory_id', !empty($allowedIds) ? $allowedIds : [-1]);
             }
         }
 

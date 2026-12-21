@@ -47,7 +47,7 @@
         }
 
         .login-title h2 {
-            font-weight: 700;
+            font-weight: 600;
             letter-spacing: 1px;
         }
 
@@ -109,7 +109,7 @@
 
         .pos-tag {
             font-size: 22px;
-            font-weight: bold;
+            font-weight: 600;
             padding: 5px 10px;
             border-radius: 6px;
             letter-spacing: 1px;

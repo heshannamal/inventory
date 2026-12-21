@@ -80,20 +80,20 @@
     font-size: 12px;
 }
     .add_btn {
-        border-radius: unset !important;
+        border-radius: 4px !important;
         padding: 4px 10px !important;
     }
     .main_filter_card {
         border:unset !important;
     }
     .manage-permissions  {
-        border-radius: unset !important;
+        border-radius: 4px !important;
     }
     .manage-permissions  {
         background-color: #47D6B6;
         padding: 5px 12px;
         box-shadow: 0px 3px 16px 0px #196F6F29;
-        border-radius: unset !important;
+        border-radius: 4px !important;
         color: #FFFFFF;
         border: unset;
         font-size: 12px;
@@ -170,7 +170,7 @@
         <div class="modal-content" style="border-radius: 10px;">
             <div class="modal-header">
                 <h5 class="modal-title" id="managePermissionsModalLabel" style="font-size: 17px;">
-                    Manage Permissions: <span id="modal_role_title" style="font-weight: bold; color: #47D6B6;"></span>
+                    Manage Permissions: <span id="modal_role_title" style="font-weight: 600; color: #47D6B6;"></span>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="font-size: 13px;"></button>
             </div>

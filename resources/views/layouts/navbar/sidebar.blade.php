@@ -36,6 +36,10 @@
     z-index: 900;
   }
 
+  /* Hide the sidebar scrollbar (the menu still scrolls with mouse wheel / trackpad) */
+  .sidebar { scrollbar-width: none; -ms-overflow-style: none; }
+  .sidebar::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
   .sidebar.close {
     width: 70px;
   }
@@ -222,7 +226,7 @@
     background-color: #df0029;
     color: #fff;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 18px;
     text-align: center;
     display: none;
@@ -537,7 +541,7 @@
     /* .mobile-profile-avatar-container::after {
       content: "\f030";
       font-family: "Font Awesome 5 Free", "Font Awesome 6 Free";
-      font-weight: 900;
+      font-weight: 600;
       position: absolute;
       bottom: 0;
       right: 0;
@@ -555,7 +559,7 @@
 
     .mobile-sidebar-name {
       font-size: 16px;
-      font-weight: bold;
+      font-weight: 600;
       color: #fff;
       margin-bottom: 4px;
       margin-top: 0;
@@ -802,8 +806,12 @@
   }
 
   .top_topic_text {
-    font-size: 17px;
+    font-size: 26px;
     font-weight: 600;
+    line-height: 1.2;
+  }
+  @media (max-width: 576px) {
+    .top_topic_text { font-size: 20px; }   /* keep it on one line on phones */
   }
 
   /* Example CSS */
@@ -856,11 +864,13 @@
     }
 
     /* Parent link: label on the left, arrow on the far right */
-    .sidebar .nav-link[data-toggle="collapse"] {
+    .sidebar .nav-link[data-toggle="collapse"],
+    .sidebar .nav-link[data-sidebar-collapse] {
         justify-content: space-between;
     }
 
-    .sidebar .nav-link[data-toggle="collapse"] > div {
+    .sidebar .nav-link[data-toggle="collapse"] > div,
+    .sidebar .nav-link[data-sidebar-collapse] > div {
         display: flex;
         align-items: center;
     }
@@ -881,7 +891,7 @@
 
   .submenu a.active {
     color: #ffbac0 !important;
-    font-weight: bold;
+    font-weight: 600;
   }
 
   @keyframes shake {
@@ -1030,7 +1040,7 @@
         background-color: #47D6B6;
         padding: 5px 12px !important;
         /* box-shadow: 0px 3px 16px 0px #196F6F29; */
-        border-radius: unset !important;
+        border-radius: 4px !important;   /* slightly rounded, like the Returns page buttons */
         color: #FFFFFF;
         border: unset;
         font-size: 12px !important;
@@ -1044,7 +1054,7 @@
         /* background-color: #47D6B6; */
         padding: 5px 12px;
         /* box-shadow: 0px 3px 16px 0px #196F6F29; */
-        border-radius: unset !important;
+        border-radius: 4px !important;   /* slightly rounded, like the Returns page buttons */
         color: #FFFFFF;
         border: unset;
         font-size: 12px;
@@ -1057,6 +1067,17 @@
     .sales-filters .filter_card {
         min-height: 25px !important;
     }
+
+  /* Buttons that were made square on purpose: round them a little too */
+  button.border_radius_unset, a.border_radius_unset { border-radius: 4px !important; }
+
+  /* ===== One page spacing for every page ===== */
+  .main_content { padding: 0 20px 20px !important; }
+  /* older pages wrap their content in .col-lg-12 / .row, which added a second gutter: remove it */
+  .main_content > .content-div > .col-lg-12,
+  .main_content > .content-div > [class*="col-"] { padding-left: 0 !important; padding-right: 0 !important; }
+  .main_content > .content-div > .row { margin-left: 0 !important; margin-right: 0 !important; }
+  @media (max-width: 768px) { .main_content { padding: 0 12px 16px !important; } }
 </style>
 
 <!-- Sidebar -->
@@ -1097,6 +1118,14 @@
         </a>
       </li>
       @endcan
+      @can('manage returns')
+      <li class="nav-item {{ request()->routeIs('admin.returns.*') ? 'active' : '' }}">
+        <a class="nav-link" href="{{ route('admin.returns.index') }}">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>Returns &amp; Refunds</span>
+        </a>
+      </li>
+      @endcan
       @can('manage shipping labels')
       <li class="nav-item {{ request()->routeIs('shipping_labels.*', 'usps.*') ? 'active' : '' }}">
         <a class="nav-link" href="{{ route('shipping_labels.index') }}">
@@ -1113,11 +1142,11 @@
         </a>
       </li>
       @endcan
-      @can('manage pos')
+      @can('manage pos orders')
       <li class="nav-item {{ request()->routeIs('pos') ? 'active' : '' }}">
         <a class="nav-link" href="{{ route('pos') }}">
           <i class="fa-solid fa-bag-shopping"></i>
-          <span>POS</span>
+          <span>POS Orders</span>
         </a>
       </li>
       @endcan
@@ -1189,9 +1218,9 @@
       @endcan
       @if(auth()->user()->can('manage order reports') || auth()->user()->can('manage payment reports') || auth()->user()->can('manage sales tax reports') || auth()->user()->can('manage inventory report'))
       <li
-        class="nav-item {{ request()->routeIs('order_report', 'product_report', 'payment_report', 'sales_tax_report', 'inside_report') ? 'active' : '' }}">
-        <a class="nav-link collapsed" href="#report-panel" data-toggle="collapse" role="button" aria-expanded="false"
-          aria-controls="admin-panel">
+        class="nav-item {{ request()->routeIs('order_report', 'product_report', 'payment_report', 'sales_tax_report', 'inventory_report', 'inside_report') ? 'active' : '' }}">
+        <a class="nav-link{{ request()->routeIs('order_report', 'product_report', 'payment_report', 'sales_tax_report', 'inventory_report', 'inside_report') ? '' : ' collapsed' }}" href="#report-panel" data-sidebar-collapse="true" role="button" aria-expanded="{{ request()->routeIs('order_report', 'product_report', 'payment_report', 'sales_tax_report', 'inventory_report', 'inside_report') ? 'true' : 'false' }}"
+          aria-controls="report-panel">
           <div>
             <i class="fas fa-clipboard-list"></i>
             <span>Reports</span>
@@ -1271,7 +1300,7 @@
       @endif
       @if(auth()->user()->can('manage users') || auth()->user()->can('manage user groups') || auth()->user()->can('manage user roles') || auth()->user()->can('manage user permissions') || auth()->user()->can('manage role permissions'))
       <li class="nav-item {{ request()->routeIs('user_roles.*', 'user_permissions.*', 'user_groups.*', 'role_permissions.*', 'users.*') ? 'active' : '' }}">
-        <a class="nav-link collapsed" href="#user-management-panel" data-toggle="collapse" role="button" aria-expanded="false"
+        <a class="nav-link{{ request()->routeIs('user_roles.*', 'user_permissions.*', 'user_groups.*', 'role_permissions.*', 'users.*') ? '' : ' collapsed' }}" href="#user-management-panel" data-sidebar-collapse="true" role="button" aria-expanded="{{ request()->routeIs('user_roles.*', 'user_permissions.*', 'user_groups.*', 'role_permissions.*', 'users.*') ? 'true' : 'false' }}"
           aria-controls="user-management-panel">
           <div>
             <i class="fas fa-users"></i>
@@ -1343,8 +1372,8 @@
       @endif
       @if(auth()->user()->can('manage inventory type') || auth()->user()->can('manage sales channel'))
       <li class="nav-item {{ request()->routeIs('inventory_type.*', 'sales_channel.*') ? 'active' : '' }}">
-        <a class="nav-link collapsed" href="#settings-panel" data-toggle="collapse" role="button" aria-expanded="false"
-          aria-controls="admin-panel">
+        <a class="nav-link{{ request()->routeIs('inventory_type.*', 'sales_channel.*') ? '' : ' collapsed' }}" href="#settings-panel" data-sidebar-collapse="true" role="button" aria-expanded="{{ request()->routeIs('inventory_type.*', 'sales_channel.*') ? 'true' : 'false' }}"
+          aria-controls="settings-panel">
           <div>
             <i class="fas fa-cog"></i>
             <span>Settings</span>
@@ -1382,7 +1411,7 @@
       @endif
       @if(auth()->user()->can('manage email templates') || auth()->user()->can('manage notification templates') || auth()->user()->can('manage system api'))
       <li class="nav-item {{ request()->routeIs('email_templates.*', 'notification_settings.*', 'system_api.*') ? 'active' : '' }}">
-        <a class="nav-link collapsed" href="#system-configurations-panel" data-toggle="collapse" role="button" aria-expanded="false"
+        <a class="nav-link{{ request()->routeIs('email_templates.*', 'notification_settings.*', 'system_api.*') ? '' : ' collapsed' }}" href="#system-configurations-panel" data-sidebar-collapse="true" role="button" aria-expanded="{{ request()->routeIs('email_templates.*', 'notification_settings.*', 'system_api.*') ? 'true' : 'false' }}"
           aria-controls="system-configurations-panel">
           <div>
             <i class="fa-solid fa-sliders"></i>
@@ -1430,9 +1459,9 @@
         </div>
       </li>
       @endif
-      @can('manage system api')
-      <li class="nav-item">
-        <a class="nav-link" href="#shopify-panel" data-toggle="collapse" role="button" aria-expanded="{{ request()->routeIs('shopify.*') ? 'true' : 'false' }}">
+      @can('manage shopify')
+      <li class="nav-item {{ request()->routeIs('shopify.*') ? 'active' : '' }}">
+        <a class="nav-link{{ request()->routeIs('shopify.*') ? '' : ' collapsed' }}" href="#shopify-panel" data-sidebar-collapse="true" role="button" aria-expanded="{{ request()->routeIs('shopify.*') ? 'true' : 'false' }}" aria-controls="shopify-panel">
           <div><i class="fa-solid fa-bag-shopping"></i><span>Shopify</span></div><i class="fas fa-chevron-down menu-arrow"></i>
         </a>
         <div id="shopify-panel" class="collapse{{ request()->routeIs('shopify.*') ? ' show' : '' }}">
@@ -1759,14 +1788,25 @@
     }
   });
 
-  // Sidebar sub-menu (collapse) toggle - no Bootstrap JS dependency
-  document.querySelectorAll('.sidebar .nav-link[data-toggle="collapse"]').forEach(function (link) {
+  // Sidebar sub-menu (collapse) toggle - independent of Bootstrap JS (avoids Bootstrap 4 data-api double-toggling)
+  document.querySelectorAll('.sidebar .nav-link[data-sidebar-collapse], .sidebar .nav-link[data-toggle="collapse"]').forEach(function (link) {
+    const targetSelector = link.getAttribute('href');
+    const panel = targetSelector ? document.querySelector(targetSelector) : null;
+    if (!panel) return;
+
+    // Strip data-toggle="collapse" if present so Bootstrap 4's delegated click handler cannot double-toggle this panel
+    if (link.hasAttribute('data-toggle')) {
+      link.removeAttribute('data-toggle');
+      link.setAttribute('data-sidebar-collapse', 'true');
+    }
+
+    // Sync initial arrow and aria-expanded state with server-rendered `.show`
+    const initiallyOpen = panel.classList.contains('show');
+    link.classList.toggle('collapsed', !initiallyOpen);
+    link.setAttribute('aria-expanded', String(initiallyOpen));
+
     link.addEventListener('click', function (e) {
       e.preventDefault();
-
-      const targetSelector = link.getAttribute('href');
-      const panel = document.querySelector(targetSelector);
-      if (!panel) return;
 
       const isOpen = panel.classList.contains('show');
 

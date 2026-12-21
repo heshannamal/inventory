@@ -249,8 +249,65 @@
 
 <div class="actions">
     <button type="button" class="btn btn-print" onclick="window.print()">Print Receipt</button>
+    <button type="button" class="btn" style="background:#0d6efd; color:#fff;" onclick="toggleReceiptEBillBox()">Send E-Bill</button>
     <a href="{{ route('posOrder') }}" class="btn btn-back">Back to Orders</a>
 </div>
+
+<div id="receiptEBillBox" style="display:none; max-width:420px; margin:12px auto 0; background:#fff; padding:14px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+    <div style="font-size:13px; font-weight:700; margin-bottom:8px;">Send Return E-Bill</div>
+    <div style="display:flex; gap:8px;">
+        <input type="email" id="receiptEBillEmail" placeholder="Enter customer email" style="flex:1; padding:9px 10px; border:1px solid #cbd5e1; border-radius:7px; font-size:13px;">
+        <button type="button" id="receiptEBillSendBtn" onclick="sendReturnReceiptEBill()" style="border:none; background:#111827; color:#fff; padding:9px 14px; border-radius:7px; font-size:13px; font-weight:600; cursor:pointer;">Send</button>
+    </div>
+    <div id="receiptEBillStatus" style="font-size:12px; margin-top:6px;"></div>
+</div>
+
+<script>
+    function toggleReceiptEBillBox() {
+        const box = document.getElementById('receiptEBillBox');
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function sendReturnReceiptEBill() {
+        const email = (document.getElementById('receiptEBillEmail').value || '').trim();
+        const status = document.getElementById('receiptEBillStatus');
+        const btn = document.getElementById('receiptEBillSendBtn');
+        if (!email) {
+            status.style.color = '#b91c1c';
+            status.textContent = 'Please enter a valid email address.';
+            return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+        status.textContent = '';
+
+        try {
+            const res = await fetch("{{ route('posOrder.return.sendEBill', $orderReturn->id) }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ email })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                status.style.color = '#15803d';
+                status.textContent = data.message || 'Return E-Bill sent successfully.';
+            } else {
+                status.style.color = '#b91c1c';
+                status.textContent = data.message || 'Failed to send Return E-Bill.';
+            }
+        } catch (err) {
+            status.style.color = '#b91c1c';
+            status.textContent = 'Failed to send Return E-Bill.';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Send';
+        }
+    }
+</script>
 
 </body>
 </html>

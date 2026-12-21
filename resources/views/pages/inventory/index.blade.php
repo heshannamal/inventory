@@ -5,185 +5,79 @@
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
 
     <style>
-        .filter_text {
-            font-size: 11px;
-            color: gray;
-        }
+        /* ===== Inventory page  ===== */
+        .inv-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
 
-        .filter_card {
-            padding: 3px 17px;
-            border: 1px solid rgb(228, 228, 228);
-            border-radius: 23px;
+        /* Filter chips */
+        .op-chip {
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");
+            display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 4px 12px;
+            background: #F4F5F6; border: 1px solid #E1E3E5; border-radius: 20px;
+            font-size: 13px; color: #8A9198; white-space: nowrap; cursor: pointer;
         }
+        .op-chip:focus-within { border-color: #47D6B6; }
+        .op-chip select { appearance: none; border: 0; outline: 0; max-width: 170px; padding: 0 14px 0 0; font-size: 13px; color: #333F48; cursor: pointer; background: var(--chev) right center / 9px no-repeat; }
 
-        .main_filter_card {
-            padding: 5px;
-            border-radius: initial;
-            border: unset;
-        }
+        /* Search */
+        .op-search { position: relative; width: 320px; max-width: 100%; }
+        .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 15px; }
+        .op-search input { width: 100%; padding: 6px 6px 6px 24px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 14px; color: #14191D; }
+        .op-search input:focus { border-bottom-color: #47D6B6; }
 
-        .font_13_gray {
-            color: #5C656D;
-            font-size: 13px;
-        }
+        /* Buttons used on this page and in its popups */
+        .green_button, .gray_button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 14px; border-radius: 4px; font-size: 14px; font-weight: 600; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+        .green_button { background: #47D6B6; border: 1px solid #47D6B6; color: #fff; box-shadow: 0 3px 10px #196F6F29; }
+        .green_button:hover { background: #3cc3a5; }
+        .gray_button { background: #B3B3B3; border: 1px solid #B3B3B3; color: #fff; }
+        .gray_button:hover { background: #a1a1a1; }
+        #transferItemsModalFooterCloseBtn { color: gray; background-color: rgb(245, 245, 245) !important; border: .1px solid rgb(201, 201, 201); padding: 5px 13px; border-radius: 5px; }
 
-        .gray_button {
-            background-color: #EFF1F4;
-            border: 1px solid #D6D8DA;
-            padding: 4px 10px;
-            box-shadow: 0px 3px 8px 0px #9CA7A729;
-            /* border-radius: 5px; */
-            color: #5C656D;
-        }
+        /* Tables */
+        #recent_pending_table { min-width: 1000px; margin: 0; }
+        .table_header_text { background: #6F6F6F !important; color: #fff !important; border: 0 !important; padding: 12px 10px !important; font-size: 13px; font-weight: 600; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+        .table_body_text_2 { color: #14191D !important; font-size: 14px; padding: 9px 10px !important; border: 0 !important; vertical-align: middle !important; background-color: unset !important; }
+        .table_body_text { border: unset !important; vertical-align: middle; }
+        #pending_orders > tr.main-row { border-bottom: 1px solid #ECEDEE; }
+        .inv-check { width: 44px; text-align: center; }
+        .row_checkbox, #select_all { width: 16px; height: 16px; cursor: pointer; accent-color: #47D6B6; }
 
-        .green_button {
-            background-color: #eeeeee !important;
-            padding: 5px 10px;
-            box-shadow: 0px 3px 16px 0px #196F6F29;
-            /* border-radius: 5px; */
-            color: #999 !important;
-            border: .5px solid #ababab;
-        }
-        .gray_button2 {
-            background-color: #EFF1F4;
-            border: 1px solid #D6D8DA;
-            padding: 4px 10px;
-            box-shadow: 0px 3px 8px 0px #9CA7A729;
-            /* border-radius: 5px; */
-            color: #5C656D;
-        }
+        .main-row, .variant-row { cursor: pointer; }
+        .inv-product { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+        .inv-product img { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; }
+        .inv-sub { display: block; font-size: 12px; color: #8A9198; }
+        .expand-icon { display: inline-block; width: 12px; color: #14191D; transition: transform .3s; }
+        .expanded .expand-icon { transform: rotate(90deg); }
+        .color_card { display: inline-block; width: 22px; height: 14px; margin-right: 8px; border-radius: 2px; border: 1px solid rgba(0, 0, 0, .15); background-color: #ccc; vertical-align: middle; }
 
-        .green_button2 {
-            background-color: #eeeeee !important;
-            padding: 5px 10px;
-            box-shadow: 0px 3px 16px 0px #196F6F29;
-            /* border-radius: 5px; */
-            color: #999 !important;
-            border: .5px solid #ababab;
-        }
+        /* Barcode button: icon only (same button and data as before) */
+        .product-barcode, .varient-barcode { background: none !important; border: 0 !important; box-shadow: none !important; padding: 2px 6px !important; color: #8A9198 !important; font-size: 16px; }
+        .product-barcode:hover, .varient-barcode:hover { color: #14191D !important; }
+        .product-barcode .inv-btn-text, .varient-barcode .inv-btn-text { display: none; }
 
-        /* .table_header_text {
-            border: unset;
-            background-color: #D9D9D9 !important;
-            font-size: 11px;
-            font-weight: 600;
-            color: #57616A !important;
-        } */
-        .table_header_text {
-            border: unset;
-            background-color: rgba(50, 50, 50, 1) !important;
-            color: white !important;
-            font-size: 11px;
-            font-weight: 400;
-        }
+        /* Expanded colour / size rows */
+        .expandable-row > td { padding: 0 !important; background: #fff !important; }
+        .inv-nested { width: 100%; margin: 0; }
+        /* Bootstrap 5.1 draws a thick 2px line between a table's header and body — remove it */
+        #recent_pending_table > :not(:first-child),
+        .inv-nested > :not(:first-child) { border-top: 0 !important; }
+        .inv-nested > thead > tr > th { border-bottom: 0 !important; }
+        .inv-nested th.inv-check, .inv-nested td.inv-check { background: #fff !important; }
+        .inv-nested .variant-row > td:not(.inv-check) { background: #E6E6E6 !important; border-bottom: 1px solid #D9D9D9 !important; }
+        .inv-nested .sub-row > td:not(.inv-check) { background: #F4F4F4 !important; border-bottom: 1px solid #E6E6E6 !important; }
+        .inv-nested .sub-row > td.inv-check, .inv-nested .variant-row > td.inv-check { border-bottom: 1px solid #ECEDEE !important; }
 
-        .table_body_text_2 {
-            color: #14191D !important;
-            font-size: 12px;
-            font-weight: 300;
-            border: unset !important;
-            vertical-align: middle !important;
-            background-color: unset !important;
-        }
+        /* Sales channel pills (click to edit channels) */
+        .sales_channel_pill { display: inline-block; margin: 2px 6px 2px 0; color: #14191D; font-size: 14px; text-decoration: underline; cursor: pointer; }
+        .sales_channel_pill:hover { color: #2fb698; }
+        .sales_channel_pill.empty { color: #8A9198; text-decoration: none; padding: 2px 10px; border: 1px dashed #D6D8DA; border-radius: 20px; font-size: 12px; }
+        .sales_channel_pill.empty:hover { border-color: #47D6B6; color: #2fb698; }
 
-        .table_body_text {
-            border: unset !important;
-            vertical-align: middle;
-        }
-
-        .filter_tab {
-            font-size: 13px;
-            font-weight: 500;
-            color: #7A7A7A;
-            cursor: pointer;
-            padding: 6px 12px;
-            border-radius: 6px;
-            transition: all 0.2s ease-in-out;
-        }
-
-        .filter_tab:hover {
-            background-color: #f1f1f1;
-            color: #333;
-        }
-
-        .active_tab {
-            background-color: #D6D8DA;
-            color: #5C656D;
-        }
-
-        .padding_unset {
-            padding: unset;
-        }
-
-        .draft_card {
-            color: #52A8F5;
-            background-color: #D5EBFF;
-            padding: 3px 8px;
-            border-radius: 15px;
-        }
-
-        .active_card {
-            color: #03AF28;
-            background-color: #D5FFDD;
-            padding: 3px 8px;
-            border-radius: 15px;
-        }
-
-        .main-row {
-            cursor: pointer;
-        }
-
-        .variant-row {
-            cursor: pointer;
-        }
-
-        .color_card {
-            width: 14px;
-            height: 14px;
-            border-radius: 3px;
-            display: inline-block;
-            vertical-align: middle;
-            margin-right: 8px;
-            border: 1px solid rgba(0, 0, 0, 0.15);
-            background-color: #ccc;
-        }
-
-        .sales_channel_pill {
-            display: inline-block;
-            padding: 4px 12px;
-            margin: 2px 4px 2px 0;
-            background-color: #E3F2FD;
-            color: #1976D2;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            border: 1px solid #BBDEFB;
-        }
-
-        .sales_channel_pill:hover {
-            background-color: #BBDEFB;
-            transform: translateY(-1px);
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-
-        .sales_channel_pill.empty {
-            background-color: #F5F5F5;
-            color: #9E9E9E;
-            border-color: #E0E0E0;
-        }
-
-        .sales_channel_pill.empty:hover {
-            background-color: #EEEEEE;
-        }
-        .expand-icon {
-            transition: transform 0.3s;
-            display: inline-block;
-        }
-        .expanded .expand-icon {
-            transform: rotate(90deg);
-        }
+        /* Pagination (buttons are made by updatePaginationControls) */
+        #pagination_container { padding: 14px 0 2px; }
+        #pagination_info { font-size: 13px; color: #8A9198; }
+        #pagination_container button { min-width: 30px; height: 30px; padding: 0 8px !important; background: none !important; border: 1px solid transparent !important; border-radius: 2px; box-shadow: none !important; color: #8A9198 !important; font-size: 13px; font-weight: 400; text-transform: none; }
+        #pagination_container button.green_button { background: #F4F5F6 !important; border-color: #D6D8DA !important; color: #14191D !important; }
+        #pagination_container button:disabled { opacity: .4; cursor: default; }
 
         /* Barcode Modal & Print Styles */
         .label_mockup_card {
@@ -215,7 +109,7 @@
 
         .mockup_title {
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 600;
             text-align: center;
             color: #000;
             width: 100%;
@@ -226,7 +120,7 @@
 
         .mockup_price {
             font-size: 14px;
-            font-weight: 700;
+            font-weight: 600;
             text-align: center;
             color: #000;
             width: 100%;
@@ -404,96 +298,39 @@
                 height: 100%;
             }
         }
-        #transferItemsModalFooterCloseBtn {
-            color: gray;
-            background-color: rgb(245, 245, 245) !important;
-            border: .1px solid rgb(201, 201, 201);
-            padding: 5px 13px;
-            border-radius: 5px;
+
+        /* ===== Filters fit on ONE line, no scrollbar: dropdown chips share the width and shrink ===== */
+        .op-filters { flex-wrap: nowrap !important; overflow: hidden !important; }
+        .op-filters .op-chip { flex: 1 1 0; min-width: 0; overflow: hidden; }
+        .op-filters .op-chip:has(input[type="date"]) { flex: 0 0 auto; }          /* dates keep their full width */
+        .op-filters .op-chip select { flex: 1 1 auto; min-width: 48px; width: 100%; max-width: none !important; text-overflow: ellipsis; overflow: hidden; }   /* always room for "All" */
+        .op-filters .op-chip { min-width: max-content; }   /* a chip never shrinks smaller than its label + short value */
+        .op-filters .op-chip:has(select) { min-width: min-content; }   /* shrink, but never below: label + "All" */
+        .op-filters .op-chip input[type="date"] { width: 104px; min-width: 104px; }   /* compact dates: no extra empty space */
+        .op-filters #clear_filters, .op-filters #clear_filters_container, .op-filters .sa-clear { flex: 0 0 auto; position: static !important; margin-left: 8px; }
+        @media (max-width: 1400px) {
+            .op-filters { gap: 6px !important; }
+            .op-filters .op-chip { padding: 4px 9px; font-size: 12px; }
+            .op-filters .op-chip input, .op-filters .op-chip select { font-size: 12px; }
+            .op-filters #clear_filters, .op-filters #clear_filters_btn, .op-filters .sa-clear { font-size: 12px !important; }
+        }
+        /* Tablets and phones: wrap neatly into rows instead */
+        @media (max-width: 991.98px) {
+            .op-filters { flex-wrap: wrap !important; }
+            .op-filters .op-chip, .op-filters .op-chip:has(input[type="date"]) { flex: 1 1 calc(33.33% - 6px); }
+        }
+        @media (max-width: 575.98px) {
+            .op-filters .op-chip, .op-filters .op-chip:has(input[type="date"]) { flex: 1 1 calc(50% - 6px); }
         }
 
-        /* Pagination CSS */
-        .page-link {
-            padding: 3px 10px !important;
-            color: #999 !important;
-            background-color: #ffffff !important;
+        @media (max-width: 1440px) {
+            .op-filters .op-chip input[type="date"] { width: 96px; min-width: 96px; }
+            .op-filters .op-chip select { min-width: 44px; }
         }
-        .page-item.active .page-link {
-            z-index: 3;
-            color: #999 !important;
-            background-color: #eeeeee !important;
-            border: .5px solid #ababab;
-        }
-        .pagination-sm .page-item:first-child .page-link {
-            border-top-left-radius: unset;
-            border-bottom-left-radius: unset;
-        }
-        .pagination-sm .page-item:last-child .page-link {
-            border-top-right-radius: unset;
-            border-bottom-right-radius: unset;
-        }
-        .pagination-sm {
-            gap: 7px;
-        }
-         /* End Pagination CSS */
-
-         /* @media (min-width: 992px) { */
-            .row.pb-2:has(#inventory_type) {
-                display: grid;
-                grid-template-columns: auto auto minmax(220px, 1fr) auto;   /* filter, filter, search, button */
-                align-items: center;
-                gap: 10px;
-                margin: 0 !important;
-            }
-
-            /* Bootstrap col widths override */
-            .row.pb-2:has(#inventory_type) > [class*="col-"] {
-                width: auto;
-                max-width: none;
-                flex: none;
-                min-width: 0;
-                margin: 0 !important;
-                padding: 0 !important;
-            }
-
-            /* Button: dakunu pita */
-            .row.pb-2:has(#inventory_type) > div:last-child {
-                justify-content: flex-end;
-            }
-
-            .row.pb-2:has(#inventory_type) > div:last-child > .col-auto {
-                padding: 0;
-            }
-
-            #transfer_items_btn {
-                white-space: nowrap;
-            }
-        /* } */
-
-        /* Label thani row ekakata, value eka ithuru space eka gannawa */
-        .row.pb-2:has(#inventory_type) .filter_card {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            min-width: 0;
-        }
-
-        .row.pb-2:has(#inventory_type) .filter_card > .filter_text:first-child {
-            flex: 0 0 auto;
-            width: auto !important;
-            max-width: none;
-            white-space: nowrap;
-        }
-
-        .row.pb-2:has(#inventory_type) .filter_card > select {
-            flex: 1 1 auto;
-            width: auto !important;
-            min-width: 110px;
-            max-width: 170px;
-            border: 0;
-            outline: none;
-            background: transparent;
-            text-overflow: ellipsis;
+        /* Too narrow for one line: wrap neatly instead of cutting words off */
+        @media (max-width: 1199.98px) {
+            .op-filters { flex-wrap: wrap !important; }
+            .op-filters .op-chip:has(select) { flex: 0 0 auto; }
         }
     </style>
 
@@ -544,235 +381,77 @@
         </div>
     </div> --}}
 
-    <div class="col-lg-12" style="">
-        <div class="card main_filter_card" style="padding: 10px;">
-            <div class="row pb-2" style="margin: unset; border-bottom: 1px solid #D6D8DA;">
-
-                <div class="col-md-2 col-sm-12 justify-content-center mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text col-sm-5 p-0 text-end">Inventory Type |</span>
-                        <select class="filter_text col-sm-7 p-0" name="inventory_type" id="inventory_type">
-                            <option class="filter_text" value="">All Inventory</option>
+    <div class="inv-card">
+        {{-- ===== Toolbar ===== --}}
+        <div class="row g-2 align-items-center pb-3">
+            <div class="col-12 col-lg-5 d-flex gap-2 op-filters">
+                @if ($canSelectInventoryType)
+                    <label class="op-chip" for="inventory_type">
+                        Inventory Type |
+                        <select name="inventory_type" id="inventory_type">
+                            <option value="">{{ $canManageAllInventory ? 'All Inventory' : 'All My Inventories' }}</option>
                             @foreach ($inventoryTypes as $inventoryType)
-                                <option class="filter_text" value="{{ $inventoryType->id }}">{{ $inventoryType->name }}
-                                </option>
+                                <option value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
                             @endforeach
                         </select>
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-12 justify-content-center mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text col-sm-5 p-0 text-end">Stock Filter |</span>
-                        <select class="filter_text col-sm-7 p-0" name="stock_filter" id="stock_filter">
-                            <option class="filter_text" value="all">All Products</option>
-                            <option class="filter_text" value="in_stock" selected>Stock Products</option>
-                            <option class="filter_text" value="out_of_stock">No Stock Products</option>
-                        </select>
-                    </div>
-                </div>
+                    </label>
+                @else
+                    <input type="hidden" name="inventory_type" id="inventory_type"
+                        value="{{ $singleInventoryType->id ?? '' }}"
+                        data-name="{{ $singleInventoryType->name ?? '' }}">
+                @endif
+                <label class="op-chip" for="stock_filter">
+                    Stock Filter |
+                    <select name="stock_filter" id="stock_filter">
+                        <option value="all">All Products</option>
+                        <option value="in_stock" selected>Stock Products</option>
+                        <option value="out_of_stock">No Stock Products</option>
+                    </select>
+                </label>
+            </div>
 
-                <div class="col-md-4 col-sm-12 d-flex align-items-center justify-content-center mb-1 mt-1 padding_5px_lr">
-                    <div class="search-container" style="position: relative; width: 100%;">
-                        <i class="fa fa-search"
-                            style="font-size: 19px;color: #B3B3B3;position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 2;">
-                        </i>
-                        <input type="text" id="search_input" class="form-control" placeholder="Search items..."
-                            style="font-size: 12px; padding-left: 50px; position: relative; z-index: 1; color: #B3B3B3;">
-                    </div>
-                </div>
-
-                <div class="col-md-4 col-sm-12 justify-content-end mb-1 mt-1 d-flex align-items-center padding_5px_lr" style="padding: unset;">
-                    <div class="col-auto">
-                        <button class="green_button" id="transfer_items_btn" type="button">Transfer Item</button>
-                    </div>
+            <div class="col-12 col-lg-3 d-flex justify-content-center">
+                <div class="op-search">
+                    <i class="fa fa-search"></i>
+                    <input type="text" id="search_input" placeholder="Item Search" autocomplete="off">
                 </div>
             </div>
 
+            <div class="col-12 col-lg-4 d-flex justify-content-end">
+                <button class="green_button" id="transfer_items_btn" type="button">
+                    <i class="fa fa-rotate"></i> Transfer Item
+                </button>
+            </div>
+        </div>
 
-            <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-                <table class="table align-items-center" id="recent_pending_table" style="min-width: 100%;">
-                    <thead style="background-color: #D9D9D9;">
-                        <th scope="col" class="table_header_text"></th>
-                        <th scope="col" class="table_header_text" style="text-align: center;">
-                            <input type="checkbox" id="select_all" style="width: 16px; height: 16px; cursor: pointer;">
+        {{-- ===== Table (rows are added by loadProducts) ===== --}}
+        <div class="recent_order overflow-auto">
+            <table class="table" id="recent_pending_table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="table_header_text inv-check">
+                            <input type="checkbox" id="select_all">
                         </th>
-                        <th scope="col" class="table_header_text"></th>
                         <th scope="col" class="table_header_text">Product</th>
-                        {{-- <th scope="col" class="table_header_text">Status</th> --}}
+                        <th scope="col" class="table_header_text">Product ID</th>
                         <th scope="col" class="table_header_text">Inventory</th>
-                        <th scope="col" class="table_header_text" style="text-align: right;">Sales channels</th>
-                        {{-- <th scope="col" class="table_header_text" style="text-align: right;">Markets</th> --}}
+                        <th scope="col" class="table_header_text">Sales Channel</th>
                         <th scope="col" class="table_header_text">Category</th>
                         <th scope="col" class="table_header_text">Inventory Type</th>
-                        <th scope="col" class="table_header_text"></th>
-                    </thead>
+                        <th scope="col" class="table_header_text text-center" style="width: 80px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="pending_orders"></tbody>
+            </table>
+        </div>
 
-                    <tbody id="pending_orders">
-                        {{-- <tr style="border-bottom: 1px solid #DEDEDE;" class="main-row" data-is-hardcoded="true">
-                            <td scope="col" style="text-align: center; vertical-align: middle !important;">
-                                <input type="checkbox" class="row_checkbox"
-                                    style="width: 16px; height: 16px; cursor: pointer;">
-                            </td>
-                            <td scope="col" class="table_body_text_2">
-                                <img src="{{ asset('assets') }}/product_img/test_product.png" alt="image"
-                                    style="object-fit: cover; border-radius: 8px;">
-                            </td>
-                            <td scope="col" class="table_body_text_2"
-                                style="max-width: 180px; white-space: normal; word-wrap: break-word;">
-                                Men's Pro Long Sleeve Performance Shirt in DezTek Lite
-                            </td>
-
-                            <td scope="col" class="table_body_text_2"><span class="draft_card">Draft</span></td>
-                            <td scope="col" class="table_body_text_2">0 in stock</td>
-                            <td scope="col" class="table_body_text_2" style="text-align: right;">3</td>
-                            <td scope="col" class="table_body_text_2" style="text-align: right;">5</td>
-                            <td scope="col" class="table_body_text_2">Activewear Tops</td>
-                            <td scope="col" class="table_body_text_2">Encore</td>
-                            <td scope="col" class="table_body_text_2"><i class="fa-regular fas fa-eye"></i></td>
-                        </tr> --}}
-
-                        {{-- <tr class="expandable-row" style="display: none; background-color: #fafafa;"
-                            data-is-hardcoded="true">
-                            <td colspan="10" style="padding: unset; background-color: rgb(242, 242, 242);">
-                                <table class="table table-sm" style="width: 100%;">
-                                    <thead style="background-color: #f7f7f7;">
-                                        <tr>
-                                            <th scope="col" class="table_header_text" style="text-align: center;"></th>
-                                            <th scope="col" class="table_header_text"></th>
-                                            <th scope="col" class="table_header_text">Variants</th>
-                                            <th scope="col" class="table_header_text">Size</th>
-                                            <th scope="col" class="table_header_text">stock</th>
-                                            <th scope="col" class="table_header_text">Prices</th>
-                                            <th scope="col" class="table_header_text">Discount</th>
-                                            <th scope="col" class="table_header_text"></th>
-                                            <th scope="col" class="table_header_text"></th>
-                                            <th scope="col" class="table_header_text"></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr class="variant-row">
-                                            <td scope="col" class="table_body_text_2"
-                                                style="text-align: center; vertical-align: middle !important; border: unset;">
-
-                                            </td>
-                                            <td scope="col" class="table_body_text_2"></td>
-                                            <td scope="col" class="table_body_text_2"
-                                                style="max-width: 180px; white-space: normal; word-wrap: break-word;">
-                                                <span class="color_card"></span>Blue
-                                            </td>
-
-                                            <td scope="col" class="table_body_text_2"></td>
-                                            <td scope="col" class="table_body_text_2">
-                                                <span>73 in stock for 5 variants</span> <br>
-                                                <span style="color: color: #afafaf;">Last Update -</span> <span
-                                                    style="color: #52A8F5"> 25 AUG 25</span>
-                                            </td>
-                                            <td scope="col" class="table_body_text_2">68.00$</td>
-                                            <td scope="col" class="table_body_text_2">0</td>
-                                            <td scope="col" class="table_body_text_2"></td>
-                                            <td scope="col" class="table_body_text_2"></td>
-                                            <td scope="col" class="table_body_text_2"><i class="fa-regular fas fa-eye"></i>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </td>
-                        </tr> --}}
-
-                        {{-- <tr style="border-bottom: 1px solid #DEDEDE;" class="main-row" data-is-hardcoded="true">
-                            <td scope="col" style="text-align: center; vertical-align: middle !important;">
-                                <input type="checkbox" class="row_checkbox"
-                                    style="width: 16px; height: 16px; cursor: pointer;">
-                            </td>
-                            <td scope="col" class="table_body_text_2">
-                                <img src="{{ asset('assets') }}/product_img/test_product.png" alt="image"
-                                    style="object-fit: cover; border-radius: 8px;">
-                            </td>
-                            <td scope="col" class="table_body_text_2"
-                                style="max-width: 180px; white-space: normal; word-wrap: break-word;">
-                                Men's Pro Long Sleeve Performance Shirt in DezTek Lite
-                            </td>
-
-                            <td scope="col" class="table_body_text_2"><span class="active_card">Active</span></td>
-                            <td scope="col" class="table_body_text_2">
-                                <span>73 in stock for 5 variants</span> <br>
-                                <span style="color: color: #afafaf;">Last Update -</span> <span style="color: #52A8F5"> 25
-                                    AUG 25</span>
-                            </td>
-                            <td scope="col" class="table_body_text_2" style="text-align: right;">3</td>
-                            <td scope="col" class="table_body_text_2" style="text-align: right;">5</td>
-                            <td scope="col" class="table_body_text_2">Activewear Tops</td>
-                            <td scope="col" class="table_body_text_2">Encore</td>
-                            <td scope="col" class="table_body_text_2"><i class="fa-regular fas fa-eye"></i></td>
-                        </tr> --}}
-
-                        {{-- <tr class="expandable-row" style="display: none; background-color: #fafafa;"
-                            data-is-hardcoded="true">
-                            <td colspan="10" style="padding: unset; background-color: rgb(242, 242, 242);">
-                                <table class="table table-sm" style="width: 100%;">
-                                    <thead style="background-color: #f7f7f7;">
-                                        <tr>
-                                            <th scope="col" class="table_header_text" style="text-align: center;"></th>
-                                            <th scope="col" class="table_header_text"></th>
-                                            <th scope="col" class="table_header_text">Variants</th>
-                                            <th scope="col" class="table_header_text">Size</th>
-                                            <th scope="col" class="table_header_text">stock</th>
-                                            <th scope="col" class="table_header_text">Prices</th>
-                                            <th scope="col" class="table_header_text">Discount</th>
-                                            <th scope="col" class="table_header_text"></th>
-                                            <th scope="col" class="table_header_text"></th>
-                                            <th scope="col" class="table_header_text"></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr class="variant-row">
-                                            <td scope="col" class="table_body_text_2"
-                                                style="text-align: center; vertical-align: middle !important; border: unset;">
-
-                                            </td>
-                                            <td scope="col" class="table_body_text_2"></td>
-                                            <td scope="col" class="table_body_text_2"
-                                                style="max-width: 180px; white-space: normal; word-wrap: break-word;">
-                                                <span class="color_card"></span>Blue
-                                            </td>
-
-                                            <td scope="col" class="table_body_text_2"></td>
-                                            <td scope="col" class="table_body_text_2">
-                                                <span>73 in stock for 5 variants</span> <br>
-                                                <span style="color: color: #afafaf;">Last Update -</span> <span
-                                                    style="color: #52A8F5"> 25 AUG 25</span>
-                                            </td>
-                                            <td scope="col" class="table_body_text_2">68.00$</td>
-                                            <td scope="col" class="table_body_text_2">0</td>
-                                            <td scope="col" class="table_body_text_2"></td>
-                                            <td scope="col" class="table_body_text_2"></td>
-                                            <td scope="col" class="table_body_text_2"><i class="fa-regular fas fa-eye"></i>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </td>
-                        </tr> --}}
-
-
-                    </tbody>
-
-                </table>
-            </div>
-
-            <!-- Pagination Controls -->
-            <div id="pagination_container"
-                style="padding: 15px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #D6D8DA;">
-                <div class="pagination-info" style="font-size: 12px; color: #5C656D;">
-                    <span id="pagination_info">Showing 0 to 0 of 0 entries</span>
-                </div>
-                <div class="pagination-controls" style="display: flex; gap: 5px; align-items: center;">
-                    <button id="pagination_prev" class="gray_button2 page-link" style="padding: 5px 12px; cursor: pointer;"
-                        disabled>&laquo;</button>
-                    <div id="pagination_pages" class="" style="display: flex; gap: 5px;"></div>
-                    <button id="pagination_next" class="gray_button2 page-link" style="padding: 5px 12px; cursor: pointer;"
-                        disabled>&raquo;</button>
-                </div>
+        <!-- Pagination Controls -->
+        <div id="pagination_container" class="d-flex justify-content-between align-items-center">
+            <span id="pagination_info">Showing 0 to 0 of 0 entries</span>
+            <div class="d-flex gap-1 align-items-center">
+                <button id="pagination_prev" class="gray_button2 page-link" disabled><i class="fa fa-chevron-left"></i></button>
+                <div id="pagination_pages" class="d-flex gap-1"></div>
+                <button id="pagination_next" class="gray_button2 page-link" disabled><i class="fa fa-chevron-right"></i></button>
             </div>
         </div>
     </div>
@@ -1064,8 +743,13 @@
                 return false;
             }
 
+            const $inventoryEl = $('#inventory_type');
+            const fromInventoryTypeName = $inventoryEl.is('select')
+                ? $inventoryEl.find('option:selected').text().trim()
+                : ($inventoryEl.data('name') || '');
+
             document.getElementById('transfer_from_inventory_type_id').value = fromInventoryTypeId;
-            document.getElementById('transfer_from_inventory_type_name').value = $('#inventory_type option:selected').text();
+            document.getElementById('transfer_from_inventory_type_name').value = fromInventoryTypeName;
 
             $('#transfer_to_inventory_type_id option').show();
             $('#transfer_to_inventory_type_id option[value="' + fromInventoryTypeId + '"]').hide();
@@ -1265,7 +949,6 @@
                         const expandableRow = document.createElement('tr');
                         expandableRow.classList.add('expandable-row');
                         expandableRow.style.display = 'table-row';
-                        expandableRow.style.backgroundColor = '#fafafa';
                         expandableRow.setAttribute('data-product-id', subProductId);
 
                         // Build variant rows HTML
@@ -1287,27 +970,24 @@
                                                         data-sub-product-id="${subProductId}"
                                                         data-color-master-id="${variant.color_id === null ? 'null' : variant.color_id}"
                                                         data-inventory-type="${inventory_type}">
-                                                        <td scope="col" class="table_body_text_2" style="text-align: right; vertical-align: middle !important; border: unset;">
-                                                            <i class="fas fa-chevron-right expand-icon"></i>
-                                                        </td>
-                                                        <td scope="col" class="table_body_text_2" style="text-align: center; vertical-align: middle !important; border: unset;">
+                                                        <td scope="col" class="table_body_text_2 inv-check">
                                                             <input type="checkbox"
                                                                 class="row_checkbox child_checkbox"
                                                                 data-sub-product-id="${subProductId}"
                                                                 data-color-master-id="${variant.color_id === null ? 'null' : variant.color_id}"
                                                                 data-size-id=""
-                                                                ${defaultChildChecked ? 'checked' : ''}
-                                                                style="width: 16px; height: 16px; cursor: pointer;">
+                                                                ${defaultChildChecked ? 'checked' : ''}>
                                                         </td>
-                                                        <td scope="col" class="table_body_text_2" style="max-width: 180px; white-space: normal; word-wrap: break-word;">
-                                                            ${colorDisplay}
+                                                        <td scope="col" class="table_body_text_2">
+                                                            <i class="fas fa-chevron-right expand-icon me-2"></i>${colorDisplay}
                                                         </td>
                                                         <td scope="col" class="table_body_text_2"></td>
                                                         <td scope="col" class="table_body_text_2">
-                                                            <span>${variant.total_stock} in stock for ${variant.size_count} variants</span> <br>
-                                                            <span style="color: #afafaf;">Last Update -</span> <span style="color: #52A8F5"> ${variant.last_update}</span>
+                                                            <span>${variant.total_stock} in stock for ${variant.size_count} variants</span>
+                                                            <span class="inv-sub">Last Update - ${variant.last_update}</span>
                                                         </td>
-                                                        <td scope="col" class="table_body_text_2">${variant.sizes.length > 0 ? parseFloat(variant.sizes[0].unit_price).toFixed(2) + '$' : '0.00$'}</td>
+                                                        <td scope="col" class="table_body_text_2 text-end">${variant.sizes.length > 0 ? parseFloat(variant.sizes[0].unit_price).toFixed(2) : '0.00'}</td>
+                                                        <td scope="col" class="table_body_text_2"></td>
                                                     </tr>
                                                 `;
                             });
@@ -1323,17 +1003,16 @@
                         }
 
                         expandableRow.innerHTML = `
-                                            <td colspan="9" style="padding: unset; background-color: rgb(242, 242, 242);">
-                                                <table class="table table-sm" style="width: 100%;">
-                                                <thead style="background-color: #f7f7f7;">
+                                            <td colspan="8">
+                                                <table class="table inv-nested">
+                                                <thead>
                                                     <tr>
-                                                        <th scope="col" class="table_header_text" style="text-align: center;"></th>
-                                                        <th scope="col" class="table_header_text" style="text-align: center;"></th>
+                                                        <th scope="col" class="table_header_text inv-check"></th>
                                                         <th scope="col" class="table_header_text">Variants</th>
                                                         <th scope="col" class="table_header_text">Size</th>
                                                         <th scope="col" class="table_header_text">Stock</th>
-                                                        <th scope="col" class="table_header_text">Prices</th>
-                                                        <th scope="col" class="table_header_text" style"width: 10%;""></th>
+                                                        <th scope="col" class="table_header_text text-end">Prices ($)</th>
+                                                        <th scope="col" class="table_header_text text-center" style="width: 80px;">Action</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -1461,33 +1140,30 @@
                             const newRow = document.createElement('tr');
                             newRow.classList.add('sub-row');
                             newRow.setAttribute('data-parent', variantRow.dataset.id);
-                            newRow.style.background = 'rgb(247, 247, 247)';
                             newRow.innerHTML = `
-                                                <td scope="col" class="table_body_text_2" style="text-align: center; vertical-align: middle !important; border: unset;"></td>
-                                                <td scope="col" class="table_body_text_2" style="text-align: center; vertical-align: middle !important; border: unset;">
+                                                <td scope="col" class="table_body_text_2 inv-check">
                                                     <input type="checkbox"
                                                         class="row_checkbox child_checkbox"
                                                         data-sub-product-id="${subProductId}"
                                                         data-color-master-id="${colorParam}"
                                                         data-size-id="${sizeVariant.size_id}"
-                                                        ${defaultChildChecked ? 'checked' : ''}
-                                                        style="width: 16px; height: 16px; cursor: pointer;">
+                                                        ${defaultChildChecked ? 'checked' : ''}>
                                                 </td>
-                                                <td scope="col" class="table_body_text_2" style="padding-left: 40px;"></td>
+                                                <td scope="col" class="table_body_text_2"></td>
                                                 <td scope="col" class="table_body_text_2">${sizeVariant.size_name}</td>
                                                 <td scope="col" class="table_body_text_2">
-                                                    <span>${sizeVariant.stock_qty} in stock</span> <br>
-                                                    <span style="color: #afafaf;">Last Update -</span> <span style="color: #52A8F5"> ${sizeVariant.last_update}</span>
+                                                    <span>${sizeVariant.stock_qty} in stock</span>
+                                                    <span class="inv-sub">Last Update - ${sizeVariant.last_update}</span>
                                                 </td>
-                                                <td scope="col" class="table_body_text_2">${parseFloat(sizeVariant.unit_price).toFixed(2)}$</td>
-                                                <td scope="col" class="table_body_text_2 text-end pr-4">
-                                                    <button type="button" class="btn btn-sm btn-secondary varient-barcode"
+                                                <td scope="col" class="table_body_text_2 text-end">${parseFloat(sizeVariant.unit_price).toFixed(2)}</td>
+                                                <td scope="col" class="table_body_text_2 text-center">
+                                                    <button type="button" class="btn btn-sm btn-secondary varient-barcode" title="Barcode"
                                                         data-title="${(sizeVariant.product_name || '').replace(/"/g, '&quot;')}"
                                                         data-price="$${parseFloat(sizeVariant.retail_price ?? sizeVariant.unit_price ?? 0).toFixed(2)}"
                                                         data-size="${(sizeVariant.size_name && sizeVariant.size_name !== 'N/A') ? sizeVariant.size_name.replace(/"/g, '&quot;') : ''}"
                                                         data-color="${(sizeVariant.color_name || '').replace(/"/g, '&quot;')}"
                                                         data-code="${sizeVariant.barcode || ''}">
-                                                        <i class="fas fa-barcode" style="margin-right: 5px;" aria-hidden="true"></i> Barcode
+                                                        <i class="fas fa-barcode" aria-hidden="true"></i> <span class="inv-btn-text">Barcode</span>
                                                     </button>
                                                 </td>
                                             `;
@@ -1555,12 +1231,11 @@
                         // Append new products
                         data.data.forEach(product => {
                             const mainRow = document.createElement('tr');
-                            mainRow.style.borderBottom = '1px solid #DEDEDE';
                             mainRow.classList.add('main-row');
                             mainRow.setAttribute('data-product-id', product.id);
 
                             const inventoryText = product.inventory.includes('variants')
-                                ? `<span>${product.inventory}</span> <br><span style="color: #afafaf;">Last Update -</span> <span style="color: #52A8F5"> ${product.last_update}</span>`
+                                ? `<span>${product.inventory}</span><span class="inv-sub">Last Update - ${product.last_update}</span>`
                                 : product.inventory_simple;
 
                             // Build sales channels pills
@@ -1574,27 +1249,23 @@
                             }
 
                             mainRow.innerHTML = `
-                                                <td scope="col" class="table_body_text_2" style="text-align: center; vertical-align: middle !important;">
-                                                    <i class="fas fa-chevron-right expand-icon"></i>
-                                                </td>
-                                                <td scope="col" style="text-align: center; vertical-align: middle !important;">
+                                                <td scope="col" class="table_body_text_2 inv-check">
                                                     <input type="checkbox"
                                                         class="row_checkbox parent_checkbox"
                                                         data-sub-product-id="${product.id}"
                                                         data-color-master-id=""
-                                                        data-size-id=""
-                                                        style="width: 16px; height: 16px; cursor: pointer;">
+                                                        data-size-id="">
                                                 </td>
                                                 <td scope="col" class="table_body_text_2">
-                                                    <img src="${product.image}" alt="image"
-                                                    style="object-fit: cover; border-radius: 8px;width: 40px; height: 40px;"
-                                                    onerror="this.src='${product.default_image}'">
+                                                    <div class="inv-product">
+                                                        <i class="fas fa-chevron-right expand-icon"></i>
+                                                        <img src="${product.image}" alt="image" onerror="this.src='${product.default_image}'">
+                                                        <span>${product.product_name}</span>
+                                                    </div>
                                                 </td>
-                                                <td scope="col" class="table_body_text_2" style="max-width: 180px; white-space: normal; word-wrap: break-word;">
-                                                    ${product.product_name} (${product.product_no})
-                                                </td>
+                                                <td scope="col" class="table_body_text_2" style="white-space: nowrap;">${product.product_no}</td>
                                                 <td scope="col" class="table_body_text_2">${inventoryText}</td>
-                                                <td scope="col" class="table_body_text_2" style="text-align: right; padding: 8px;">
+                                                <td scope="col" class="table_body_text_2">
                                                     <div class="sales-channels-container" data-sub-product-id="${product.id}">
                                                         ${salesChannelsHtml}
                                                     </div>
@@ -1602,11 +1273,11 @@
                                                 <td scope="col" class="table_body_text_2">${product.category}</td>
                                                 <td scope="col" class="table_body_text_2">${product.vendor}</td>
                                                 <td scope="col" class="table_body_text_2 text-center">
-                                                    <button type="button" class="btn btn-sm btn-secondary product-barcode"
+                                                    <button type="button" class="btn btn-sm btn-secondary product-barcode" title="Barcode"
                                                         data-title="${(product.product_name || '').replace(/"/g, '&quot;')}"
                                                         data-price="$${parseFloat(product.price ?? 0).toFixed(2)}"
                                                         data-code="${product.barcode || ''}">
-                                                        <i class="fas fa-barcode" style="margin-right: 5px;" aria-hidden="true"></i> Barcode
+                                                        <i class="fas fa-barcode" aria-hidden="true"></i> <span class="inv-btn-text">Barcode</span>
                                                     </button>
                                                 </td>
                                             `;

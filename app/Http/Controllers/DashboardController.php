@@ -8,16 +8,23 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\InventoryType;
 use App\Models\MasterStock;
+use App\Models\SalesChannel;
 use App\Traits\OrderHelper;
 
 class DashboardController extends Controller
 {
     use OrderHelper;
 
-    // public function __construct()
-    // {
-    //     $this->middleware('auth');
-    // }
+    protected $posInventoryId;
+    protected $posSalesChannelId;
+    protected $sampleSalesChannelId;
+
+    public function __construct()
+    {
+      $this->posInventoryId = config('app.pos_inventory_type_id', 4); // pos channel is 4
+      $this->posSalesChannelId = config('app.pos_sales_channel_id', 4); // pos channel is 4
+      $this->sampleSalesChannelId = config('app.sample_sales_channel_id', 1); // sample channel is 1
+    }
 
     public function dashboard(){
 
@@ -215,13 +222,13 @@ class DashboardController extends Controller
         $netInvoiceExpr = Order::netInvoiceTotalSql('orders');
 
         // 1. POS Orders: orders where sales channel id is 3 (net after returns/exchanges)
-        $posOrdersAmount = (float) (Order::where('sales_channel_id', 3)
+        $posOrdersAmount = (float) (Order::where('sales_channel_id', $this->posSalesChannelId)
             ->whereBetween('created_at', [$start->startOfDay(), $end])
             ->selectRaw("SUM({$netInvoiceExpr}) as net_total")
             ->value('net_total') ?? 0);
 
         // 2. Ecommerce Orders: orders where sales channel id in 1 and 2 (net after returns/exchanges)
-        $ecomOrdersAmount = (float) (Order::whereIn('sales_channel_id', [1, 2])
+        $ecomOrdersAmount = (float) (Order::whereNotIn('sales_channel_id', [$this->posSalesChannelId, $this->sampleSalesChannelId])
             ->whereBetween('created_at', [$start->startOfDay(), $end])
             ->selectRaw("SUM({$netInvoiceExpr}) as net_total")
             ->value('net_total') ?? 0);

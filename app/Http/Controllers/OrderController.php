@@ -22,18 +22,20 @@ class OrderController extends Controller
     use UserHelper;
     
     protected $encoreCustomeInventoryId;
-
     protected $encoreCustomSalesChannelId;
+    protected $encoreLacroseInventoryId;
     protected $encoreLacroseSalesChannelId;
+    protected $shopInventoryId;
     protected $shopSalesChannelId;
 
     public function __construct()
     {
-      $this->encoreCustomeInventoryId = 2; // encore custom inventory type is 2  
-
-      $this->encoreCustomSalesChannelId = 1; // encore custom channel is 1  
-      $this->encoreLacroseSalesChannelId = 2; // encore custom channel is 2  
-      $this->shopSalesChannelId = 3; // shop channel is 3
+      $this->encoreCustomeInventoryId = config('app.encore_custom_inventory_type_id', 2); // encore custom inventory type is 2  
+      $this->encoreCustomSalesChannelId = config('app.encore_custom_sales_channel_id', 2); // encore custom channel is 2
+      $this->encoreLacroseInventoryId = config('app.encore_lacrose_inventory_type_id', 3); // encore custom channel is 3 
+      $this->encoreLacroseSalesChannelId = config('app.encore_lacrose_sales_channel_id', 3); // encore custom channel is 3
+      $this->shopInventoryId = config('app.pos_inventory_type_id', 4); // shop channel is 4
+      $this->shopSalesChannelId = config('app.pos_sales_channel_id', 4); // shop channel is 4
     }
 
     public function orders(Request $request)
@@ -51,12 +53,13 @@ class OrderController extends Controller
 
     public function posOrders(Request $request)
     {
-        if (auth()->user()->can('manage orders')) {
+        if (auth()->user()->can('manage pos orders')) {
             $odHelper = $this;
             $salesChannels = SalesChannel::orderBy('name')->where('is_active', 1)->get();
             $inventoryTypes = InventoryTypeFacade::getAllActiveTypes();
             $shippingMethods = ShippingMethod::where('is_active', 1)->get();
-            return view('pages.orders.pos_order_index', compact('odHelper', 'salesChannels', 'inventoryTypes', 'shippingMethods'));
+            $posSalesChannelId = $this->shopSalesChannelId;  
+            return view('pages.orders.pos_order_index', compact('odHelper', 'salesChannels', 'inventoryTypes', 'shippingMethods', 'posSalesChannelId'));
         } else {
             return redirect()->back()->with('error', 'Permission Error!');
         }
@@ -114,7 +117,7 @@ class OrderController extends Controller
 
                     $data[] = [
                         'id'                  => $order->id,
-                        'order_number'        => '#' . $this->order_number($order->id) . ($order->shopifyOrderMatch ? ' <span class="badge bg-info ms-1" style="font-size:10px;">POS</span>' : '') . $returnBadgeHtml,
+                        'order_number'        => '#' . $this->order_number($order->id) . $returnBadgeHtml,
                         'date'                => $this->order_date($order->created_at, 'd M, Y'),
                         'sales_channel'       => $order->salesChannel->name ?? '',
                         'customer'            => $order->userDetails->email ?? '',
@@ -186,7 +189,7 @@ class OrderController extends Controller
                 ]);
 
                 DB::beginTransaction();
-                $request->merge(['inventory_type_id' => $this->encoreCustomeInventoryId]);
+                $request->merge(['inventory_type_id' => $this->shopInventoryId]);
                 $request->merge(['sales_channel_id' => $this->shopSalesChannelId]);
                 $request->merge(['inventory_transfer_id' => InventoryNoteFacade::getTransactionTypeId('shop_purchase')]);
                 if($request->shipping_method_id == 1){

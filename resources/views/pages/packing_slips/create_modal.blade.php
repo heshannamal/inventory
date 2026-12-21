@@ -1,65 +1,44 @@
 <!-- Create Packing Slip Modal -->
-<div class="modal fade" id="addPackingSlipModal" tabindex="-1" aria-labelledby="addPackingSlipModalLabel"
-    aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade ps-modal" id="addPackingSlipModal" tabindex="-1" aria-labelledby="addPackingSlipModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
         <div class="modal-content">
-            <div class="modal-header" style=" color: black;">
+            <div class="modal-header">
                 <h5 class="modal-title" id="addPackingSlipModalLabel">Create Packing Slip</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"
-                    aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form action="{{ route('packing_slips.store') }}" method="POST" id="addPackingSlipForm">
                     @csrf
-                    <div class="form-group mb-4">
-                        <label for="order_id" class="form-label"
-                            style="font-size: 14px; font-weight: 500; color: #333F48;">Select Order (Only orders without
-                            slips are listed)</label>
-                        <select name="order_id" id="order_id" class="form-control form-control-sm select2-create" style="width: 100%;" required>
-                            <option value="">Select an Order</option>
-                            @foreach($orders as $order)
-                                <option value="{{ $order->id }}">
-                                    Order #{{ $order->id }} - {{ $order->userDetails->name ?? 'Guest' }}
-                                    (${{ number_format($order->sub_total, 2) }})
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('order_id')
-                            <span class="text-danger small">{{ $message }}</span>
-                        @enderror
-                    </div>
+                    <label for="order_id" class="d-block mb-2" style="font-size: 14px; color: #14191D;">
+                        Select Order (Only orders without slips are listed)
+                    </label>
+                    <select name="order_id" id="order_id" class="form-control form-control-sm select2-create" style="width: 100%;" required>
+                        <option value="">Select an Order</option>
+                        @foreach ($orders as $order)
+                            <option value="{{ $order->id }}">
+                                Order #{{ $order->id }} - {{ $order->userDetails->name ?? 'Guest' }}
+                                (${{ number_format($order->sub_total, 2) }})
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('order_id')
+                        <span class="text-danger small">{{ $message }}</span>
+                    @enderror
 
                     {{-- <div class="form-group mb-4">
-                        <label for="slip_text" class="form-label"
-                            style="font-size: 14px; font-weight: 500; color: #333F48;">Slip Text</label>
+                        <label for="slip_text" class="form-label">Slip Text</label>
                         <textarea name="slip_text" id="slip_text" class="form-control" rows="5"
-                            placeholder="Enter packing slip details or notes..."
-                            required>{{ old('slip_text') }}</textarea>
+                            placeholder="Enter packing slip details or notes..." required>{{ old('slip_text') }}</textarea>
                         @error('slip_text')
                         <span class="text-danger small">{{ $message }}</span>
                         @enderror
                     </div> --}}
                 </form>
-            </div>
-            <div class="modal-footer d-flex text-end">
-                {{-- <div>
-                    <button class="export_button download_pdf"
-                        style="background-color: #44def3ff; padding: 8px 25px; box-shadow: 0px 3px 16px 0px #196F6F29; border-radius: 5px; color: #FFFFFF; border: unset; font-weight: 500;">
-                        <i class="fa fa-plus mr-1"></i>Generate Pcking Slip
-                    </button>
+
+                <div class="d-flex justify-content-end gap-2 pt-4">
+                    <button type="button" class="ps-btn ps-btn-gray" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="ps-btn ps-btn-green download_pdf">Generate Packing Slip</button>
                 </div>
-                <div> --}}
-                    <button type="button" class="btn btn-light me-2 border_radius_unset" data-bs-dismiss="modal"
-                        style="padding: 8px 25px; border: 1px solid #D6D8DA;">Cancel</button>
-                    {{-- <button type="submit" form="addPackingSlipForm" class="green_button"
-                        style="background-color: #47D6B6; padding: 8px 25px; box-shadow: 0px 3px 16px 0px #196F6F29; border-radius: 5px; color: #FFFFFF; border: unset; font-weight: 500;">Save
-                        Slip</button> --}}
-                    <button class="green_button download_pdf"
-                        style="background-color: #47D6B6; padding: 8px 25px; box-shadow: 0px 3px 16px 0px #196F6F29;  color: #FFFFFF; border: unset; font-weight: 500;">
-                        Generate Pcking Slip
-                    </button>
-                    {{--
-                </div> --}}
             </div>
         </div>
     </div>

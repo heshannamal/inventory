@@ -21,7 +21,7 @@ class RedirectIfAuthenticated
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
                 $user = Auth::guard($guard)->user();
-                if ($user && ($user->hasRole('customer') || (!$user->hasRole('super_admin') && $user->getAllPermissions()->isEmpty()))) {
+                if ($user && ($user->isCustomerOnly() || (!$user->hasRole('super_admin') && $user->getAllPermissions()->isEmpty()))) {
                     return redirect()->route('no_permission');
                 }
                 return redirect('/');

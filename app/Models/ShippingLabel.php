@@ -12,6 +12,8 @@ class ShippingLabel extends Model
     protected $fillable = [
         'order_id',
         'order_no',
+        'direction',
+        'order_return_id',
         'shipment_id',
         'shipping_name',
         'carrier',
@@ -33,6 +35,24 @@ class ShippingLabel extends Model
     public function order()
     {
         return $this->belongsTo(Order::class, 'order_id');
+    }
+
+    /**
+     * Get the order return record if this is a return shipping label.
+     */
+    public function orderReturn()
+    {
+        return $this->belongsTo(OrderReturn::class, 'order_return_id');
+    }
+
+    public function scopeOutbound($query)
+    {
+        return $query->where('direction', 'outbound');
+    }
+
+    public function scopeReturnLabel($query)
+    {
+        return $query->where('direction', 'return');
     }
 
     /**

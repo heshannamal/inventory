@@ -11,6 +11,8 @@ use App\Models\SubProduct;
 use App\Models\Size;
 use App\Models\ColorMaster;
 use App\Models\InventoryAddedOrder;
+use App\Models\InventoryOrder;
+use App\Models\InventoryType;
 use App\Services\EncoreCloudNotificationService;
 use App\Traits\InventoryHelper;
 use domain\Facades\InventoryFacade\InventoryTypeFacade;
@@ -23,10 +25,19 @@ class InventoryOrderController extends Controller
     public function index(Request $request)
     {
         if (auth()->user()->can('manage inventory orders')) {
-            $inventoryTypes = InventoryTypeFacade::getAllActiveTypes();
+            $user = auth()->user();
+            $canManageAllInventory = $user->canManageAllInventoryTypes();
+            $inventoryTypes = $user->getAccessibleInventoryTypes();
+            $canSelectInventoryType = $canManageAllInventory || $inventoryTypes->count() > 1;
             $inventoryOrders = InventoryOrderFacade::getPaginatedOrders($request);
             $inventoryHelper = $this;
-            return view('pages.inventory_orders.index', compact('inventoryOrders', 'inventoryHelper', 'inventoryTypes'));
+            return view('pages.inventory_orders.index', compact(
+                'inventoryOrders',
+                'inventoryHelper',
+                'inventoryTypes',
+                'canManageAllInventory',
+                'canSelectInventoryType'
+            ));
         } else {
             return redirect()->back()->with('error', 'Permission Error!');
         }
@@ -35,13 +46,41 @@ class InventoryOrderController extends Controller
     public function edit($id)
     {
         if (auth()->user()->can('edit inventory orders')) {
+            $user = auth()->user();
             $inventoryOrder = InventoryOrderFacade::getOrderById($id);
-            $inventoryTypes = InventoryTypeFacade::getAllActiveTypes();
+            if (!$inventoryOrder) {
+                return redirect()->route('inventory_orders')->with('error', 'Order not found!');
+            }
+            if (!$user->canManageAllInventoryTypes()) {
+                $allowedIds = $user->getInventoryTypeIds();
+                $orderTypeIds = $inventoryOrder->inventoryOrderItems->pluck('inventory_type_id')->push($inventoryOrder->inventory_type_id)->filter()->unique()->all();
+                if (empty(array_intersect($allowedIds, $orderTypeIds))) {
+                    return redirect()->route('inventory_orders')->with('error', 'You do not have permission to edit orders for this inventory type.');
+                }
+            }
+            $canManageAllInventory = $user->canManageAllInventoryTypes();
+            $inventoryTypes = $user->getAccessibleInventoryTypes();
+            $canSelectInventoryType = $canManageAllInventory || $inventoryTypes->count() > 1;
+            $singleInventoryType = !$canSelectInventoryType ? $inventoryTypes->first() : null;
             $colors = ColorMaster::all();
             if($inventoryOrder->type == 1){
-                return view('pages.inventory_orders.system.edit', compact('inventoryOrder', 'inventoryTypes', 'colors'));
+                return view('pages.inventory_orders.system.edit', compact(
+                    'inventoryOrder',
+                    'inventoryTypes',
+                    'colors',
+                    'canManageAllInventory',
+                    'canSelectInventoryType',
+                    'singleInventoryType'
+                ));
             } else {
-                return view('pages.inventory_orders.custom.edit', compact('inventoryOrder', 'inventoryTypes', 'colors'));
+                return view('pages.inventory_orders.custom.edit', compact(
+                    'inventoryOrder',
+                    'inventoryTypes',
+                    'colors',
+                    'canManageAllInventory',
+                    'canSelectInventoryType',
+                    'singleInventoryType'
+                ));
             }
         } else {
             return redirect()->back()->with('error', 'Permission Error!');
@@ -52,12 +91,23 @@ class InventoryOrderController extends Controller
     {
         if (auth()->user()->can('edit inventory orders')) {
             try {
+                $user = auth()->user();
                 $inventoryOrder = InventoryOrderFacade::getOrderById($id);
                 if (!$inventoryOrder) {
                     return redirect()->back()->with('error', 'Order not found!');
                 }
+                if (!$user->canManageAllInventoryTypes()) {
+                    $allowedIds = $user->getInventoryTypeIds();
+                    $orderTypeIds = $inventoryOrder->inventoryOrderItems->pluck('inventory_type_id')->push($inventoryOrder->inventory_type_id)->filter()->unique()->all();
+                    if (empty(array_intersect($allowedIds, $orderTypeIds))) {
+                        return redirect()->back()->with('error', 'You do not have permission to update orders for this inventory type.');
+                    }
+                }
 
                 if ($inventoryOrder->type == 2) {
+                    if (!$user->canManageAllInventoryTypes() && !$request->filled('inventory_type_id')) {
+                        $request->merge(['inventory_type_id' => $user->getPrimaryInventoryTypeId()]);
+                    }
                     $request->validate([
                         'inventory_type_id' => 'required|integer|exists:inventory_types,id',
                         'description' => 'nullable|string|max:1000',
@@ -77,13 +127,46 @@ class InventoryOrderController extends Controller
                         'deleted_items' => 'nullable|array',
                         'deleted_items.*' => 'required|integer',
                     ]);
+
+                    if (!$user->canManageAllInventoryTypes() && !$user->hasInventoryType($request->inventory_type_id)) {
+                        return redirect()->back()->with('error', 'You do not have permission to assign this inventory type.')->withInput();
+                    }
                 } else {
+                    if (!$user->canManageAllInventoryTypes() && is_array($request->input('items'))) {
+                        $primaryInventoryTypeId = $user->getPrimaryInventoryTypeId();
+                        $normalizedItems = $request->input('items');
+                        foreach ($normalizedItems as $idx => $itemData) {
+                            if (empty($itemData['inventory_type_id']) && $primaryInventoryTypeId) {
+                                $normalizedItems[$idx]['inventory_type_id'] = $primaryInventoryTypeId;
+                            }
+                        }
+                        $request->merge(['items' => $normalizedItems]);
+                    }
+
                     $request->validate([
                         'description' => 'nullable|string|max:1000',
-                        'items' => 'required|array',
-                        'items.*.id' => 'required|integer|exists:inventory_order_items,id',
-                        'items.*.color_master_id' => 'nullable|integer|exists:mysql2.color_masters,id',
+                        'items' => 'required|array|min:1',
+                        'items.*.id' => 'nullable|integer|exists:inventory_order_items,id',
+                        'items.*.source_item_id' => 'required_without:items.*.id|nullable|integer|exists:inventory_order_items,id',
+                        'items.*.color_master_id' => 'required|integer|exists:mysql2.color_masters,id',
+                        'items.*.inventory_type_id' => 'required|integer|exists:inventory_types,id',
+                        'items.*.qty' => 'required|integer|min:1',
                     ]);
+
+                    if (!$user->canManageAllInventoryTypes()) {
+                        $requestedInventoryTypeIds = array_unique(array_map(
+                            function ($item) {
+                                return (int) ($item['inventory_type_id'] ?? 0);
+                            },
+                            $request->input('items', [])
+                        ));
+
+                        foreach ($requestedInventoryTypeIds as $invTypeId) {
+                            if (!$user->hasInventoryType($invTypeId)) {
+                                return redirect()->back()->with('error', 'You do not have permission to assign one or more selected inventory types.')->withInput();
+                            }
+                        }
+                    }
                 }
 
                 $inventoryOrder = InventoryOrderFacade::updateOrder($request->all(), $id);
@@ -147,21 +230,94 @@ class InventoryOrderController extends Controller
     {
         if (auth()->user()->can('manage inventory orders')) {
             try {
+                $user = auth()->user();
                 $ecOrder = InventoryOrderFacade::getEcOrderById($id);
                 $orderItems = InventoryOrderFacade::getEcOrderItemsByOrderId($id);
-                $inventoryTypes = InventoryTypeFacade::getAllActiveTypes();
+                $canManageAllInventory = $user->canManageAllInventoryTypes();
+                $inventoryTypes = $user->getAccessibleInventoryTypes();
+                $canSelectInventoryType = $canManageAllInventory || $inventoryTypes->count() > 1;
+                $singleInventoryType = !$canSelectInventoryType ? $inventoryTypes->first() : null;
                 $colors = ColorMaster::all();
 
                 if (!$ecOrder) {
                     return redirect()->route('inventory_orders.system.create')->with('error', 'Order not found!');
                 }
 
-                // Get the inventory_added_order for this EC order
-                $inventoryAddedOrder = \App\Models\InventoryAddedOrder::where('order_id', $id)
+                // Get the inventory_added_order for this EC order (only fully sent orders with status = 1 are allowed)
+                $inventoryAddedOrder = \App\Models\InventoryAddedOrder::with('items')
+                    ->where('order_id', $id)
                     ->where('status', 1)
                     ->first();
-                // dd(vars: $orderItems);
-                return view('pages.inventory_orders.system.order_details_approve', compact('ecOrder', 'orderItems', 'inventoryAddedOrder', 'inventoryTypes', 'colors'));
+
+                if (!$inventoryAddedOrder) {
+                    return redirect()->route('inventory_orders.system.create')
+                        ->with('error', 'This order is not ready to be received into inventory yet. All items must be sent to inventory first.');
+                }
+
+                $itemInventoryTypeMap = [];
+                foreach ($inventoryAddedOrder->items as $addedItem) {
+                    $itemInventoryTypeMap[(int) $addedItem->order_item_id] = (int) $addedItem->inventory_type_id;
+                }
+
+                // Expand order items by size details so each (product, size, qty) row can be split across colors
+                $approveRows = [];
+                foreach ($orderItems as $item) {
+                    $subProductName = $item->subProduct->product_name ?? 'N/A';
+                    $subProductNo = $item->subProduct->sub_product_no ?? '';
+                    $weight = ($item->product && $item->product->weight) ? number_format($item->product->weight, 0) : 'N/A';
+                    $unitPrice = (float) ($item->unit_price ?? ($item->subProduct->retailPrice->price ?? 0));
+                    $defaultInvId = $itemInventoryTypeMap[(int) $item->id]
+                        ?? ($inventoryAddedOrder->inventory_type_id ?? ($singleInventoryType->id ?? ''));
+
+                    if ($item->ecOrderItemDetails && $item->ecOrderItemDetails->count() > 0) {
+                        foreach ($item->ecOrderItemDetails as $detail) {
+                            $detailQty = $detail->qty > 0 ? (int) $detail->qty : (int) $detail->blanks;
+                            if ($detailQty <= 0) {
+                                continue;
+                            }
+                            $approveRows[] = [
+                                'ec_order_item_id'        => (int) $item->id,
+                                'ec_order_item_detail_id' => (int) $detail->id,
+                                'size_id'                 => (int) $detail->size_id,
+                                'size_name'               => $detail->size->size_name ?? 'N/A',
+                                'sub_product_name'        => $subProductName,
+                                'sub_product_no'          => $subProductNo,
+                                'weight'                  => $weight,
+                                'qty'                     => $detailQty,
+                                'unit_price'              => $unitPrice,
+                                'color_master_id'         => $item->color_master_id,
+                                'inventory_type_id'       => $defaultInvId,
+                            ];
+                        }
+                    } elseif (((int) ($item->quantity ?? $item->qty ?? 0)) > 0) {
+                        $approveRows[] = [
+                            'ec_order_item_id'        => (int) $item->id,
+                            'ec_order_item_detail_id' => '',
+                            'size_id'                 => (int) ($item->size_id ?? 0),
+                            'size_name'               => $item->size->size_name ?? 'N/A',
+                            'sub_product_name'        => $subProductName,
+                            'sub_product_no'          => $subProductNo,
+                            'weight'                  => $weight,
+                            'qty'                     => (int) ($item->quantity ?? $item->qty ?? 0),
+                            'unit_price'              => $unitPrice,
+                            'color_master_id'         => $item->color_master_id,
+                            'inventory_type_id'       => $defaultInvId,
+                        ];
+                    }
+                }
+
+                return view('pages.inventory_orders.system.order_details_approve', compact(
+                    'ecOrder',
+                    'orderItems',
+                    'approveRows',
+                    'inventoryAddedOrder',
+                    'itemInventoryTypeMap',
+                    'inventoryTypes',
+                    'colors',
+                    'canManageAllInventory',
+                    'canSelectInventoryType',
+                    'singleInventoryType'
+                ));
             } catch (\Throwable $th) {
                 return redirect()->route('inventory_orders.system.create')->with('error', $th->getMessage());
             }
@@ -184,21 +340,61 @@ class InventoryOrderController extends Controller
     {
         if (auth()->user()->can('manage inventory orders')) {
             try {
+                $user = auth()->user();
+
+                if (!$user->canManageAllInventoryTypes() && is_array($request->input('items'))) {
+                    $primaryInventoryTypeId = $user->getPrimaryInventoryTypeId();
+                    $normalizedItems = $request->input('items');
+                    foreach ($normalizedItems as $idx => $itemData) {
+                        if (empty($itemData['inventory_type_id']) && $primaryInventoryTypeId) {
+                            $normalizedItems[$idx]['inventory_type_id'] = $primaryInventoryTypeId;
+                        }
+                    }
+                    $request->merge(['items' => $normalizedItems]);
+                }
+
                 $request->validate([
                     'ec_order_id' => 'required|integer',
-                    'inventory_type_id' => 'required|integer|exists:inventory_types,id',
                     'description' => 'nullable|string|max:1000',
                     'items' => 'required|array|min:1',
                     'items.*.id' => 'required|integer',
+                    'items.*.detail_id' => 'nullable|integer',
+                    'items.*.size_id' => 'required|integer|min:1',
                     'items.*.color_master_id' => 'required|integer|exists:mysql2.color_masters,id',
+                    'items.*.inventory_type_id' => 'required|integer|exists:inventory_types,id',
+                    'items.*.qty' => 'required|integer|min:1',
                 ]);
+
+                if (!$user->canManageAllInventoryTypes()) {
+                    $requestedInventoryTypeIds = array_unique(array_map(
+                        function ($item) {
+                            return (int) ($item['inventory_type_id'] ?? 0);
+                        },
+                        $request->input('items', [])
+                    ));
+
+                    foreach ($requestedInventoryTypeIds as $invTypeId) {
+                        if (!$user->hasInventoryType($invTypeId)) {
+                            return redirect()->back()->with('error', 'You do not have permission to accept items for one or more selected inventory types.')->withInput();
+                        }
+                    }
+                }
+
+                $pendingSentOrder = InventoryAddedOrder::where('order_id', (int) $request->ec_order_id)
+                    ->where('status', 1)
+                    ->first();
+
+                if (!$pendingSentOrder) {
+                    return redirect()->route('inventory_orders.system.create')
+                        ->with('error', 'This order is not fully sent to inventory and cannot be accepted yet.');
+                }
 
                 DB::beginTransaction();
 
-                // Step 1: Create inventory_order and inventory_order_items with color_master_id, and mark EC order accepted
+                // Step 1: Create inventory_order and item-wise inventory_order_items with color_master_id & inventory_type_id, and mark EC order accepted
                 $inventoryOrder = InventoryOrderFacade::acceptSystemOrderWithColor($request->all());
 
-                // Step 2: Add items to master_stocks, log transactions, and mark inventory_order as in stock
+                // Step 2: Add items to master_stocks (using each item's inventory_type_id), log transactions, and mark inventory_order as in stock
                 InventoryOrderFacade::addSystemOrderToStock($inventoryOrder->id);
 
                 DB::commit();
@@ -217,6 +413,8 @@ class InventoryOrderController extends Controller
                 } catch (\Throwable $e) {
                     \Log::error("Failed to send system inventory order notification: " . $e->getMessage());
                 }
+
+                $this->sendInventoryOrderAddedToStockEmail((int) $inventoryOrder->id, 'System');
 
                 try {
                     $inventoryAddedOrder = InventoryAddedOrder::where('order_id', (int) $request->ec_order_id)->first();
@@ -272,6 +470,27 @@ class InventoryOrderController extends Controller
                 }
 
                 try {
+                    $rejectedInvTypeId = $inventoryAddedOrder?->inventory_type_id;
+                    $rejectedInvTypeName = $rejectedInvTypeId
+                        ? (InventoryType::find($rejectedInvTypeId)?->name ?? 'N/A')
+                        : 'N/A';
+
+                    email_Notify()->sendEmailFromTemplate('key_email_inventory_order_rejected', [
+                        'ecOrderId'     => (string) $request->ec_order_id,
+                        'rejectedBy'    => auth()->user()->name ?? 'Staff',
+                        'reason'        => $request->reason ?: 'No reason provided',
+                        'inventoryType' => $rejectedInvTypeName,
+                        'rejectedAt'    => now()->format('m/d/Y, h:i a'),
+                        'actionUrl'     => route('inventory_orders'),
+                        'additional_to' => $rejectedInvTypeId
+                            ? email_Notify()->getInventoryStaffEmails([(int) $rejectedInvTypeId])
+                            : [],
+                    ]);
+                } catch (\Throwable $emailEx) {
+                    \Log::error("Failed to send inventory order rejected email notification: " . $emailEx->getMessage());
+                }
+
+                try {
                     (new EncoreCloudNotificationService())->notifyInventoryOrderRejected(
                         (int) $request->ec_order_id,
                         $inventoryAddedOrder,
@@ -295,8 +514,17 @@ class InventoryOrderController extends Controller
     public function customCreate()
     {
         if (auth()->user()->can('manage inventory orders')) {
-            $inventoryTypes = InventoryTypeFacade::getAllActiveTypes();
-            return view('pages.inventory_orders.custom.create', compact('inventoryTypes'));
+            $user = auth()->user();
+            $canManageAllInventory = $user->canManageAllInventoryTypes();
+            $inventoryTypes = $user->getAccessibleInventoryTypes();
+            $canSelectInventoryType = $canManageAllInventory || $inventoryTypes->count() > 1;
+            $singleInventoryType = !$canSelectInventoryType ? $inventoryTypes->first() : null;
+            return view('pages.inventory_orders.custom.create', compact(
+                'inventoryTypes',
+                'canManageAllInventory',
+                'canSelectInventoryType',
+                'singleInventoryType'
+            ));
         } else {
             return redirect()->back()->with('error', 'Permission Error!');
         }
@@ -306,6 +534,11 @@ class InventoryOrderController extends Controller
     {
         if (auth()->user()->can('manage inventory orders')) {
             try {
+                $user = auth()->user();
+                if (!$user->canManageAllInventoryTypes() && !$request->filled('inventory_type_id')) {
+                    $request->merge(['inventory_type_id' => $user->getPrimaryInventoryTypeId()]);
+                }
+
                 $action = $request->input('action', 'draft');
                 $rules = [
                     'inventory_type_id' => 'required|integer|exists:inventory_types,id',
@@ -323,6 +556,10 @@ class InventoryOrderController extends Controller
                 }
 
                 $request->validate($rules);
+
+                if (!$user->canManageAllInventoryTypes() && !$user->hasInventoryType($request->inventory_type_id)) {
+                    return redirect()->back()->with('error', 'You do not have permission to create an order for this inventory type.')->withInput();
+                }
 
                 if ($action === 'stock') {
                     DB::beginTransaction();
@@ -350,6 +587,8 @@ class InventoryOrderController extends Controller
                         \Log::error("Failed to send custom inventory order stock notification: " . $e->getMessage());
                     }
 
+                    $this->sendInventoryOrderAddedToStockEmail((int) $inventoryOrder->id, 'Custom');
+
                     return redirect()->route('inventory_orders')->with('success', 'Custom inventory order created and added to stock successfully!');
                 }
 
@@ -370,6 +609,29 @@ class InventoryOrderController extends Controller
                     ]);
                 } catch (\Throwable $e) {
                     \Log::error("Failed to send custom inventory order created notification: " . $e->getMessage());
+                }
+
+                try {
+                    $createdInvTypeId = $inventoryOrder->inventory_type_id ?? $request->inventory_type_id;
+                    $createdInvTypeName = $createdInvTypeId
+                        ? (InventoryType::find($createdInvTypeId)?->name ?? 'N/A')
+                        : 'N/A';
+
+                    email_Notify()->sendEmailFromTemplate('key_email_inventory_order_created', [
+                        'inventoryOrderNo' => str_pad((string) $inventoryOrder->id, 4, '0', STR_PAD_LEFT),
+                        'orderType'        => 'Custom',
+                        'inventoryType'    => $createdInvTypeName,
+                        'itemsCount'       => (string) count($request->input('items', [])),
+                        'createdBy'        => auth()->user()->name ?? 'Staff',
+                        'description'      => $request->input('description') ?: 'No description provided.',
+                        'createdAt'        => now()->format('m/d/Y, h:i a'),
+                        'actionUrl'        => route('inventory_orders'),
+                        'additional_to'    => $createdInvTypeId
+                            ? email_Notify()->getInventoryStaffEmails([(int) $createdInvTypeId])
+                            : [],
+                    ]);
+                } catch (\Throwable $emailEx) {
+                    \Log::error("Failed to send custom inventory order created email notification: " . $emailEx->getMessage());
                 }
 
                 return redirect()->route('inventory_orders')->with('success', 'Custom inventory order created successfully!');
@@ -408,12 +670,56 @@ class InventoryOrderController extends Controller
                     \Log::error("Failed to send add-to-stock notification: " . $e->getMessage());
                 }
 
+                $this->sendInventoryOrderAddedToStockEmail((int) $id);
+
                 return redirect()->back()->with('success', 'Stock Updated With The Inventory Order');
             } catch (\Throwable $th) {
                 return redirect()->back()->with('error', $th->getMessage())->withInput();
             }
         } else {
             return redirect()->back()->with('error', 'Permission Error!');
+        }
+    }
+
+    /**
+     * Send email notification when an inventory order is added to stock.
+     */
+    private function sendInventoryOrderAddedToStockEmail(int $inventoryOrderId, ?string $defaultOrderType = null): void
+    {
+        try {
+            $order = InventoryOrder::with(['inventoryType', 'inventoryOrderItems.inventoryType'])
+                ->find($inventoryOrderId);
+
+            $inventoryTypeIds = [];
+            if ($order) {
+                foreach ($order->inventoryOrderItems as $item) {
+                    if (!empty($item->inventory_type_id)) {
+                        $inventoryTypeIds[] = (int) $item->inventory_type_id;
+                    }
+                }
+                if (empty($inventoryTypeIds) && !empty($order->inventory_type_id)) {
+                    $inventoryTypeIds[] = (int) $order->inventory_type_id;
+                }
+            }
+            $inventoryTypeIds = array_values(array_unique(array_filter($inventoryTypeIds)));
+
+            $inventoryTypeNames = $order ? implode(', ', $order->unique_inventory_type_names) : '';
+            $orderType = $defaultOrderType
+                ?: (($order && strtolower((string) $order->type) === 'custom') ? 'Custom' : 'System');
+            $itemsCount = $order ? (string) $order->inventoryOrderItems->count() : '0';
+
+            email_Notify()->sendEmailFromTemplate('key_email_inventory_order_added_to_stock', [
+                'inventoryOrderNo' => str_pad((string) $inventoryOrderId, 4, '0', STR_PAD_LEFT),
+                'orderType'        => $orderType,
+                'inventoryType'    => $inventoryTypeNames !== '' ? $inventoryTypeNames : 'N/A',
+                'itemsCount'       => $itemsCount,
+                'updatedBy'        => auth()->user()->name ?? 'Staff',
+                'updatedAt'        => now()->format('m/d/Y, h:i a'),
+                'actionUrl'        => route('inventory_orders'),
+                'additional_to'    => email_Notify()->getInventoryStaffEmails($inventoryTypeIds),
+            ]);
+        } catch (\Throwable $emailEx) {
+            \Log::error("Failed to send inventory order added-to-stock email notification for order #{$inventoryOrderId}: " . $emailEx->getMessage());
         }
     }
 

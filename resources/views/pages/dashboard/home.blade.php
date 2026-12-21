@@ -3,222 +3,83 @@
 @section('content')
 
     <style>
+        /* ===== Dashboard (shared theme) ===== */
+        .col-content > .row { margin-left: -8px !important; margin-right: -8px !important; }
+        .detail_card_padding { padding: 8px; }
+        .dash-card { height: 100%; padding: 14px 16px; background: #fff; border: 0 !important; border-radius: 6px; box-shadow: none !important; }
+        .dash-welcome { font-size: 22px; font-weight: 600; color: #14191D; }
+        .dash-sub { font-size: 14px; color: #8A9198; }
+
+        /* Stat cards */
+        .main_card_topic { font-size: 13px; font-weight: 600; text-transform: uppercase; color: #14191D; }
+        .dash-value { display: block; margin-top: 6px; font-size: 26px; font-weight: 600; color: #14191D; line-height: 1.2; }
+        .dash-card a { color: #8A9198 !important; }
+        .dash-card a:hover { color: #14191D !important; }
+        .pending_color_box, .order_color_box, .out_stock_color_box { width: 8px; height: 8px; border-radius: 2px; }
+        .pending_color_box { background-color: #47D6B6; }
+        .order_color_box { background-color: #ABFF7D; }
+        .out_stock_color_box { background-color: #FF2D6F; }
+        .card_center { display: flex; align-items: center; flex-wrap: wrap; }
+
+        /* Card titles */
+        .dash-title, .most_selling_product_topic { margin: 0; font-size: 16px; font-weight: 600; text-transform: uppercase; color: #14191D; }
+        .popular_product_top { padding-bottom: 10px; border-bottom: 1px solid #ECEDEE; }
+
+        /* Search box */
+        #search_input { height: 38px !important; border: 1px solid #E1E3E5; border-radius: 4px; font-size: 14px !important; color: #14191D !important; box-shadow: none; }
+        #search_input:focus { border-color: #47D6B6; }
+
+        /* Period dropdowns as chips */
         .top_main_cards {
-            background-color: transparent;
-            border-color: unset;
-            border: unset;
-            box-shadow: unset;
-            font-size: revert;
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");
+            appearance: none; padding: 4px 26px 4px 12px !important; border: 1px solid #E1E3E5 !important; border-radius: 20px !important;
+            background: #F4F5F6 var(--chev) right 10px center / 9px no-repeat; font-size: 13px; color: #333F48; cursor: pointer; outline: 0;
         }
+        .top_main_cards:focus { border-color: #47D6B6 !important; }
 
-        .detail_card_padding {
-            padding: 8px;
+        /* Table */
+        #recent_pending_table { min-width: 800px; margin: 0; }
+        #recent_pending_table > :not(:first-child) { border-top: 0 !important; }
+        .table_header_text { background: #6F6F6F !important; color: #fff !important; border: 0 !important; padding: 12px 10px !important; font-size: 13px; font-weight: 600; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+        .table_body_text, .table_body_text_2 { color: #14191D !important; font-size: 14px; padding: 10px !important; border: 0 !important; vertical-align: middle !important; }
+        #pending_orders tr { border-bottom: 1px solid #ECEDEE; }
+        .order_id_link { color: #14191D !important; font-weight: 600; text-decoration: none !important; }
+        .order_id_link:hover { color: #2fb698 !important; }
+
+        /* Search results dropdown */
+        .search-result-item { display: flex; align-items: center; padding: 12px 16px; text-decoration: none !important; color: #1e293b !important; border-bottom: 1px solid #f1f5f9; transition: background-color .2s ease; }
+        .search-result-item:last-child { border-bottom: none; }
+        .search-result-item:hover { background-color: #f8fafc; }
+        .search-result-img { width: 40px; height: 40px; margin-right: 12px; flex-shrink: 0; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0; }
+        .search-result-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .search-result-name { font-size: 13px; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .search-result-meta { margin-top: 2px; font-size: 11px; color: #64748b; }
+        .search-result-stock { flex-shrink: 0; text-align: right; padding-left: 10px; }
+        .search-result-stock-pill { display: inline-block; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .search-result-stock-pill.in-stock { background-color: #ecfdf5; color: #10b981; }
+        .search-result-stock-pill.out-of-stock { background-color: #fef2f2; color: #ef4444; }
+        .highlight-text { padding: 0 1px; border-radius: 2px; background-color: #fffbeb; color: #d97706; font-weight: 600; }
+
+        @media (max-width: 1440px) {
+            .dash-value { font-size: 24px; }
+            .dash-welcome { font-size: 20px; }
         }
-
-        .main_card_topic {
-            font-weight: 200;
+        .btn-go-to-pos {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 999px;
             font-size: 14px;
-        }
-
-        .card_per {
-            color: #03AF28;
-            font-size: 12px;
-        }
-
-        .card_per_red {
-            color: #FF0004;
-            font-size: 12px;
-        }
-
-        .pending_color_box {
-            border-radius: 2px;
-            background-color: #47D6B6;
-            width: 7px;
-            height: 7px;
-        }
-
-        .order_color_box {
-            border-radius: 2px;
-            background-color: #ABFF7D;
-            width: 7px;
-            height: 7px;
-        }
-
-        .out_stock_color_box {
-            border-radius: 2px;
-            background-color: #FF2D6F;
-            width: 7px;
-            height: 7px;
-        }
-
-        .card_center {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .popular_product_top {
-            padding-bottom: 10px;
-            border-bottom: 1px solid rgb(230, 230, 230);
-        }
-
-        .table_header_text {
-            border: unset;
-            background-color: #333F48 !important;
-            color: white !important;
-            font-size: 11px;
-            font-weight: 400;
-        }
-
-        .table thead th {
-            border: unset !important;
-        }
-
-        .table_body_text {
-            border: unset !important;
-            vertical-align: middle;
-        }
-
-        .order_id_link {
-            color: #14191D !important;
-            font-size: 12px;
             font-weight: 600;
-            text-decoration: unset !important;
-        }
-
-        .table_body_text_2 {
-            color: #14191D !important;
-            font-size: 12px;
-            font-weight: 300;
-            border: unset !important;
-            vertical-align: middle !important;
-        }
-
-        .paid_card {
-            background-color: #EEFEC6;
-            padding: 3px 10px;
-            color: #84994F;
-            border-radius: 9px;
-        }
-
-        .unfulfilled_card {
-            color: #F4991A;
-            background-color: #FFECD1;
-            padding: 3px 10px;
-            border-radius: 9px;
-        }
-
-        /* modal Css */
-        .modal_gray_card {
-            margin-top: 5px;
-            padding: 5px;
-            background-color: #858585;
-        }
-
-        .font_12_white {
-            color: white;
-            font-size: 12px;
-        }
-
-        .modal_width {
-            min-width: 70%;
-        }
-
-        .modal_details_1 {
-            color: #555555;
-            font-size: 12px;
-            padding: 10px 0px;
-        }
-
-        .modal_details_2 {
-            /* color: #555555; */
-            font-size: 12px;
-            padding: 10px 0px;
-        }
-
-        /* End modal Css */
-
-        /* Search results dropdown styling */
-        .search-result-item {
-            display: flex;
-            align-items: center;
-            padding: 12px 16px;
-            text-decoration: none !important;
-            color: #1e293b !important;
-            border-bottom: 1px solid #f1f5f9;
-            transition: background-color 0.2s ease;
-        }
-
-        .search-result-item:last-child {
-            border-bottom: none;
-        }
-
-        .search-result-item:hover {
-            background-color: #f8fafc;
-        }
-
-        .search-result-img {
-            width: 40px;
-            height: 40px;
-            object-fit: cover;
-            border-radius: 6px;
-            border: 1px solid #e2e8f0;
-            margin-right: 12px;
-            flex-shrink: 0;
-        }
-
-        .search-result-info {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .search-result-name {
-            font-size: 13px;
-            font-weight: 600;
-            color: #0f172a;
             white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
         }
-
-        .search-result-meta {
-            font-size: 11px;
-            color: #64748b;
-            margin-top: 2px;
-        }
-
-        .search-result-stock {
-            flex-shrink: 0;
-            text-align: right;
-            padding-left: 10px;
-        }
-
-        .search-result-stock-pill {
-            font-size: 11px;
-            font-weight: 600;
-            padding: 4px 8px;
-            border-radius: 12px;
-            display: inline-block;
-        }
-
-        .search-result-stock-pill.in-stock {
-            background-color: #ecfdf5;
-            color: #10b981;
-        }
-
-        .search-result-stock-pill.out-of-stock {
-            background-color: #fef2f2;
-            color: #ef4444;
-        }
-
-        .highlight-text {
-            background-color: #fffbeb;
-            color: #d97706;
-            font-weight: 700;
-            padding: 0 1px;
-            border-radius: 2px;
+        .btn-go-to-pos:hover{
+            background: #fde68a;
+            color: #92400e;
+            border: 1px solid #fef3c7;
         }
     </style>
     @section('topic')
@@ -231,10 +92,10 @@
         <div class="row" style="margin: unset">
             <div class="col-md-3 col-sm-12">
                 <div>
-                    <span style="font-size: 19px;">Welcome Back, {{ Auth::user()->name }}!</span>
+                    <span class="dash-welcome">Welcome Back, {{ Auth::user()->name }}!</span>
                 </div>
                 <div>
-                    <span style="font-size: 13px; font-weight: 300;">Here's what happening with your store today</span>
+                    <span class="dash-sub">Here's what happening with your store today</span>
                 </div>
             </div>
 
@@ -261,6 +122,9 @@
 
             <div class="col-md-3 col-sm-12 d-flex align-items-center justify-content-end">
                 <div class="col-auto">
+                    <a href="{{ route('posDashboard') }}" class="btn btn-go-to-pos" target="_blank">Go to POS</a>
+                </div>
+                <div class="col-auto">
                     <select name="top_main_cards" id="top_main_cards" class="top_main_cards">
                         <option value="this_month" selected>This Month</option>
                         <option value="this_year">This Year</option>
@@ -273,7 +137,7 @@
     <div class="col-lg-12 col-content">
         <div class="row" style="margin: unset">
             <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding">
-                <div class="card" style="padding: 10px; border: 1px solid #D9D9D9;">
+                <div class="card dash-card">
                     <div class="row " style="margin: unset;">
                         <div class="col-auto">
                             <span class="main_card_topic">POS Orders</span>
@@ -284,7 +148,7 @@
                             </a>
                         </div>
                         <div>
-                            <span id="pos_orders_val" style="font-size: 25px;">$0.00</span>
+                            <span id="pos_orders_val" class="dash-value">$0.00</span>
                         </div>
                         {{-- <div class="col-auto" style="padding-top: 4px;">
                             <span><i class="fa fas fa-sort-up"></i></span>
@@ -297,7 +161,7 @@
             </div>
 
             <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding">
-                <div class="card" style="padding: 10px; border: 1px solid #D9D9D9;">
+                <div class="card dash-card">
                     <div class="row card_center" style="margin: unset;">
                         <div class="col-auto" style="padding: unset;">
                             <div class="pending_color_box"></div>
@@ -311,7 +175,7 @@
                             </a>
                         </div>
                         <div>
-                            <span id="ecom_orders_val" style="font-size: 25px;">$0.00</span>
+                            <span id="ecom_orders_val" class="dash-value">$0.00</span>
                         </div>
                         {{-- <div class="col-auto" style="padding-top: 4px;">
                             <span><i class="fa fas fa-sort-up"></i></span>
@@ -325,7 +189,7 @@
 
 
             <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding">
-                <div class="card" style="padding: 10px; border: 1px solid #D9D9D9;">
+                <div class="card dash-card">
                     <div class="row card_center" style="margin: unset;">
                         <div class="col-auto" style="padding: unset;">
                             <div class="order_color_box"></div>
@@ -339,7 +203,7 @@
                             </a>
                         </div>
                         <div>
-                            <span id="total_orders_val" style="font-size: 25px;">0</span>
+                            <span id="total_orders_val" class="dash-value">0</span>
                         </div>
                         {{-- <div class="col-auto" style="padding-top: 4px;">
                             <span><i class="fa fas fa-sort-up"></i></span>
@@ -352,7 +216,7 @@
             </div>
 
             <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding">
-                <div class="card" style="padding: 10px; border: 1px solid #D9D9D9;">
+                <div class="card dash-card">
                     <div class="row card_center" style="margin: unset;">
                         <div class="col-auto" style="padding: unset;">
                             <div class="out_stock_color_box"></div>
@@ -366,7 +230,7 @@
                             </a>
                         </div>
                         <div>
-                            <span id="out_of_stock_val" style="font-size: 25px;">0</span>
+                            <span id="out_of_stock_val" class="dash-value">0</span>
                         </div>
                         {{-- <div class="col-auto" style="padding-top: 4px;">
                             <span><i class="fa fas fa-sort-up"></i></span>
@@ -384,20 +248,17 @@
     <div class="col-lg-12 col-content">
         <div class="row" style="margin: unset">
             <div class="col-lg-9 col-md-12 col-sm-12 mb-3 detail_card_padding" style="margin-bottom: unset !important;">
-                <div class="card"
-                    style="padding: 15px; box-shadow: 0px 2px 6px 0px #0D0A2C14; border: unset; height: 100%;">
+                <div class="card dash-card">
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                        <h2 style="margin: 0; font-size: 18px;">Summary</h2>
+                        <h2 class="dash-title">Summary</h2>
                         <div>
-                            <select id="summary_chart_period" class="top_main_cards"
-                                style="padding: 4px 8px; border-radius: 6px; border: 1px solid #ccc;">
+                            <select id="summary_chart_period" class="top_main_cards">
                                 <option value="this_month">THIS MONTH</option>
                                 <option value="this_year">THIS YEAR</option>
                             </select>
 
-                            <select id="summary_chart_interval" class="top_main_cards"
-                                style="padding: 4px 8px; border-radius: 6px; border: 1px solid #ccc;">
+                            <select id="summary_chart_interval" class="top_main_cards">
                                 <option value="weekly">WEEKLY</option>
                                 <option value="daily">DAILY</option>
                             </select>
@@ -408,8 +269,7 @@
             </div>
 
             <div class="col-lg-3 col-md-12 col-sm-12 detail_card_padding">
-                <div class="card"
-                    style="padding: 10px; box-shadow: 0px 2px 6px 0px #0D0A2C14; border: unset; height: 100%;">
+                <div class="card dash-card">
                     <div class="row card_center popular_product_top" style="margin: unset;">
                         <div class="col-auto">
                             <span class="most_selling_product_topic">Most Selling Products</span>
@@ -455,11 +315,11 @@
 
         <div class="row" style="margin: unset">
             <div class="col-lg-12 col-md-12 col-sm-12 detail_card_padding">
-                <div class="card" style="padding: 10px; box-shadow: 0px 2px 6px 0px #0D0A2C14; border: unset;">
+                <div class="card dash-card">
                     <div class="row card_center"
                         style="margin: unset; display:flex; justify-content:space-between; align-items:center;">
                         <div class="col-auto">
-                            <h2 style="margin:0; font-size:18px;">Unfulfilled Order</h2>
+                            <h2 class="dash-title">Unfulfilled Orders</h2>
                         </div>
                         <div class="col-auto ml-auto">
                             <a href="{{ route('orders', ['status' => '0']) }}" style="color: inherit;">
@@ -468,17 +328,18 @@
                         </div>
                     </div>
 
-                    <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
+                    <div class="recent_order overflow-auto mt-3">
                         <table class="table align-items-center" id="recent_pending_table" style="min-width: 100%;">
-                            <thead style="background-color: #717070;">
+                            <thead>
+                                <tr>
                                 <th scope="col" class="table_header_text">Order ID</th>
                                 <th scope="col" class="table_header_text">Date</th>
                                 <th scope="col" class="table_header_text">Customer</th>
                                 <th scope="col" class="table_header_text" style="text-align: right;"> Total Amount</th>
                                 <th scope="col" class="table_header_text" style="text-align: right;">Items</th>
                                 <th scope="col" class="table_header_text">Payment Status</th>
-                                <th scope="col" class="table_header_text" style="text-align: center;">Fulfillment Status
-                                </th>
+                                <th scope="col" class="table_header_text" style="text-align: center;">Fulfillment Status</th>
+                                </tr>
                             </thead>
 
                             <tbody id="pending_orders">

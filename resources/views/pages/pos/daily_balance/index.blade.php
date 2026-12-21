@@ -26,7 +26,7 @@
 
     .daily_title {
         font-size: 22px;
-        font-weight: 700;
+        font-weight: 600;
         color: #212529;
         margin: 0;
     }
@@ -51,7 +51,7 @@
 
     .balance_card_title {
         font-size: 17px;
-        font-weight: 700;
+        font-weight: 600;
         margin-bottom: 18px;
         color: #1e293b;
         display: flex;
@@ -112,7 +112,7 @@
 
     .summary_total {
         font-size: 16px;
-        font-weight: 700;
+        font-weight: 600;
         color: rgba(179, 70, 70, 1);
     }
 
@@ -148,7 +148,7 @@
         height: 44px;
         padding: 0 24px;
         border-radius: 9px;
-        font-weight: 700;
+        font-weight: 600;
         font-size: 14px;
         transition: 0.2s;
         cursor: pointer;
@@ -196,7 +196,7 @@
 
     .auth_panel_override_title {
         font-size: 13px;
-        font-weight: 700;
+        font-weight: 600;
         color: #92400e;
         margin-bottom: 8px;
         display: flex;
@@ -245,7 +245,7 @@
         padding: 3px 10px;
         border-radius: 999px;
         font-size: 11px;
-        font-weight: 700;
+        font-weight: 600;
     }
 
     .status_chip_open {
@@ -622,7 +622,7 @@
 
             <!-- RECENT HISTORY -->
             <div class="mt-4 pt-3 border-top">
-                <h5 style="font-size:17px; font-weight:700; color:#212529; margin-bottom:14px;">
+                <h5 style="font-size:17px; font-weight:600; color:#212529; margin-bottom:14px;">
                     <i class="fa-solid fa-clock-rotate-left me-1"></i> Recent Daily Balance History
                 </h5>
                 <div class="table-responsive">

@@ -632,7 +632,7 @@
 
                             <div style="
                                 font-size:22px;
-                                font-weight:700;
+                                font-weight:600;
                             ">
                                 Order #${order.id}
                             </div>
@@ -801,7 +801,7 @@
 
                                 <span style="
                                     font-size:17px;
-                                    font-weight:700;
+                                    font-weight:600;
                                 ">
                                     ${order.has_returns ? 'Net Order Total' : 'Final Total'}
                                 </span>
@@ -834,7 +834,7 @@
                         ${(order.returns && order.returns.length > 0) ? `
                         <!-- RETURN & EXCHANGE HISTORY -->
                         <div class="pos-return-history-box">
-                            <div style="font-size:13px; font-weight:700; color:#1e293b; margin-bottom:8px;">
+                            <div style="font-size:13px; font-weight:600; color:#1e293b; margin-bottom:8px;">
                                 <i class="fa-solid fa-clock-rotate-left me-1"></i> Return &amp; Exchange History (${order.returns.length})
                             </div>
                             ${order.returns.map(ret => {
@@ -842,10 +842,10 @@
                                 let badgeClass = ret.return_type === 'exchange' ? 'pos-status-exchanged' : 'pos-status-full';
                                 let badgeLabel = ret.return_type === 'exchange' ? 'Exchange' : 'Refund';
                                 let netText = Number(ret.refunded_amount || 0) > 0
-                                    ? `<span style="color:#b91c1c; font-weight:700;">Refunded $${Number(ret.refunded_amount).toFixed(2)} (${(ret.settlement_method || '').toUpperCase()})</span>`
+                                    ? `<span style="color:#b91c1c; font-weight:600;">Refunded $${Number(ret.refunded_amount).toFixed(2)} (${(ret.settlement_method || '').toUpperCase()})</span>`
                                     : (Number(ret.additional_paid_amount || 0) > 0
-                                        ? `<span style="color:#15803d; font-weight:700;">Collected $${(Number(ret.additional_paid_amount) + Number(ret.processing_fee || 0)).toFixed(2)} (${(ret.settlement_method || '').toUpperCase()})</span>`
-                                        : `<span style="color:#065f46; font-weight:700;">Even Exchange ($0.00)</span>`);
+                                        ? `<span style="color:#15803d; font-weight:600;">Collected $${(Number(ret.additional_paid_amount) + Number(ret.processing_fee || 0)).toFixed(2)} (${(ret.settlement_method || '').toUpperCase()})</span>`
+                                        : `<span style="color:#065f46; font-weight:600;">Even Exchange ($0.00)</span>`);
                                 let netTax = Number(ret.net_tax_amount ?? (Number(ret.exchange_tax || 0) - Number(ret.returned_tax || 0)));
                                 let taxLine = Math.abs(netTax) >= 0.01
                                     ? `<div style="color:#92400e; font-size:11px; margin-top:2px;">${netTax < 0 ? 'Tax Refunded' : 'Tax Collected'}: ${netTax < 0 ? '-' : '+'}$${Math.abs(netTax).toFixed(2)}</div>`
@@ -857,9 +857,14 @@
                                                 <strong>${ret.return_no}</strong>
                                                 <span class="pos-status-pill ${badgeClass}">${badgeLabel}</span>
                                             </div>
-                                            <a href="${receiptUrl}" target="_blank" style="font-size:11px; font-weight:600; color:#0d6efd; text-decoration:none;">
-                                                <i class="fa-solid fa-receipt"></i> Receipt
-                                            </a>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <a href="javascript:void(0)" class="sendReturnEBillBtn" data-return-id="${ret.id}" data-return-no="${ret.return_no}" style="font-size:11px; font-weight:600; color:#111518; text-decoration:none;">
+                                                    <i class="fa-regular fa-envelope"></i> E-Bill
+                                                </a>
+                                                <a href="${receiptUrl}" target="_blank" style="font-size:11px; font-weight:600; color:#0d6efd; text-decoration:none;">
+                                                    <i class="fa-solid fa-receipt"></i> Receipt
+                                                </a>
+                                            </div>
                                         </div>
                                         <div style="color:#64748b; font-size:11px; margin-bottom:4px;">
                                             ${new Date(ret.created_at).toLocaleDateString('en-US')}
@@ -938,6 +943,57 @@ $(document).on('click', '.openEBillModal', function () {
     // OPEN MODAL
     $('#emailModal').css('display', 'flex');
 
+});
+
+// =========================
+// SEND RETURN / EXCHANGE E-BILL
+// =========================
+
+$(document).on('click', '.sendReturnEBillBtn', function () {
+    let returnId = $(this).data('return-id');
+    let returnNo = $(this).data('return-no');
+
+    PosSwal.fire({
+        icon: 'info',
+        title: `Send Return E-Bill (${returnNo})`,
+        text: 'Enter the customer email address to send the Return / Exchange E-Bill receipt.',
+        input: 'email',
+        inputPlaceholder: 'customer@email.com',
+        showCancelButton: true,
+        confirmButtonText: 'Send E-Bill',
+        cancelButtonText: 'Cancel',
+        inputValidator: (value) => {
+            if (!value) {
+                return 'Please enter a customer email address.';
+            }
+        }
+    }).then((result) => {
+        if (!result.isConfirmed || !result.value) return;
+
+        let url = "{{ route('posOrder.return.sendEBill', ':retId') }}".replace(':retId', returnId);
+        showEncoreLoader();
+
+        $.ajax({
+            url: url,
+            method: 'POST',
+            data: {
+                _token: $('meta[name="csrf-token"]').attr('content'),
+                email: result.value
+            },
+            success: function (res) {
+                hideEncoreLoader();
+                posAlert(
+                    res.success === false ? 'error' : 'success',
+                    res.success === false ? 'Sending Failed' : 'Return E-Bill Sent',
+                    res.message || 'Return E-Bill sent successfully.'
+                );
+            },
+            error: function (xhr) {
+                hideEncoreLoader();
+                posAlert('error', 'Sending Failed', xhr.responseJSON?.message || 'Failed to send Return E-Bill.');
+            }
+        });
+    });
 });
 
 // =========================

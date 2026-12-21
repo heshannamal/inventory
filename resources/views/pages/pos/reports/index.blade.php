@@ -45,7 +45,7 @@
 
 .summary_value{
     font-size:28px;
-    font-weight:700;
+    font-weight:600;
 }
 
 .report_tabs{

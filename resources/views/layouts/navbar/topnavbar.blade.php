@@ -26,7 +26,7 @@
 
     .logo {
         font-size: 1.5rem;
-        font-weight: bold;
+        font-weight: 600;
         color: #333;
         padding-left: 30px;
         padding-right: 20px;

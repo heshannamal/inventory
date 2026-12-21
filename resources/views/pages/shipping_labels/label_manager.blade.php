@@ -25,7 +25,7 @@
     .label-page-title {
         margin: 0;
         font-size: 18px;
-        font-weight: 700;
+        font-weight: 600;
         color: #333F48;
     }
 
@@ -131,7 +131,7 @@
     .label-bulk-fee-total {
         margin-top: 5px;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 600;
         color: #117a65;
     }
 
@@ -180,14 +180,14 @@
 
     .label-order {
         font-size: 15px;
-        font-weight: 700;
+        font-weight: 600;
         color: #333F48;
     }
 
     .label-order-link {
         color: #333F48 !important;
         text-decoration: none !important;
-        font-weight: 700;
+        font-weight: 600;
         display: inline-flex;
         align-items: center;
         gap: 5px;
@@ -203,7 +203,7 @@
         padding: 4px 9px;
         border-radius: 14px;
         font-size: 10px;
-        font-weight: 700;
+        font-weight: 600;
         text-transform: uppercase;
     }
 
@@ -291,7 +291,7 @@
         color: #9aa3ad;
         text-transform: uppercase;
         font-size: 9px;
-        font-weight: 700;
+        font-weight: 600;
         letter-spacing: .04em;
     }
 
@@ -311,7 +311,7 @@
 
     .label-section-title {
         font-size: 11px;
-        font-weight: 700;
+        font-weight: 600;
         color: #333F48;
         text-transform: uppercase;
         letter-spacing: .04em;
@@ -389,7 +389,7 @@
         background: #e8f8f3;
         color: #117a65;
         font-size: 11px;
-        font-weight: 700;
+        font-weight: 600;
         white-space: nowrap;
     }
 
@@ -419,7 +419,7 @@
 
     .label-fee-title {
         font-size: 11px;
-        font-weight: 700;
+        font-weight: 600;
         color: #333F48;
         text-transform: uppercase;
         letter-spacing: .04em;
@@ -429,7 +429,7 @@
     .label-fee-amount {
         font-size: 22px;
         line-height: 1.1;
-        font-weight: 700;
+        font-weight: 600;
         color: #117a65;
     }
 
@@ -785,10 +785,11 @@
                                     </div>
 
                                     <div class="label-field">
-                                        <label>Phone</label>
+                                        <label>Phone (digits only, e.g. +18885014999)</label>
                                         <input type="text"
                                                name="recipient_phone"
-                                               value="{{ $profile->recipient_phone }}">
+                                               value="{{ $profile->recipient_phone }}"
+                                               placeholder="e.g. +18885014999 or 8885014999">
                                     </div>
 
                                     <div class="label-field wide">
@@ -898,7 +899,7 @@
                             <div class="label-form-actions">
                                 <button type="submit"
                                         formaction="{{ route('usps.label.save-draft', ['id' => $shipment->id]) }}"
-                                        class="label-btn">
+                                        class="label-btn js-save-draft">
                                     <i class="fa fa-save"></i> Save Draft
                                 </button>
 
@@ -1289,6 +1290,51 @@
         }
     }
 
+    const uspsPhoneRegex = /^(?:\+?[1-9][0-9]{7,14}|[0-9]{6,15})$/;
+    const uspsPhoneErrorMessage = 'Recipient phone must contain digits only with an optional leading + (e.g. +18885014999 or 8885014999). Spaces, hyphens, and parentheses are not allowed.';
+
+    function validateUspsPhoneField(form) {
+        const $input = $(form).find('[name="recipient_phone"]').first();
+        if (!$input.length) return true;
+
+        const value = String($input.val() || '').trim();
+        if (value === '') return true;
+
+        if (!uspsPhoneRegex.test(value)) {
+            showLabelValidationError(form, 'recipient_phone', uspsPhoneErrorMessage);
+            return false;
+        }
+
+        return true;
+    }
+
+    function showValidationErrorsFromResponse(form, data, defaultMessage) {
+        const preferredField = (data && data.field) ? data.field : null;
+        let firstField = preferredField;
+        let firstMessage = (data && data.message) ? data.message : (defaultMessage || 'Please check the label fields and try again.');
+
+        if (data && data.errors && typeof data.errors === 'object') {
+            const keys = Object.keys(data.errors);
+            keys.forEach(function (key, index) {
+                const rawMsg = Array.isArray(data.errors[key]) ? data.errors[key][0] : data.errors[key];
+                const friendlyMsg = friendlyValidationFallback(key, rawMsg);
+                showLabelValidationError(form, key, friendlyMsg);
+                if (index === 0 && !preferredField) {
+                    firstField = key;
+                    firstMessage = friendlyMsg;
+                } else if (preferredField && key === preferredField) {
+                    firstField = key;
+                    firstMessage = friendlyMsg;
+                }
+            });
+        } else if (firstField) {
+            firstMessage = friendlyValidationFallback(firstField, firstMessage);
+            showLabelValidationError(form, firstField, firstMessage);
+        }
+
+        return { field: firstField, message: firstMessage };
+    }
+
     function friendlyValidationFallback(field, message) {
         if (message && message.indexOf('validation.') !== 0) {
             return message;
@@ -1296,6 +1342,7 @@
         const fallback = {
             recipient_state: 'Recipient state must be exactly 2 letters, for example CA.',
             recipient_zip: 'Recipient ZIP code must be 5 digits or ZIP+4.',
+            recipient_phone: uspsPhoneErrorMessage,
             recipient_email: 'Recipient email must be a valid email address.',
             weight_lb: 'Package weight must be between 0.01 and 70 lb.',
             length_in: 'Package length must be between 0.1 and 130 in.',
@@ -1332,22 +1379,8 @@
             const data = await response.json();
 
             if (!response.ok || !data.success) {
-                let field = data.field || null;
-                let message = data.message || 'Unable to get USPS postage.';
-
-                if (data.errors) {
-                    const firstKey = field || Object.keys(data.errors)[0];
-                    if (firstKey && data.errors[firstKey] && data.errors[firstKey][0]) {
-                        field = firstKey;
-                        message = data.errors[firstKey][0];
-                    }
-                }
-
-                message = friendlyValidationFallback(field, message);
-                if (field) {
-                    showLabelValidationError(form, field, message);
-                }
-                setLabelFeeState(form, 'error', null, message);
+                const parsed = showValidationErrorsFromResponse(form, data, 'Unable to get USPS postage.');
+                setLabelFeeState(form, 'error', null, parsed.message);
                 return false;
             }
 
@@ -1376,6 +1409,10 @@
         const $input = $form.find('[name="' + fieldName + '"]').first();
         $input.removeClass('is-invalid');
         $input.closest('.label-field').find('.label-field-error').remove();
+
+        if (fieldName === 'recipient_phone') {
+            validateUspsPhoneField(form);
+        }
 
         setLabelFeeState(form, 'stale', null, 'Details changed. Refreshing the USPS fee.');
         queueLabelQuote(form);
@@ -1523,19 +1560,77 @@
         }
 
         if (!response.ok || !data.success) {
-            let message = data.message || 'Unable to save the selected USPS label draft.';
-            if (data.errors) {
-                const firstKey = Object.keys(data.errors)[0];
-                if (firstKey && data.errors[firstKey] && data.errors[firstKey][0]) {
-                    message = data.errors[firstKey][0];
-                }
-            }
-            throw new Error(message);
+            const parsed = showValidationErrorsFromResponse(form, data, 'Unable to save the selected USPS label draft.');
+            throw new Error(parsed.message);
         }
 
         $(form).attr('data-dirty', '0');
         return data;
     }
+
+    $(document).on('click', '.js-save-draft', async function (e) {
+        e.preventDefault();
+        const button = this;
+        const form = button.form || $(button).closest('.label-create-form').get(0);
+        if (!form) return;
+
+        clearLabelValidationErrors(form);
+
+        if (!form.reportValidity()) {
+            return;
+        }
+
+        if (!validateUspsPhoneField(form)) {
+            $(form).find('[name="recipient_phone"]').first().focus();
+            setLabelFeeState(form, 'error', null, uspsPhoneErrorMessage);
+            return;
+        }
+
+        const $button = $(button);
+        const originalHtml = $button.html();
+        $button.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Saving...');
+
+        try {
+            const response = await fetch($(form).data('save-url'), {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: new FormData(form)
+            });
+
+            let data = {};
+            try {
+                data = await response.json();
+            } catch (err) {
+                data = {};
+            }
+
+            if (!response.ok || !data.success) {
+                const parsed = showValidationErrorsFromResponse(form, data, 'Unable to save USPS label draft.');
+                setLabelFeeState(form, 'error', null, parsed.message);
+                if (parsed.field) {
+                    $(form).find('[name="' + parsed.field + '"]').first().focus();
+                }
+                return;
+            }
+
+            $(form).attr('data-dirty', '0');
+            updateBulkFeeSummary();
+            Swal.fire({
+                title: 'Draft Saved',
+                text: data.message || 'USPS label draft saved.',
+                icon: 'success',
+                timer: 1600,
+                showConfirmButton: false
+            });
+        } catch (error) {
+            Swal.fire('Error', (error && error.message) ? error.message : 'Unable to save USPS label draft.', 'error');
+        } finally {
+            $button.prop('disabled', false).html(originalHtml);
+        }
+    });
 
     function getSelectedPostageTotal(forms) {
         let total = 0;
@@ -1783,6 +1878,13 @@
         const form = button.form;
 
         if (!form || !form.reportValidity()) {
+            return;
+        }
+
+        if (!validateUspsPhoneField(form)) {
+            e.preventDefault();
+            $(form).find('[name="recipient_phone"]').first().focus();
+            setLabelFeeState(form, 'error', null, uspsPhoneErrorMessage);
             return;
         }
 

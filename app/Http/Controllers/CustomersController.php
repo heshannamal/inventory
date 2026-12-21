@@ -20,11 +20,21 @@ class CustomersController extends Controller
     public function customers(Request $request)
     {
         if(auth()->user()->can('manage customers')){
+            $user = auth()->user();
+            $canManageAllInventory = $user->canManageAllInventoryTypes();
+            $inventoryTypes = $user->getAccessibleInventoryTypes();
+            $canSelectInventoryType = $canManageAllInventory || $inventoryTypes->count() > 1;
             $customers = CustomerFacade::getPaginatedCustomers($request);
             $usHelper = $this;
             $countries = Country::all();
-            $inventoryTypes = InventoryTypeFacade::getAllActiveTypes();
-            return view('pages.customers.index', compact('customers', 'countries', 'inventoryTypes', 'usHelper'));
+            return view('pages.customers.index', compact(
+                'customers',
+                'countries',
+                'inventoryTypes',
+                'usHelper',
+                'canManageAllInventory',
+                'canSelectInventoryType'
+            ));
         } else {
             return redirect()->back()->with('error', 'Permission Error!');
         }

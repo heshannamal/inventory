@@ -3,185 +3,133 @@
 @section('content')
 
     <style>
-        .filter_text {
-            font-size: 11px;
-            color: gray;
+        /* ===== Inventory Orders  ===== */
+        .op-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
+        .op-card + .op-card { margin-top: 12px; }
+        .op-list { min-height: calc(100vh - 200px); }
+
+        /* Filter chips (one line; scrolls sideways on small screens) */
+        .op-filters { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+        .op-filters::-webkit-scrollbar { height: 4px; }
+        .op-filters::-webkit-scrollbar-thumb { background: #D6D8DA; border-radius: 4px; }
+        .op-chip {
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");
+            flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 4px 12px;
+            background: #F4F5F6; border: 1px solid #E1E3E5; border-radius: 20px; font-size: 13px; color: #8A9198; white-space: nowrap; cursor: pointer;
+        }
+        .op-chip:focus-within { border-color: #47D6B6; }
+        .op-chip input, .op-chip select { border: 0; outline: 0; padding: 0; background-color: transparent; font-size: 13px; color: #333F48; cursor: pointer; }
+        .op-chip select { appearance: none; max-width: 150px; padding-right: 14px; background: var(--chev) right center / 9px no-repeat; text-overflow: ellipsis; }
+        .op-chip input::-webkit-calendar-picker-indicator { width: 9px; height: 9px; margin-left: 4px; background: var(--chev) center / 9px no-repeat; }
+        #clear_filters_container { flex: 0 0 auto; margin-left: auto; position: sticky; right: 0; padding-left: 12px; background: #fff; }
+        #clear_filters_btn { font-size: 14px; font-weight: 600; text-transform: uppercase; color: #14191D; white-space: nowrap; cursor: pointer; }
+        #clear_filters_btn:hover { color: #E5484D; }
+        @media (max-width: 1400px) {
+            .op-filters { gap: 6px; }
+            .op-chip { padding: 4px 9px; font-size: 12px; }
+            .op-chip input, .op-chip select { font-size: 12px; }
+            .op-chip select { max-width: 110px; }
+            #clear_filters_btn { font-size: 12px; }
         }
 
-        .filter_card {
-            padding: 3px 17px;
-            border: 1px solid rgb(228, 228, 228);
-            border-radius: 23px;
+        /* Toolbar */
+        .io-count { font-size: 15px; color: #5C656D; }
+        .op-search { position: relative; width: 300px; max-width: 100%; }
+        .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 15px; }
+        .op-search input { width: 100%; padding: 6px 6px 6px 24px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 14px; color: #14191D; }
+        .op-search input:focus { border-bottom-color: #47D6B6; }
+        .green_button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 0; border-radius: 4px; background: #47D6B6; color: #fff; font-size: 14px; font-weight: 600; text-transform: uppercase; white-space: nowrap; box-shadow: 0 3px 10px #196F6F29; }
+        .green_button:hover { background: #3cc3a5; color: #fff; }
+
+        /* Main table */
+        #inventory_orders_table { min-width: 1100px; margin: 0; }
+        #inventory_orders_table > :not(:first-child), .io-items > :not(:first-child) { border-top: 0 !important; }
+        .table_header_text { background: #6F6F6F !important; color: #fff !important; border: 0 !important; padding: 12px 10px !important; font-size: 13px; font-weight: 600; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+        .table_body_text_2 { color: #14191D !important; font-size: 14px; padding: 10px !important; border: 0 !important; vertical-align: middle !important; }
+        .table_body_text { border: unset !important; vertical-align: middle; }
+        .io-col-icon { width: 50px; text-align: center; }
+        .main-row { cursor: pointer; border-bottom: 1px solid #ECEDEE; }
+        .main-row:hover > td { background: #FAFBFB; }
+        .text_link { color: #14191D; font-weight: 600; text-decoration: none; }
+        .expand-icon { display: inline-block; color: #14191D; transition: transform .3s; }
+        .expanded .expand-icon { transform: rotate(90deg); }
+        .io-inv-type + .io-inv-type::before { content: ", "; }
+
+        /* Pills */
+        .io-pill, .pending_card, .paid_card { display: inline-block; padding: 2px 12px; border: 1px solid; border-radius: 20px; font-size: 12px; white-space: nowrap; }
+        .io-pill { color: #7A8187; background: #EFF0F1; border-color: #E1E3E5; }
+        .pending_card { color: #E0A800; background: #FFF6D6; border-color: #FBE6A2; }
+        .paid_card { color: #3BAA6B; background: #E8F8EE; border-color: #CDEFD9; }
+
+        /* Action icons (same Edit / Add-to-stock links as before) */
+        .td-action { white-space: nowrap; text-align: center; }
+        .io-icon { display: inline-block; padding: 2px 9px; color: #8A9198; font-size: 15px; line-height: 1; text-decoration: none; }
+        .io-icon + .io-icon { border-left: 1px solid #D6D8DA; }
+        .io-icon:hover { color: #14191D; }
+        .io-icon.confirm-add-inventory:hover { color: #3BAA6B; }
+
+        /* Opened order: items */
+        .expandable-row > td { padding: 0 !important; background: #fff !important; }
+        .io-items { width: 100%; margin: 0; }
+        .io-items th.io-col-icon, .io-items td.io-col-icon { background: #fff !important; }
+        .io-items tbody td:not(.io-col-icon) { background: #F4F4F4 !important; border-bottom: 1px solid #E6E6E6 !important; }
+
+        /* Pagination ({{ $inventoryOrders->links() }}) */
+        .io-pagination .pagination { margin: 0; gap: 4px; }
+        .io-pagination .page-link { min-width: 30px; height: 30px; padding: 0 8px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 2px !important; color: #8A9198; font-size: 13px; box-shadow: none; }
+        .io-pagination .page-item.active .page-link { background: #F4F5F6; border-color: #D6D8DA; color: #14191D; }
+        .io-pagination .page-item.disabled .page-link { opacity: .4; background: none; }
+        .io-pagination nav > div:first-child { display: none; }
+        .io-pagination p { margin: 0; font-size: 13px; color: #8A9198; }
+
+        /* ===== Filters fit on ONE line, no scrollbar: dropdown chips share the width and shrink ===== */
+        .op-filters { flex-wrap: nowrap !important; overflow: hidden !important; }
+        .op-filters .op-chip { flex: 1 1 0; min-width: 0; overflow: hidden; }
+        .op-filters .op-chip:has(input[type="date"]) { flex: 0 0 auto; }          /* dates keep their full width */
+        .op-filters .op-chip select { flex: 1 1 auto; min-width: 48px; width: 100%; max-width: none !important; text-overflow: ellipsis; overflow: hidden; }   /* always room for "All" */
+        .op-filters .op-chip { min-width: max-content; }   /* a chip never shrinks smaller than its label + short value */
+        .op-filters .op-chip:has(select) { min-width: min-content; }   /* shrink, but never below: label + "All" */
+        .op-filters .op-chip input[type="date"] { width: 104px; min-width: 104px; }   /* compact dates: no extra empty space */
+        .op-filters #clear_filters, .op-filters #clear_filters_container, .op-filters .sa-clear { flex: 0 0 auto; position: static !important; margin-left: 8px; }
+        @media (max-width: 1400px) {
+            .op-filters { gap: 6px !important; }
+            .op-filters .op-chip { padding: 4px 9px; font-size: 12px; }
+            .op-filters .op-chip input, .op-filters .op-chip select { font-size: 12px; }
+            .op-filters #clear_filters, .op-filters #clear_filters_btn, .op-filters .sa-clear { font-size: 12px !important; }
+        }
+        /* Tablets and phones: wrap neatly into rows instead */
+        @media (max-width: 991.98px) {
+            .op-filters { flex-wrap: wrap !important; }
+            .op-filters .op-chip, .op-filters .op-chip:has(input[type="date"]) { flex: 1 1 calc(33.33% - 6px); }
+        }
+        @media (max-width: 575.98px) {
+            .op-filters .op-chip, .op-filters .op-chip:has(input[type="date"]) { flex: 1 1 calc(50% - 6px); }
         }
 
-        .main_filter_card {
-            padding: 5px;
-            border-radius: initial;
-            border: unset;
+        @media (max-width: 1440px) {
+            .op-filters .op-chip input[type="date"] { width: 96px; min-width: 96px; }
+            .op-filters .op-chip select { min-width: 44px; }
+        }
+        /* Too narrow for one line: wrap neatly instead of cutting words off */
+        @media (max-width: 1199.98px) {
+            .op-filters { flex-wrap: wrap !important; }
+            .op-filters .op-chip:has(select) { flex: 0 0 auto; }
         }
 
-        .font_13_gray {
-            color: #5C656D;
-            font-size: 13px;
+        /* Laptop screens: Clear Filters becomes a small round "x" so the whole row fits on one line */
+        @media (max-width: 1440px) {
+            .op-filters { gap: 5px !important; }
+            .op-filters .op-chip { padding: 4px 8px; }
+            .op-filters .op-chip select { padding-right: 12px; background-size: 8px; }
+            .op-filters .op-clear-text { display: none; }
+            .op-filters #clear_filters, .op-filters #clear_filters_btn, .op-filters .sa-clear {
+                display: inline-flex !important; align-items: center; justify-content: center;
+                width: 28px; height: 28px; margin-left: 4px !important; padding: 0 !important;
+                border: 1px solid #E1E3E5 !important; border-radius: 50% !important; background: #F4F5F6 !important;
+            }
+            .op-filters #clear_filters i, .op-filters #clear_filters_btn i, .op-filters .sa-clear i { margin: 0 !important; }
+            .op-filters #clear_filters:hover, .op-filters #clear_filters_btn:hover, .op-filters .sa-clear:hover { border-color: #E5484D !important; }
         }
-
-        .gray_button {
-            background-color: #EFF1F4;
-            border: 1px solid #D6D8DA;
-            padding: 4px 10px;
-            box-shadow: 0px 3px 8px 0px #9CA7A729;
-            /* border-radius: 5px; */
-            color: #5C656D;
-        }
-
-        .green_button {
-            background-color: #47D6B6;
-            padding: 5px 10px;
-            box-shadow: 0px 3px 16px 0px #196F6F29;
-            /* border-radius: 5px; */
-            color: #FFFFFF;
-            border: unset;
-        }
-
-        .table_header_text {
-            border: unset;
-            background-color: rgba(50, 50, 50, 1) !important;
-            color: white !important;
-            font-size: 11px;
-            font-weight: 400;
-        }
-
-        .table_body_text_2 {
-            color: #14191D !important;
-            font-size: 12px;
-            font-weight: 300;
-            border: unset !important;
-            vertical-align: middle !important;
-        }
-
-        .table_body_text {
-            border: unset !important;
-            vertical-align: middle;
-        }
-
-        .padding_5px_lr {
-            padding: 0px 5px;
-        }
-
-        .text_link {
-            color: black;
-            font-weight: 500;
-            text-decoration: unset;
-        }
-
-        .main-row {
-            cursor: pointer;
-        }
-
-        .main-row:hover {
-            background-color: #f5f5f5;
-        }
-
-        .expandable-row {
-            background-color: #fafafa;
-        }
-
-        .expand-icon {
-            transition: transform 0.3s;
-            display: inline-block;
-        }
-
-        .expanded .expand-icon {
-            transform: rotate(90deg);
-        }
-
-        .pending_card {
-            color: #F4991A;
-            background-color: #FFECD1;
-            padding: 3px 8px;
-            border-radius: 15px;
-        }
-
-        .paid_card {
-            color: #84994F;
-            background-color: #EEFEC6;
-            padding: 3px 8px;
-            border-radius: 15px;
-        }
-        .td-action {
-            min-width: 6rem;
-            text-align: center;
-        }
-        .main_filter_card > .row {
-            display: flex;
-            flex-wrap: nowrap;
-            align-items: center;
-        }
-
-        /* Filters 5ka samana width ekakin mulu row eka gannawa */
-        .main_filter_card > .row > .col-md-2 {
-            flex: 1 1 0;
-            width: auto;
-            max-width: none;
-            min-width: 0;
-            display: flex;
-        }
-
-        /* Clear filters: content width ekata witharak, row ekatama */
-        .main_filter_card > .row > #clear_filters_container {
-            flex: 0 0 auto;
-            width: auto;
-            margin-left: 0;
-        }
-
-        #clear_filters_btn {
-            white-space: nowrap;
-        }
-        .main_filter_card .filter_card {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            min-width: 0;
-        }
-
-        .main_filter_card .filter_card > .filter_text:first-child {
-            flex: 0 0 auto;
-            width: auto !important;
-            max-width: none;
-            white-space: nowrap;
-        }
-
-        .main_filter_card .filter_card > input,
-        .main_filter_card .filter_card > select {
-            flex: 1 1 0;
-            width: auto !important;
-            min-width: 0;
-            text-overflow: ellipsis;
-        }
-
-        .main_filter_card .filter_card > input[type="date"] {
-            min-width: 105px;
-        }
-        .btn.btn-sm.btn-info.edit-inventory-order {
-            color: #0dcaf0 !important;
-            background-color: transparent;
-            padding: 2px 6px;
-            font-size: 12px;
-        }
-        .confirm-add-inventory {
-            color: #198754 !important;
-            background-color: transparent;
-            padding: 2px 6px;
-            font-size: 12px;
-        }
-        .confirm-add-inventory:hover {
-            color: #198754 !important;
-            background-color: #d5fcea !important;
-            padding: 2px 6px;
-            font-size: 12px;
-        }
-
-
     </style>
 
     @section('topic')
@@ -195,104 +143,75 @@
     </a>
     @endsection
 
-    <div class="col-lg-12">
-        <div class="card main_filter_card" style="padding: 10px;">
-            <div class="row" style="margin: unset">
-                <div class="col-md-2 col-sm-12 justify-content-center mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text col-sm-5 p-0 text-end">Start Date | </span>
-                        <input type="date" id="start_date" name="start_date" class="filter_text col-sm-7 p-0"
-                            value="{{ request('start_date') }}"
-                            style="border: none; outline: none; background: transparent;">
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-12 justify-content-center mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text col-sm-5 p-0 text-end">End Date | </span>
-                        <input type="date" id="end_date" name="end_date" class="filter_text col-sm-7 p-0"
-                            value="{{ request('end_date') }}"
-                            style="border: none; outline: none; background: transparent;">
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-12 justify-content-center mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text col-sm-5 p-0 text-end">Type |</span>
-                        <select class="filter_text col-sm-7 p-0" name="type" id="type" style="border: none; outline: none; background: transparent;">
-                            <option class="filter_text" value="" {{ request('type') === null || request('type') === '' ? 'selected' : '' }}>All</option>
-                            <option class="filter_text" value="1" {{ request('type') == '1' ? 'selected' : '' }}>System</option>
-                            <option class="filter_text" value="2" {{ request('type') == '2' ? 'selected' : '' }}>Custom</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-12 justify-content-center mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text col-sm-5 p-0 text-end">Inventory Type |</span>
-                        <select class="filter_text col-sm-7 p-0" name="inventory_type_id" id="inventory_type_id" style="border: none; outline: none; background: transparent;">
-                            <option class="filter_text" value="" {{ request('inventory_type_id') === null || request('inventory_type_id') === '' ? 'selected' : '' }}>All</option>
-                            @foreach ($inventoryTypes as $inventoryType)
-                                <option class="filter_text" value="{{ $inventoryType->id }}" {{ request('inventory_type_id') == $inventoryType->id ? 'selected' : '' }}>{{ $inventoryType->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-12 justify-content-center mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text col-sm-5 p-0 text-end">Status |</span>
-                        <select class="filter_text col-sm-7 p-0" name="status" id="status" style="border: none; outline: none; background: transparent;">
-                            <option class="filter_text" value="" {{ request('status') === null || request('status') === '' ? 'selected' : '' }}>All</option>
-                            <option class="filter_text" value="0" {{ request('status') == '0' ? 'selected' : '' }}>Pending</option>
-                            <option class="filter_text" value="1" {{ request('status') == '1' ? 'selected' : '' }}>In Stock</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="col-auto ml-auto  mb-1 mt-1 padding_5px_lr" id="clear_filters_container" style="display: {{ (request('start_date') || request('end_date') || request('type') !== null && request('type') !== '' || request('inventory_type_id') !== null && request('inventory_type_id') !== '' || request('status') !== null && request('status') !== '' || request('search_input') !== null && request('search_input') !== '') ? 'block' : 'none' }};">
-                    <div class="filter_card" style="display: flex; align-items: center; gap: 6px;">
-                        <span id="clear_filters_btn" class="text-muted filter_text" style="cursor: pointer; font-size: 11px;"><i class="fa fa-times"></i> Clear Filters</span>
-                    </div>
-                </div>
+    {{-- ===== Filters ===== --}}
+    <div class="op-card">
+        <div class="op-filters">
+            <label class="op-chip" for="start_date">
+                Start Date | <input type="date" id="start_date" name="start_date" value="{{ request('start_date') }}">
+            </label>
+            <label class="op-chip" for="end_date">
+                End Date | <input type="date" id="end_date" name="end_date" value="{{ request('end_date') }}">
+            </label>
+            <label class="op-chip" for="type">
+                Type |
+                <select name="type" id="type">
+                    <option value="" {{ request('type') === null || request('type') === '' ? 'selected' : '' }}>All</option>
+                    <option value="1" {{ request('type') == '1' ? 'selected' : '' }}>System</option>
+                    <option value="2" {{ request('type') == '2' ? 'selected' : '' }}>Custom</option>
+                </select>
+            </label>
+            @if ($canSelectInventoryType)
+                <label class="op-chip" for="inventory_type_id">
+                    Inventory Type |
+                    <select name="inventory_type_id" id="inventory_type_id">
+                        <option value="" {{ request('inventory_type_id') === null || request('inventory_type_id') === '' ? 'selected' : '' }}>{{ $canManageAllInventory ? 'All' : 'All My Inventories' }}</option>
+                        @foreach ($inventoryTypes as $inventoryType)
+                            <option value="{{ $inventoryType->id }}" {{ request('inventory_type_id') == $inventoryType->id ? 'selected' : '' }}>{{ $inventoryType->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endif
+            <label class="op-chip" for="status">
+                Status |
+                <select name="status" id="status">
+                    <option value="" {{ request('status') === null || request('status') === '' ? 'selected' : '' }}>All</option>
+                    <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>Pending</option>
+                    <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>In Stock</option>
+                </select>
+            </label>
+            <div id="clear_filters_container" style="display: {{ (request('start_date') || request('end_date') || request('type') !== null && request('type') !== '' || request('inventory_type_id') !== null && request('inventory_type_id') !== '' || request('status') !== null && request('status') !== '' || request('search_input') !== null && request('search_input') !== '') ? 'block' : 'none' }};">
+                <span id="clear_filters_btn" title="Clear Filters"><i class="fa-solid fa-xmark me-1"></i><span class="op-clear-text">Clear Filters</span></span>
             </div>
         </div>
     </div>
 
-    <div class="col-lg-12" style="margin-top: 5px;">
-        <div class="card main_filter_card" style="padding: 10px;">
-            <div class="row"
-                style="display: flex; align-items: center; margin: unset; padding-bottom: 10px; border-bottom: 1px solid #D6D8DA;">
-                <div class="col-md-12 col-sm-12 d-block d-md-none mb-3" style="padding: unset;">
-                    @can('manage inventory orders')
-                    <button type="button" class="green_button w-100" data-bs-toggle="modal"
-                        data-bs-target="#addInventoryOrderModal">
-                        Add Inventory Order
-                    </button>
-                    @endcan
-                </div>
-                <div class="col-md-4 col-sm-4 order_count_div">
-                    <span class="font_13_gray">{{ $inventoryOrders->total() }} Inventory Orders</span>
-                </div>
-                <div class="col-md-4 col-sm-8 d-flex align-items-center order_serach_div">
-                    <div class="search-container" style="position: relative; width: 100%;">
-                        <i class="fa fa-search"
-                            style="font-size: 19px;color: #B3B3B3;position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 2;">
-                        </i>
-                        <input type="text" id="search_input" name="search_input" class="form-control" placeholder="Search Inventory Order..."
-                            value="{{ request('search_input') }}"
-                            style="font-size: 12px; padding-left: 50px; position: relative; z-index: 1; color: #B3B3B3;">
-                    </div>
-                </div>
-                <div class="col-md-4 col-sm-12 d-none d-md-block text-end" style="padding: unset;">
-                    @can('manage inventory orders')
-                    <button type="button" class="green_button" data-bs-toggle="modal"
-                        data-bs-target="#addInventoryOrderModal">
-                        Add Inventory Order
-                    </button>
-                    @endcan
+    {{-- ===== Orders list ===== --}}
+    <div class="op-card op-list">
+        <div class="row g-2 align-items-center pb-3">
+            <div class="col-6 col-md-4">
+                <span class="io-count">{{ $inventoryOrders->total() }} Inventory Orders</span>
+            </div>
+            <div class="col-12 col-md-4 order-last order-md-0 d-flex justify-content-center">
+                <div class="op-search">
+                    <i class="fa fa-search"></i>
+                    <input type="text" id="search_input" name="search_input" placeholder="Inventory Order Search"
+                        value="{{ request('search_input') }}" autocomplete="off">
                 </div>
             </div>
+            <div class="col-6 col-md-4 d-flex justify-content-end">
+                @can('manage inventory orders')
+                    <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addInventoryOrderModal">
+                        <i class="fa fa-plus"></i> Add Inventory Order
+                    </button>
+                @endcan
+            </div>
+        </div>
 
-            <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-                <table class="table align-items-center" id="inventory_orders_table" style="min-width: 100%;">
-                    <thead style="background-color: #717070;">
-                        <th scope="col" class="table_header_text"></th>
+        <div class="recent_order overflow-auto">
+            <table class="table" id="inventory_orders_table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="table_header_text io-col-icon"></th>
                         <th scope="col" class="table_header_text">Order ID</th>
                         <th scope="col" class="table_header_text">Date</th>
                         <th scope="col" class="table_header_text">Inventory Type</th>
@@ -300,30 +219,40 @@
                         <th scope="col" class="table_header_text">EC Order ID</th>
                         <th scope="col" class="table_header_text">Description</th>
                         <th scope="col" class="table_header_text">Created By</th>
-                        <th scope="col" class="table_header_text" style="text-align: right;">Items</th>
-                        <th scope="col" class="table_header_text text-center">Status</th>
+                        <th scope="col" class="table_header_text text-end">Items</th>
+                        <th scope="col" class="table_header_text">Status</th>
                         @can('edit inventory orders')
-                            <th scope="col" class="table_header_text" style="text-align: right;"></th>
+                            <th scope="col" class="table_header_text text-center">Action</th>
                         @endcan
-                    </thead>
+                    </tr>
+                </thead>
 
                     <tbody id="inventory_orders_body">
                         @forelse ($inventoryOrders as $order)
                             <tr class="main-row" data-order-id="{{ $order->id }}" data-order-status="{{ $order->status }}"
                                 style="border-bottom: 1px solid #DEDEDE;">
-                                <td scope="col" class="table_body_text_2">
+                                <td scope="col" class="table_body_text_2 io-col-icon">
                                     <i class="fas fa-chevron-right expand-icon"></i>
                                 </td>
                                 <td scope="col" class="table_body_text_2">
                                     <span class="text_link">#{{ $order->id }}</span>
                                 </td>
                                 <td scope="col" class="table_body_text_2">{{ $order->created_at->format('d M, Y') }}</td>
-                                <td scope="col" class="table_body_text_2">{{ $order->inventoryType->name ?? 'N/A' }}</td>
+                                <td scope="col" class="table_body_text_2">
+                                    @php $invTypeNames = $order->unique_inventory_type_names; @endphp
+                                    @if(!empty($invTypeNames))
+                                        @foreach($invTypeNames as $typeName)
+                                            <span class="io-inv-type">{{ $typeName }}</span>
+                                        @endforeach
+                                    @else
+                                        N/A
+                                    @endif
+                                </td>
                                 <td scope="col" class="table_body_text_2">
                                     @if($order->type == 1)
-                                        <span class="pending_card">System</span>
+                                        <span class="io-pill">System</span>
                                     @else
-                                        <span class="paid_card">Custom</span>
+                                        <span class="io-pill">Custom</span>
                                     @endif
                                 </td>
                                 <td scope="col" class="table_body_text_2">
@@ -338,24 +267,24 @@
                                 <td scope="col" class="table_body_text_2" style="text-align: right;">
                                     <span class="items-count-{{ $order->id }}">Loading...</span>
                                 </td>
-                                <td scope="col" class="table_body_text_2 text-center">
+                                <td scope="col" class="table_body_text_2">
                                     {!! $inventoryHelper->inventory_order_status($order->status) !!}</td>
                                 @can('edit inventory orders')
                                     <td scope="col" class="table_body_text_2 td-action">
                                         @if($order->status == 0)
                                             <a href="{{ route('inventory_orders.edit', $order->id) }}"
-                                                class="btn btn-sm btn-info edit-inventory-order" title="Edit Inventory Order"><i
-                                                    class="fas fa-pencil-alt"></i></a>
+                                                class="io-icon edit-inventory-order" title="Edit Inventory Order"><i
+                                                    class="fas fa-pen"></i></a>
                                             <a href="{{ route('inventory_orders.add_to_stock', $order->id) }}"
-                                                class="btn btn-sm btn-success confirm-add-inventory" data-order-id="{{ $order->id }}"
+                                                class="io-icon confirm-add-inventory" data-order-id="{{ $order->id }}"
                                                 title="Add To Inventory Stock"><i class="fas fa-check"></i></a>
                                         @endif
                                     </td>
                                 @endcan
                             </tr>
                             <tr class="expandable-row" data-order-id="{{ $order->id }}" data-order-status="{{ $order->status }}"
-                                style="display: none; background-color: #fafafa;">
-                                <td colspan="11" style="padding: 10px; background-color: #fafafa;">
+                                style="display: none;">
+                                <td colspan="11">
                                     <div class="items-container-{{ $order->id }}">
                                         <div style="text-align: center; padding: 20px;">
                                             <i class="fas fa-spinner fa-spin"></i> Loading items...
@@ -371,7 +300,7 @@
                     </tbody>
                 </table>
 
-                <div class="d-flex justify-content-center mt-3">
+                <div class="io-pagination d-flex justify-content-end mt-3">
                     {{ $inventoryOrders->links() }}
                 </div>
             </div>
@@ -531,11 +460,12 @@
                             },
                             success: function (response) {
                                 if (response.status === 'success' && response.data.length > 0) {
-                                    var itemsHtml = '<table class="table table-sm" style="width: 100%; margin: 0;">';
-                                    itemsHtml += '<thead style="background-color: #f7f7f7;">';
+                                    var itemsHtml = '<table class="table io-items">';
+                                    itemsHtml += '<thead>';
                                     itemsHtml += '<tr>';
-                                    itemsHtml += '<th scope="col" class="table_header_text">Product</th>';
-                                    itemsHtml += '<th scope="col" class="table_header_text">Sub Product</th>';
+                                    itemsHtml += '<th scope="col" class="table_header_text io-col-icon"></th>';
+                                    itemsHtml += '<th scope="col" class="table_header_text">Product Name</th>';
+                                    itemsHtml += '<th scope="col" class="table_header_text">Inventory Type</th>';
                                     itemsHtml += '<th scope="col" class="table_header_text">Size</th>';
                                     itemsHtml += '<th scope="col" class="table_header_text">Color</th>';
                                     itemsHtml += '<th scope="col" class="table_header_text" style="text-align: right;">Qty</th>';
@@ -552,15 +482,19 @@
                                         var total = parseFloat(item.qty) * parseFloat(item.unit_price);
                                         var productName = 'N/A';
                                         var subProductName = 'N/A';
+                                        var inventoryTypeName = 'N/A';
                                         var sizeName = 'N/A';
                                         var colorName = 'N/A';
                                         var itemActionBtn = '';
 
-                                        if (item.product) {
-                                            productName = item.product.product_name || 'N/A';
-                                        }
+                                        // if (item.product) {
+                                        //     productName = item.product.product_name || 'N/A';
+                                        // }
                                         if (item.sub_product) {
                                             subProductName = item.sub_product.product_name || 'N/A';
+                                        }
+                                        if (item.inventory_type && item.inventory_type.name) {
+                                            inventoryTypeName = item.inventory_type.name;
                                         }
                                         if (item.size) {
                                             sizeName = item.size.size_name || 'N/A';
@@ -572,14 +506,19 @@
                                             itemActionBtn = `<button class="btn btn-sm btn-info derive-item" value="${item.id}"><i class="fa fa-share-alt" aria-hidden="true"></i></button>`;
                                         }
 
+                                        var inventoryTypeBadge = inventoryTypeName !== 'N/A'
+                                            ? $('<div>').text(inventoryTypeName).html()
+                                            : 'N/A';
+
                                         itemsHtml += '<tr>';
-                                        itemsHtml += '<td class="table_body_text_2">' + productName + '</td>';
+                                        itemsHtml += '<td class="table_body_text_2 io-col-icon"></td>';
                                         itemsHtml += '<td class="table_body_text_2">' + subProductName + '</td>';
+                                        itemsHtml += '<td class="table_body_text_2">' + inventoryTypeBadge + '</td>';
                                         itemsHtml += '<td class="table_body_text_2">' + sizeName + '</td>';
                                         itemsHtml += '<td class="table_body_text_2">' + colorName + '</td>';
                                         itemsHtml += '<td class="table_body_text_2" style="text-align: right;">' + item.qty + '</td>';
-                                        itemsHtml += '<td class="table_body_text_2" style="text-align: right;">$' + parseFloat(item.unit_price).toFixed(2) + '</td>';
-                                        itemsHtml += '<td class="table_body_text_2" style="text-align: right;">$' + total.toFixed(2) + '</td>';
+                                        itemsHtml += '<td class="table_body_text_2" style="text-align: right;">' + parseFloat(item.unit_price).toFixed(2) + '</td>';
+                                        itemsHtml += '<td class="table_body_text_2" style="text-align: right;">' + total.toFixed(2) + '</td>';
                                         // if (orderStatus == 0) {
                                         //     itemsHtml += '<td class="table_body_text_2">' + itemActionBtn + '</td>';
                                         // }
@@ -655,6 +594,7 @@
                                         itemsHtml += '<thead>';
                                         itemsHtml += '<tr style="background-color: #333F48; color: white;">';
                                         // itemsHtml += '<th scope="col" style="padding: 10px; font-size: 11px; font-weight: 600; border-bottom: 2px solid #dee2e6; text-transform: uppercase; letter-spacing: 0.5px;">Product</th>';
+                                        itemsHtml += '<th scope="col" style="padding: 10px; font-size: 11px; font-weight: 600; border-bottom: 2px solid #dee2e6; text-transform: uppercase; letter-spacing: 0.5px;">Inventory Type</th>';
                                         itemsHtml += '<th scope="col" style="padding: 10px; font-size: 11px; font-weight: 600; border-bottom: 2px solid #dee2e6; text-transform: uppercase; letter-spacing: 0.5px;">Product Name</th>';
                                         itemsHtml += '<th scope="col" style="padding: 10px; font-size: 11px; font-weight: 600; border-bottom: 2px solid #dee2e6; text-transform: uppercase; letter-spacing: 0.5px;">Size</th>';
                                         itemsHtml += '<th scope="col" style="padding: 10px; font-size: 11px; font-weight: 600; border-bottom: 2px solid #dee2e6; text-transform: uppercase; letter-spacing: 0.5px;">Color</th>';
@@ -667,6 +607,7 @@
                                         itemsResponse.data.forEach(function (item) {
                                             var productName = 'N/A';
                                             var subProductName = 'N/A';
+                                            var inventoryTypeName = 'N/A';
                                             var sizeName = 'N/A';
                                             var colorName = 'N/A';
                                             var colorSwatch = '';
@@ -676,6 +617,9 @@
                                             }
                                             if (item.sub_product) {
                                                 subProductName = item.sub_product.product_name || 'N/A';
+                                            }
+                                            if (item.inventory_type && item.inventory_type.name) {
+                                                inventoryTypeName = item.inventory_type.name;
                                             }
                                             if (item.size) {
                                                 sizeName = item.size.size_name || 'N/A';
@@ -696,12 +640,17 @@
                                             var qty = parseInt(item.qty) || 0;
                                             totalQty += qty;
 
+                                            var inventoryTypeBadge = inventoryTypeName !== 'N/A'
+                                                ? '<span style="display: inline-block; background-color: #eef6f4; color: #0f766e; border: 1px solid #b5e4d9; font-weight: 500; font-size: 11px; padding: 2px 8px; border-radius: 12px; white-space: nowrap;">' + $('<div>').text(inventoryTypeName).html() + '</span>'
+                                                : 'N/A';
+
                                             itemsHtml += '<tr style="border-bottom: 1px solid #e9ecef;">';
                                             // itemsHtml += '<td style="padding: 8px 10px; font-size: 12px; color: #14191D; font-weight: 500; text-align: left;">' + productName + '</td>';
+                                            itemsHtml += '<td style="padding: 8px 10px; font-size: 11px; color: #14191D; text-align: left; white-space: nowrap;">' + inventoryTypeBadge + '</td>';
                                             itemsHtml += '<td style="padding: 8px 10px; font-size: 11px; color: #5C656D; text-align: left;">' + subProductName + '</td>';
                                             itemsHtml += '<td style="padding: 8px 10px; font-size: 12px; color: #14191D;">' + sizeName + '</td>';
                                             itemsHtml += '<td style="padding: 8px 10px; font-size: 12px; color: #14191D; white-space: nowrap;">' + colorSwatch + colorName + '</td>';
-                                            itemsHtml += '<td style="padding: 8px 10px; font-size: 12px; color: #14191D; text-align: right; font-weight: bold;">' + qty + '</td>';
+                                            itemsHtml += '<td style="padding: 8px 10px; font-size: 12px; color: #14191D; text-align: right; font-weight: 600;">' + qty + '</td>';
                                             itemsHtml += '</tr>';
                                         });
 
@@ -712,7 +661,7 @@
                                         // Total summary card
                                         itemsHtml += '<div style="display: flex; justify-content: space-between; align-items: center; background-color: #f8f9fa; padding: 10px 15px; border-radius: 6px; border: 1px solid #dee2e6; margin-bottom: 15px;">';
                                         itemsHtml += '<span style="font-size: 12px; font-weight: 600; color: #5C656D;">Order Summary</span>';
-                                        itemsHtml += '<span style="font-size: 12px; font-weight: 700; color: #14191D;">Total Items: ' + itemsResponse.data.length + ' &nbsp;|&nbsp; Total Qty: ' + totalQty + '</span>';
+                                        itemsHtml += '<span style="font-size: 12px; font-weight: 600; color: #14191D;">Total Items: ' + itemsResponse.data.length + ' &nbsp;|&nbsp; Total Qty: ' + totalQty + '</span>';
                                         itemsHtml += '</div>';
 
                                         Swal.fire({

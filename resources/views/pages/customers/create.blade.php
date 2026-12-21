@@ -9,7 +9,7 @@
             <form id="addCustomerForm" method="POST" action="{{ route('customers.store') }}">
                 @csrf
                 <div class="modal-body">
-                    @if (auth()->user()->hasAnyRole(['super_admin', 'admin']))
+                    @if ($canSelectInventoryType)
                         <div class="row">
                             <div class="col-md-12 mb-3">
                                 <span style="font-size: 15px; font-weight: 600;">Inventory Information</span>

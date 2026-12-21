@@ -47,7 +47,7 @@
         .logo-encore {
             font-family: 'Orbitron', sans-serif;
             font-size: 38px;
-            font-weight: 900;
+            font-weight: 600;
             letter-spacing: 5px;
             color: #000000;
             line-height: 1;
@@ -57,7 +57,7 @@
         .logo-inventory {
             font-family: 'Orbitron', sans-serif;
             font-size: 19px;
-            font-weight: 800;
+            font-weight: 600;
             letter-spacing: 5.5px;
             color: #000000;
             line-height: 1;
@@ -271,7 +271,7 @@
             </div>
 
             <div class="card-body login-card-body text-center">
-                <div class="login-title-text text-center mb-2" style="font-size: 18px; font-weight: 700; color: #c32039;">
+                <div class="login-title-text text-center mb-2" style="font-size: 18px; font-weight: 600; color: #c32039;">
                     <i class="fas fa-exclamation-triangle mr-2"></i>{{ __('Access Denied') }}
                 </div>
                 <p class="text-muted text-center mb-4" style="font-size: 13px; color: #718096;">

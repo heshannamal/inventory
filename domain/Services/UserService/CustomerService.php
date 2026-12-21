@@ -59,15 +59,21 @@ class CustomerService
         }
 
         // Inventory / Inventory Type Filter
-        if (auth()->user() && auth()->user()->hasAnyRole(['super_admin', 'admin'])) {
-            if (!empty($request->inventory_type_id)) {
-                $customerQry->where('inventory_id', $request->inventory_type_id);
-            } elseif (!empty($request->inventory_id)) {
-                $customerQry->where('inventory_id', $request->inventory_id);
+        $authUser = auth()->user();
+        $requestedInvId = !empty($request->inventory_type_id)
+            ? (int) $request->inventory_type_id
+            : (!empty($request->inventory_id) ? (int) $request->inventory_id : null);
+
+        if ($authUser && $authUser->canManageAllInventoryTypes()) {
+            if ($requestedInvId) {
+                $customerQry->where('inventory_id', $requestedInvId);
             }
-        } else {
-            if (auth()->user()) {
-                $customerQry->where('inventory_id', auth()->user()->inventory_id);
+        } elseif ($authUser) {
+            $allowedIds = $authUser->getInventoryTypeIds();
+            if ($requestedInvId && in_array($requestedInvId, $allowedIds, true)) {
+                $customerQry->where('inventory_id', $requestedInvId);
+            } else {
+                $customerQry->whereIn('inventory_id', !empty($allowedIds) ? $allowedIds : [-1]);
             }
         }
 
@@ -92,12 +98,30 @@ class CustomerService
         $isComplete = (int) !array_filter($fields, fn($f) => empty($data[$f] ?? null));
 
 
+        $authUser = auth()->user();
+        $resolvedInventoryId = $data['inventory_id'] ?? null;
+        if ($authUser) {
+            if ($authUser->canManageAllInventoryTypes()) {
+                $resolvedInventoryId = !empty($resolvedInventoryId)
+                    ? (int) $resolvedInventoryId
+                    : ($authUser->getPrimaryInventoryTypeId() ?? 2);
+            } else {
+                if (!empty($resolvedInventoryId) && $authUser->hasInventoryType($resolvedInventoryId)) {
+                    $resolvedInventoryId = (int) $resolvedInventoryId;
+                } else {
+                    $resolvedInventoryId = $authUser->getPrimaryInventoryTypeId() ?? 2;
+                }
+            }
+        } else {
+            $resolvedInventoryId = !empty($resolvedInventoryId) ? (int) $resolvedInventoryId : 2;
+        }
+
         $userData = [
             'name' => $data['first_name'].' '.$data['last_name'],
             'email' => $data['email'],
             'password' => Hash::make($password),
             'temp_password' => encrypt($password),
-            'inventory_id' => $data['inventory_id'] ?? auth()->user()->inventory_id,
+            'inventory_id' => $resolvedInventoryId,
             'is_customer' => 1,
             'is_social' => $data['is_social'] ?? 0,
             'is_profile_complete' => $isComplete,
@@ -112,10 +136,18 @@ class CustomerService
     public function updateCustomer($data, $id)
     {
         $user = $this->getUserById($id);
+        $authUser = auth()->user();
+        $resolvedInventoryId = $user->inventory_id;
+        if (!empty($data['inventory_id'])) {
+            if (!$authUser || $authUser->canManageAllInventoryTypes() || $authUser->hasInventoryType($data['inventory_id'])) {
+                $resolvedInventoryId = (int) $data['inventory_id'];
+            }
+        }
+
         $userData = [
             'name' => $data['first_name'].' '.$data['last_name'],
             'email' => $data['email'],
-            'inventory_id' => $data['inventory_id'] ?? $user->inventory_id,
+            'inventory_id' => $resolvedInventoryId,
         ];
         $user->update($userData);
 

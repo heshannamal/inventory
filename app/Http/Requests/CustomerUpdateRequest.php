@@ -31,8 +31,13 @@ class CustomerUpdateRequest extends FormRequest
             'city' => ['required', 'string', 'max:50'],
             'postal_code' => ['required', 'string'],
         ];
-        if (auth()->user()->hasAnyRole(['super_admin', 'admin'])) {
-            $rules['inventory_id'] = 'required';
+        $user = auth()->user();
+        if ($user && $user->canSelectInventoryType()) {
+            $inventoryRules = ['required', 'integer', 'exists:inventory_types,id'];
+            if (!$user->canManageAllInventoryTypes()) {
+                $inventoryRules[] = Rule::in($user->getInventoryTypeIds());
+            }
+            $rules['inventory_id'] = $inventoryRules;
         }
         return $rules;
     }

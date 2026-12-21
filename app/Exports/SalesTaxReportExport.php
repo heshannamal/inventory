@@ -40,7 +40,7 @@ class SalesTaxReportExport implements FromCollection, WithHeadings, WithMapping,
 
     public function collection()
     {
-        $baseQuery = OrderPaymentDetail::with(['order.inventoryType', 'order.salesChannel']);
+        $baseQuery = OrderPaymentDetail::with(['order.inventoryType', 'order.salesChannel'])->where('is_refund', 0);
 
         if (!empty($this->startDate)) {
             $baseQuery->whereDate('created_at', '>=', $this->startDate);

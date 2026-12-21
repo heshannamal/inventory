@@ -89,6 +89,18 @@
         padding: 3px 8px;
         border-radius: 15px;
     }
+    .inv_type_badge {
+        display: inline-block;
+        background-color: #eef6f4;
+        color: #0f766e;
+        border: 1px solid #b5e4d9;
+        font-weight: 500;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 12px;
+        margin: 1px 2px;
+        white-space: nowrap;
+    }
 </style>
 
     @section('topic')
@@ -141,7 +153,16 @@
                                         #{{ $addedOrder->order_id }}
                                     </a>
                                 </td>
-                                <td scope="col" class="table_body_text_2">{{ $addedOrder->inventoryType->name ?? 'N/A' }}</td>
+                                <td scope="col" class="table_body_text_2">
+                                    @php $invTypeNames = $addedOrder->unique_inventory_type_names; @endphp
+                                    @if(!empty($invTypeNames))
+                                        @foreach($invTypeNames as $typeName)
+                                            <span class="inv_type_badge">{{ $typeName }}</span>
+                                        @endforeach
+                                    @else
+                                        N/A
+                                    @endif
+                                </td>
                                 <td scope="col" class="table_body_text_2">
                                     @if($addedOrder->status == 1)
                                         <span class="pending_card">Pending</span>

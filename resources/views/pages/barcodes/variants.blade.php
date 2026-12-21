@@ -60,7 +60,7 @@
 
         .price_tag {
             font-size: 16px;
-            font-weight: 700;
+            font-weight: 600;
             color: #14191D;
         }
 
@@ -175,7 +175,7 @@
 
         .mockup_title {
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 600;
             text-align: center;
             color: #000;
             width: 100%;
@@ -186,7 +186,7 @@
 
         .mockup_price {
             font-size: 14px;
-            font-weight: 700;
+            font-weight: 600;
             text-align: center;
             color: #000;
             width: 100%;
@@ -347,7 +347,7 @@
             .label-title {
                 font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
                 font-size: 7pt;
-                font-weight: bold;
+                font-weight: 600;
                 color: #000;
                 text-align: center;
                 line-height: 1.1;
@@ -363,7 +363,7 @@
             .label-price {
                 font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
                 font-size: 10pt;
-                font-weight: bold;
+                font-weight: 600;
                 color: #000;
                 text-align: center;
                 line-height: 1.1;

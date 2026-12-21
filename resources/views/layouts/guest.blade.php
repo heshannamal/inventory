@@ -84,7 +84,7 @@
                background-color: #EFF1F3;
             }
             body {
-                font-family: "SF Pro Text","Myriad Set Pro","SF Pro Icons","Apple Legacy Chevron","Helvetica Neue","Helvetica","Arial",sans-serif;
+                font-family: Helvetica, sans-serif;
             }
             .ml-auto {
                 margin-left: auto; /* Push the element to the right */

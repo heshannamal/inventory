@@ -184,7 +184,28 @@ Route::group(['middleware' => ['auth', 'not.customer']], function () {
     Route::get('admin/daily-balance/history', [App\Http\Controllers\DailyBalanceAdminController::class, 'getHistory'])->name('admin.daily_balance.history');
     Route::post('admin/daily-balance/permissions/{userId}', [App\Http\Controllers\DailyBalanceAdminController::class, 'toggleUserPermission'])->name('admin.daily_balance.toggle_permission');
 
+    // Admin Online & POS Returns / Refunds Management (Phase 2)
+    Route::prefix('returns')->name('admin.returns.')->group(function () {
+        Route::get('/', [App\Http\Controllers\AdminOrderReturnController::class, 'index'])->name('index');
+        Route::get('/api/list', [App\Http\Controllers\AdminOrderReturnController::class, 'list'])->name('api.list');
+        Route::get('/create/{orderId}', [App\Http\Controllers\AdminOrderReturnController::class, 'create'])->name('create');
+        Route::post('/store/{orderId}', [App\Http\Controllers\AdminOrderReturnController::class, 'store'])->name('store');
+        Route::get('/{id}', [App\Http\Controllers\AdminOrderReturnController::class, 'show'])->name('show');
+        Route::post('/{id}/approve', [App\Http\Controllers\AdminOrderReturnController::class, 'approve'])->name('approve');
+        Route::post('/{id}/reject', [App\Http\Controllers\AdminOrderReturnController::class, 'reject'])->name('reject');
+        Route::post('/{id}/cancel', [App\Http\Controllers\AdminOrderReturnController::class, 'cancel'])->name('cancel');
+        Route::post('/{id}/quote-label', [App\Http\Controllers\AdminOrderReturnController::class, 'quoteReturnLabel'])->name('quote-label');
+        Route::post('/{id}/create-label', [App\Http\Controllers\AdminOrderReturnController::class, 'createReturnLabel'])->name('create-label');
+        Route::post('/{id}/resend-label-email', [App\Http\Controllers\AdminOrderReturnController::class, 'resendLabelEmail'])->name('resend-label-email');
+        Route::post('/{id}/manual-tracking', [App\Http\Controllers\AdminOrderReturnController::class, 'recordManualTracking'])->name('manual-tracking');
+        Route::post('/{id}/receive-inspect', [App\Http\Controllers\AdminOrderReturnController::class, 'receiveAndInspect'])->name('receive-inspect');
+        Route::post('/{id}/complete-refund', [App\Http\Controllers\AdminOrderReturnController::class, 'completeRefund'])->name('complete-refund');
+        Route::get('/{id}/label/view', [App\Http\Controllers\AdminOrderReturnController::class, 'viewReturnLabel'])->name('label.view');
+        Route::get('/{id}/proofs/{proofId}', [App\Http\Controllers\AdminOrderReturnController::class, 'viewProof'])->name('proof.view');
+    });
+
     Route::resource('email_templates', App\Http\Controllers\EmailTemplateController::class);
+    Route::get('email_templates/{id}/preview', [App\Http\Controllers\EmailTemplateController::class, 'preview'])->name('email_templates.preview');
     Route::post('email_templates/change_status/{id}', [App\Http\Controllers\EmailTemplateController::class, 'change_status'])->name('email_templates.change_status');
     Route::get('email_template/get_users/{templateId}', [App\Http\Controllers\EmailTemplateController::class, 'get_email_template_users'])->name('email_template.get_users');
     Route::post('email_template/update_users/{templateId}', [App\Http\Controllers\EmailTemplateController::class, 'update_email_template_users'])->name('email_template.update_users');
@@ -204,6 +225,7 @@ Route::group(['middleware' => ['auth', 'not.customer']], function () {
     Route::get('notifications/settings', [App\Http\Controllers\NotificationController::class, 'settingsIndex'])->name('notification_settings.index');
     Route::get('notifications/settings/templates', [App\Http\Controllers\NotificationController::class, 'getTemplatesData'])->name('notification_templates.table_data');
     Route::post('notifications/settings/templates', [App\Http\Controllers\NotificationController::class, 'storeTemplate'])->name('notification_templates.store');
+    Route::get('notifications/settings/templates/{id}/preview', [App\Http\Controllers\NotificationController::class, 'previewTemplate'])->name('notification_templates.preview');
     Route::get('notifications/settings/templates/{id}/edit', [App\Http\Controllers\NotificationController::class, 'editTemplate'])->name('notification_templates.edit');
     Route::post('notifications/settings/templates/{id}/update', [App\Http\Controllers\NotificationController::class, 'updateTemplate'])->name('notification_templates.update');
     Route::delete('notifications/settings/templates/{id}', [App\Http\Controllers\NotificationController::class, 'destroyTemplate'])->name('notification_templates.destroy');
@@ -315,6 +337,7 @@ Route::get('/pos-login', [App\Http\Controllers\PosLoginController::class, 'showL
         Route::post('/pos/orders/{id}/return/preview', [App\Http\Controllers\PosOrderReturnController::class, 'preview'])->name('posOrder.return.preview');
         Route::post('/pos/orders/{id}/return/process', [App\Http\Controllers\PosOrderReturnController::class, 'store'])->name('posOrder.return.process');
         Route::get('/pos/returns/{returnId}/receipt', [App\Http\Controllers\PosOrderReturnController::class, 'receipt'])->name('posOrder.return.receipt');
+        Route::post('/pos/returns/{returnId}/send-ebill', [App\Http\Controllers\PosOrderReturnController::class, 'sendEBill'])->name('posOrder.return.sendEBill');
 
         Route::get('/reports', [App\Http\Controllers\PosReportController::class, 'posReports'])->name('posReports');
         Route::get('/pos/reports/orders', [App\Http\Controllers\PosReportController::class, 'getPosOrders'])->name('posReports.orders');
@@ -357,3 +380,8 @@ Route::get('/usps-test', function () {
 });
 
 Route::get('test_order_customer_mail/{orderId}', [App\Http\Controllers\TestingController::class, 'test_order_customer_mail']);
+
+// Signed public route allowing customers to download their USPS Return Shipping Label PDF from email
+Route::get('returns/{id}/label/download', [App\Http\Controllers\AdminOrderReturnController::class, 'customerDownloadReturnLabel'])
+    ->middleware('signed')
+    ->name('returns.label.customer-download');

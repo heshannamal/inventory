@@ -1,7 +1,7 @@
 <style>
     body {
         margin: 0;
-        font-family: Arial, sans-serif;
+        font-family: Helvetica, sans-serif;
     }
 
     .sidebar-wrapper {
@@ -183,7 +183,7 @@
         padding: 8px 4px;
         border-radius: 10px;
         width: 82% !important;
-        font-weight: 700;
+        font-weight: 600;
     }
 
     .sidebar-shop-open {

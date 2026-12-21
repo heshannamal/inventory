@@ -99,7 +99,7 @@
         }
 
         body {
-            font-family: "SF Pro Text", "Myriad Set Pro", "SF Pro Icons", "Apple Legacy Chevron", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+            font-family: Helvetica, sans-serif;
         }
 
         .ml-auto {
@@ -141,7 +141,7 @@
             padding: 26px 24px 24px;
             width: 420px;
             max-width: calc(100vw - 32px);
-            font-family: "SF Pro Text", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+            font-family: Helvetica, sans-serif;
             color: #1e293b;
         }
 
@@ -184,7 +184,7 @@
 
         .pos-swal-title {
             font-size: 18px !important;
-            font-weight: 700 !important;
+            font-weight: 600 !important;
             color: #1e293b !important;
             padding: 0 !important;
             margin-bottom: 8px !important;

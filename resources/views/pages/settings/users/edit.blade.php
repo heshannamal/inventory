@@ -37,6 +37,7 @@
         margin-bottom: 15px;
     }
 </style>
+@include('pages.settings.users.partials.multi_select_styles')
 
 @section('topic')
     <div>
@@ -68,7 +69,16 @@
                         </div>
                     </div>
                     <h5 class="mt-2 mb-0" style="font-size: 16px; font-weight: 500;">{{ $user->name }}</h5>
-                    <span class="badge bg-secondary mt-1" style="font-size: 10px; font-weight: 500;">{{ $user->role ?? 'N/A' }}</span>
+                    @php
+                        $assignedRoleNames = $user->getRoleNames()->values()->toArray();
+                    @endphp
+                    <div class="d-flex flex-wrap justify-content-center gap-1 mt-1">
+                        @forelse ($assignedRoleNames as $roleName)
+                            <span class="badge bg-secondary" style="font-size: 10px; font-weight: 500;">{{ $roleName }}</span>
+                        @empty
+                            <span class="badge bg-secondary" style="font-size: 10px; font-weight: 500;">N/A</span>
+                        @endforelse
+                    </div>
                 </div>
 
                 <div class="col-md-12">
@@ -95,43 +105,61 @@
 
                 <div class="col-md-4 mb-3">
                     <div class="form-group">
-                        <label for="edit_role" class="form-label" style="font-size: 13px;">System Role</label>
-                        <select class="form-control" id="edit_role" name="role" style="font-size: 11px;" required>
-                            <option value="">Select Role</option>
+                        <label for="edit_role" class="form-label" style="font-size: 13px; color: #7a828a;">System Role(s)</label>
+                        @php
+                            $selectedRoles = old('roles', $assignedRoleNames);
+                        @endphp
+                        <select class="form-control encore-multi-select" id="edit_role" name="roles[]" multiple="multiple" style="width: 100%;">
                             @foreach ($roles as $r)
-                                <option value="{{ $r->name }}" {{ ($user->role == $r->name) ? 'selected' : '' }}>
+                                <option value="{{ $r->name }}" {{ in_array($r->name, $selectedRoles, true) ? 'selected' : '' }}>
                                     {{ $r->name }}
                                 </option>
                             @endforeach
                         </select>
+                        <div id="edit_role_error" class="text-danger mt-1" style="font-size: 11px; display: none;">Please select at least one user role.</div>
+                        @error('roles')
+                            <div class="text-danger mt-1" style="font-size: 11px;">{{ $message }}</div>
+                        @enderror
                     </div>
                 </div>
 
                 <div class="col-md-4 mb-3">
                     <div class="form-group">
-                        <label for="edit_user_group" class="form-label" style="font-size: 13px;">User Group</label>
-                        <select class="form-control" id="edit_user_group" name="user_group_id" style="font-size: 11px;" required>
-                            <option value="">Select User Group</option>
+                        <label for="edit_user_group" class="form-label" style="font-size: 13px; color: #7a828a;">User Group(s)</label>
+                        @php
+                            $selectedUserGroups = array_map('intval', old('user_group_ids', $user->getUserGroupIds()));
+                        @endphp
+                        <select class="form-control encore-multi-select" id="edit_user_group" name="user_group_ids[]" multiple="multiple" style="width: 100%;">
                             @foreach ($userGroups as $ug)
-                                <option value="{{ $ug->id }}" {{ ($user->user_group_id == $ug->id) ? 'selected' : '' }}>
+                                <option value="{{ $ug->id }}" {{ in_array((int) $ug->id, $selectedUserGroups, true) ? 'selected' : '' }}>
                                     {{ $ug->name }}
                                 </option>
                             @endforeach
                         </select>
+                        <div id="edit_user_group_error" class="text-danger mt-1" style="font-size: 11px; display: none;">Please select at least one user group.</div>
+                        @error('user_group_ids')
+                            <div class="text-danger mt-1" style="font-size: 11px;">{{ $message }}</div>
+                        @enderror
                     </div>
                 </div>
 
                 <div class="col-md-4 mb-3">
                     <div class="form-group">
-                        <label for="edit_inventory" class="form-label" style="font-size: 13px;">Inventory Type</label>
-                        <select class="form-control" id="edit_inventory" name="inventory_id" style="font-size: 11px;" required>
-                            <option value="">Select Type</option>
+                        <label for="edit_inventory" class="form-label" style="font-size: 13px; color: #7a828a;">Inventory Type(s)</label>
+                        @php
+                            $selectedInventoryTypes = array_map('intval', old('inventory_type_ids', $user->getInventoryTypeIds()));
+                        @endphp
+                        <select class="form-control encore-multi-select" id="edit_inventory" name="inventory_type_ids[]" multiple="multiple" style="width: 100%;">
                             @foreach ($inventoryTypes as $type)
-                                <option value="{{ $type->id }}" {{ ($user->inventory_id == $type->id) ? 'selected' : '' }}>
+                                <option value="{{ $type->id }}" {{ in_array((int) $type->id, $selectedInventoryTypes, true) ? 'selected' : '' }}>
                                     {{ $type->name }}
                                 </option>
                             @endforeach
                         </select>
+                        <div id="edit_inventory_error" class="text-danger mt-1" style="font-size: 11px; display: none;">Please select at least one inventory type.</div>
+                        @error('inventory_type_ids')
+                            <div class="text-danger mt-1" style="font-size: 11px;">{{ $message }}</div>
+                        @enderror
                     </div>
                 </div>
 
@@ -170,7 +198,7 @@
                             @if ($isSuperAdminUser)
                                 <span class="badge bg-info text-dark ms-1">Always granted (Super Admin)</span>
                             @elseif ($viaRoleOpen)
-                                <span class="badge bg-secondary ms-1">Currently inherited via role</span>
+                                <span class="badge bg-secondary ms-1">Currently inherited via role(s)</span>
                             @endif
                         </small>
                     </div>
@@ -190,7 +218,7 @@
                             @if ($isSuperAdminUser)
                                 <span class="badge bg-info text-dark ms-1">Always granted (Super Admin)</span>
                             @elseif ($viaRoleClose)
-                                <span class="badge bg-secondary ms-1">Currently inherited via role</span>
+                                <span class="badge bg-secondary ms-1">Currently inherited via role(s)</span>
                             @endif
                         </small>
                     </div>
@@ -207,6 +235,45 @@
 
 <script>
     $(document).ready(function() {
+        $('#edit_role').select2({
+            placeholder: 'Select Role(s)',
+            closeOnSelect: false,
+            dropdownCssClass: 'encore-multi-select-dropdown',
+            width: '100%'
+        });
+
+        $('#edit_user_group').select2({
+            placeholder: 'Select User Group(s)',
+            closeOnSelect: false,
+            dropdownCssClass: 'encore-multi-select-dropdown',
+            width: '100%'
+        });
+
+        $('#edit_inventory').select2({
+            placeholder: 'Select Inventory Type(s)',
+            closeOnSelect: false,
+            dropdownCssClass: 'encore-multi-select-dropdown',
+            width: '100%'
+        });
+
+        $('#edit_role').on('change', function() {
+            if ($(this).val() && $(this).val().length > 0) {
+                $('#edit_role_error').hide();
+            }
+        });
+
+        $('#edit_user_group').on('change', function() {
+            if ($(this).val() && $(this).val().length > 0) {
+                $('#edit_user_group_error').hide();
+            }
+        });
+
+        $('#edit_inventory').on('change', function() {
+            if ($(this).val() && $(this).val().length > 0) {
+                $('#edit_inventory_error').hide();
+            }
+        });
+
         // Preview profile picture immediately
         $('#edit_profile_pic_file').on('change', function(e) {
             if (e.target.files && e.target.files[0]) {
@@ -218,7 +285,37 @@
             }
         });
 
-        $(document).on('submit', '#editUserForm', function() {
+        $(document).on('submit', '#editUserForm', function(e) {
+            var isValidMulti = true;
+            var selectedRoles = $('#edit_role').val();
+            if (!selectedRoles || selectedRoles.length === 0) {
+                $('#edit_role_error').show();
+                isValidMulti = false;
+            } else {
+                $('#edit_role_error').hide();
+            }
+
+            var selectedGroups = $('#edit_user_group').val();
+            if (!selectedGroups || selectedGroups.length === 0) {
+                $('#edit_user_group_error').show();
+                isValidMulti = false;
+            } else {
+                $('#edit_user_group_error').hide();
+            }
+
+            var selectedInventories = $('#edit_inventory').val();
+            if (!selectedInventories || selectedInventories.length === 0) {
+                $('#edit_inventory_error').show();
+                isValidMulti = false;
+            } else {
+                $('#edit_inventory_error').hide();
+            }
+
+            if (!isValidMulti) {
+                e.preventDefault();
+                return false;
+            }
+
             if ($(this).valid()) {
                 $(".main-loading").fadeIn();
             }

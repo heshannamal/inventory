@@ -37,4 +37,22 @@ class InventoryOrder extends Model
     {
         return $this->hasMany(InventoryOrderItem::class, 'inventory_order_id', 'id');
     }
+
+    public function getUniqueInventoryTypeNamesAttribute(): array
+    {
+        $names = $this->inventoryOrderItems
+            ->map(function ($item) {
+                return $item->inventoryType->name ?? null;
+            })
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($names) && $this->inventoryType && $this->inventoryType->name) {
+            $names[] = $this->inventoryType->name;
+        }
+
+        return $names;
+    }
 }

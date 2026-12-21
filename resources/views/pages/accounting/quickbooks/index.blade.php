@@ -97,7 +97,7 @@
             align-items: center;
             gap: 8px;
             font-size: 14px;
-            font-weight: 700;
+            font-weight: 600;
         }
 
         .qb-brand-mark {
@@ -109,7 +109,7 @@
             border-radius: 50%;
             color: #fff;
             background: var(--qb-green);
-            font-weight: 800;
+            font-weight: 600;
         }
 
         .qb-btn {
@@ -228,7 +228,7 @@
             background: #edf7eb;
             color: #237a19;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 600;
         }
 
         .qb-total-head {
@@ -246,7 +246,7 @@
         .qb-total-head .amount {
             margin-top: 2px;
             font-size: 29px;
-            font-weight: 700;
+            font-weight: 600;
             line-height: 1.05;
         }
 
@@ -334,7 +334,7 @@
             margin-bottom: 9px;
             color: #4b5563;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
         }
 
         .qb-grid-table-wrap {
@@ -357,7 +357,7 @@
             background: #f4f5f6;
             color: #59616a;
             font-size: 10px;
-            font-weight: 700;
+            font-weight: 600;
             text-transform: uppercase;
             white-space: nowrap;
         }
@@ -413,7 +413,7 @@
             background: transparent;
             color: var(--qb-blue);
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
         }
 
         .qb-add-line:hover {
@@ -521,7 +521,7 @@
             padding-top: 11px;
             border-top: 1px solid #aeb5bb;
             font-size: 16px;
-            font-weight: 700;
+            font-weight: 600;
         }
 
         .qb-discount-banner {
@@ -693,7 +693,7 @@
                 display: block;
                 margin: 4px 0 16px;
                 font-size: 20px;
-                font-weight: 700;
+                font-weight: 600;
                 line-height: 1.25;
                 color: #111827;
             }

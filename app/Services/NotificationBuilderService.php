@@ -101,7 +101,7 @@ class NotificationBuilderService
             $inventoryTypeIds = $this->resolveInventoryTypeIds($meta);
 
             if (!empty($inventoryTypeIds)) {
-                $inventoryUserIds = User::whereIn('inventory_id', $inventoryTypeIds)
+                $inventoryUserIds = User::forInventoryTypes($inventoryTypeIds)
                     ->where('is_active', 1)
                     ->where('is_customer', 0)
                     ->pluck('id')

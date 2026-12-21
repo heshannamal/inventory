@@ -1,191 +1,112 @@
 @extends('layouts.app')
 
-@section('content')
+@section('topic')
+    <div>
+        <span class="top_topic_text">Packing Slips</span>
+    </div>
+@endsection
 
-    <style>
-        .filter_text {
-            font-size: 11px;
-            color: gray;
-        }
-
-        .filter_card {
-            padding: 3px 17px;
-            border: 1px solid rgb(228, 228, 228);
-            border-radius: 23px;
-        }
-
-        .main_filter_card {
-            padding: 5px;
-            border-radius: initial;
-            border: unset;
-        }
-
-        .font_13_gray {
-            color: #5C656D;
-            font-size: 13px;
-        }
-
-        .gray_button {
-            background-color: #EFF1F4;
-            border: 1px solid #D6D8DA;
-            padding: 4px 10px;
-            box-shadow: 0px 3px 8px 0px #9CA7A729;
-            /* border-radius: 5px; */
-            color: #5C656D;
-        }
-
-        .green_button {
-            background-color: #47D6B6;
-            padding: 5px 10px;
-            box-shadow: 0px 3px 16px 0px #196F6F29;
-            /* border-radius: 5px; */
-            color: #FFFFFF;
-            border: unset;
-            text-decoration: none;
-            display: inline-block;
-        }
-
-        .green_button:hover {
-            color: #FFFFFF;
-            background-color: #3bbfa1;
-        }
-
-        .table_header_text {
-            border: unset;
-            background-color: rgba(50, 50, 50, 1) !important;
-            color: white !important;
-            font-size: 11px;
-            font-weight: 400;
-        }
-
-        .table_body_text_2 {
-            color: #14191D !important;
-            font-size: 12px;
-            font-weight: 300;
-            border: unset !important;
-            vertical-align: middle !important;
-        }
-
-        .table_body_text {
-            border: unset !important;
-            vertical-align: middle;
-        }
-
-        .form-control-sm {
-            font-size: 12px;
-            padding: 4px 8px;
-        }
-
-        .form-label {
-            font-size: 13px;
-            font-weight: 500;
-            color: #5C656D;
-            margin-bottom: 5px;
-        }
-
-        .select2-container--default .select2-selection--single {
-            height: 31px;
-            border: 1px solid #ced4da;
-            border-radius: 0.25rem;
-        }
-
-        .select2-container--default .select2-selection--single .select2-selection__rendered {
-            line-height: 29px;
-            padding-left: 8px;
-            font-size: 12px;
-        }
-
-        .select2-container--default .select2-selection--single .select2-selection__arrow {
-            height: 29px;
-        }
-
-        .select2-container {
-            width: 100% !important;
-        }
-
-        .select2-container--default .select2-results__option {
-            font-size: 12px;
-            padding: 4px 8px;
-        }
-        .btn.btn-sm.btn-info.edit-slip-btn {
-            padding: 2px 7px;
-            font-size: 13px;
-        }
-        .modal-header {
-            border-bottom: unset;
-        }
-        .modal-footer {
-            border-top: unset !important;
-         }
-         .border_radius_unset {
-            border-radius: unset !important;
-        }
-        #packingSlipModalBody table th {
-            background-color: rgba(50, 50, 50, 1) !important;
-            color: white !important;
-        }
-        .btn.btn-sm.btn-info.edit-slip-btn {
-            color: #0dcaf0 !important;
-            background-color: transparent;
-            padding: 2px 6px;
-            font-size: 12px;
-        }
-    </style>
-
-    @section('topic')
-        <div>
-            <span class="top_topic_text">Packing Slips</span>
-        </div>
-    @endsection
-    @section('back')
+@section('back')
     <a href="{{ route('dashboard') }}" class="back-link">
         <i class="fas fa-arrow-left"></i> Home
     </a>
-    @endsection
+@endsection
 
-    <div class="col-lg-12" style="">
-        <div class="card main_filter_card" style="padding: 10px;">
-            <div class="d-flex align-items-center justify-content-end"
-                style="margin: unset; padding-bottom: 10px; border-bottom: 1px solid #D6D8DA;">
-                <div class="col-md-auto col-sm-12">
-                    @can('create packing slips')
-                    <button type="button" class="green_button w-100" data-bs-toggle="modal"
-                        data-bs-target="#addPackingSlipModal">
-                        Add Packing Slip
-                    </button>
-                    @endcan
+@section('content')
+
+    <style>
+        /* ===== Packing Slips page  ===== */
+        .ps-card { background: #fff; border-radius: 6px; padding: 12px 16px; min-height: calc(100vh - 120px); }
+        .ps-count { font-size: 15px; color: #5C656D; }
+        .ps-search { position: relative; width: 300px; max-width: 100%; }
+        .ps-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 15px; }
+        .ps-search input { width: 100%; padding: 6px 6px 6px 24px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 14px; color: #14191D; }
+        .ps-search input:focus { border-bottom-color: #47D6B6; }
+
+        .ps-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 110px; padding: 8px 14px; border: 0; border-radius: 4px; font-size: 14px; font-weight: 600; text-transform: uppercase; color: #fff; white-space: nowrap; }
+        .ps-btn-green { background: #47D6B6; box-shadow: 0 3px 10px #196F6F29; }
+        .ps-btn-green:hover { background: #3cc3a5; }
+        .ps-btn-gray { background: #B3B3B3; }
+        .ps-btn-gray:hover { background: #a1a1a1; }
+
+        /* Table */
+        #packing_slips_table { min-width: 700px; margin: 0; }
+        .table_header_text { background: #6F6F6F !important; color: #fff !important; border: 0; padding: 12px 10px !important; font-size: 13px; font-weight: 600; text-transform: uppercase; white-space: nowrap; }
+        .table_body_text_2 { color: #14191D !important; font-size: 14px; padding: 10px !important; border: 0 !important; vertical-align: middle !important; }
+        #packing_slips_body tr { border-bottom: 1px solid #ECEDEE; }
+        .ps-eye { background: none; border: 0; padding: 2px 6px; color: #8A9198; font-size: 16px; }
+        .ps-eye:hover { color: #47D6B6; }
+
+        /* Popups on this page */
+        .ps-modal .modal-content { border: 0; border-radius: 4px; padding: 0 18px 18px; }
+        .ps-modal .modal-header { padding: 16px 0 12px; }
+        .ps-modal .modal-title { font-size: 22px; font-weight: 600; color: #14191D; }
+        .ps-modal .modal-body { padding: 16px 0 0; }
+
+        /* Select2 (order dropdown in the create popup) */
+        #addPackingSlipModal .select2-container { width: 100% !important; }
+        #addPackingSlipModal .select2-selection--single { height: 36px; border-color: #D6D8DA; border-radius: 0; }
+        #addPackingSlipModal .select2-selection__rendered { line-height: 34px !important; font-size: 14px; }
+        #addPackingSlipModal .select2-selection__arrow { height: 34px !important; }
+        #addPackingSlipModal .select2-results__option { font-size: 14px; }
+
+        /* Friendly rows */
+        .ps-order { color: #14191D; font-weight: 600; text-decoration: none; cursor: default; }
+        #packing_slips_table { min-width: 0; }
+    </style>
+
+    <div class="ps-card">
+        {{-- ===== Toolbar ===== --}}
+        <div class="row g-2 align-items-center pb-3">
+            <div class="col-6 col-lg-4">
+                <span class="ps-count"><span id="ps_count">{{ $packingSlips->count() }}</span> Packing Slips</span>
+            </div>
+            <div class="col-12 col-lg-4 order-last order-lg-0 d-flex justify-content-center">
+                <div class="ps-search">
+                    <i class="fa fa-search"></i>
+                    <input type="text" id="ps_search" placeholder="Order Search" autocomplete="off">
                 </div>
             </div>
+            <div class="col-6 col-lg-4 d-flex justify-content-end">
+                @can('create packing slips')
+                    <button type="button" class="ps-btn ps-btn-green" data-bs-toggle="modal" data-bs-target="#addPackingSlipModal">
+                        <i class="fa fa-plus"></i> Add Packing Slip
+                    </button>
+                @endcan
+            </div>
+        </div>
 
-            <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-                <table class="table align-items-center" id="packing_slips_table" style="min-width: 100%;">
-                    <thead style="background-color: #717070;">
-                        <tr>
-                            <th scope="col" class="table_header_text">ID</th>
-                            <th scope="col" class="table_header_text">Order Number</th>
-                            <th scope="col" class="table_header_text">Customer</th>
-                            <th scope="col" class="table_header_text">Created At</th>
+        {{-- ===== Table ===== --}}
+        <div class="overflow-auto">
+            <table class="table" id="packing_slips_table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="table_header_text" style="width: 80px;">ID</th>
+                        <th scope="col" class="table_header_text">Order ID</th>
+                        <th scope="col" class="table_header_text">Customer</th>
+                        <th scope="col" class="table_header_text">Created Date</th>
+                        @if (Gate::check('edit packing slips') || Gate::check('delete packing slips'))
+                            <th scope="col" class="table_header_text text-center" style="width: 100px;">Action</th>
+                        @endif
+                    </tr>
+                </thead>
+
+                <tbody id="packing_slips_body">
+                    @forelse ($packingSlips as $slip)
+                        <tr class="ps-row">
+                            <td class="table_body_text_2">{{ $slip->id }}</td>
+                            <td class="table_body_text_2 cell-nowrap"><span class="ps-order">#{{ sprintf('%04d', $slip->order->id) }}</span></td>
+                            <td class="table_body_text_2">{{ $slip->order->userDetails->name ?? 'N/A' }}</td>
+                            <td class="table_body_text_2 cell-nowrap">
+                                {{ $slip->created_at->format('m/d/Y') }}
+                                <span class="cell-sub ms-1">{{ $slip->created_at->format('h:i A') }}</span>
+                            </td>
                             @if (Gate::check('edit packing slips') || Gate::check('delete packing slips'))
-                            <th scope="col" class="table_header_text">Action</th>
-                            @endif
-                        </tr>
-                    </thead>
-
-                    <tbody id="packing_slips_body">
-                        @forelse ($packingSlips as $slip)
-                            <tr style="border-bottom: 1px solid #DEDEDE;">
-                                <td scope="col" class="table_body_text_2">{{ $slip->id }}</td>
-                                <td scope="col" class="table_body_text_2">#{{ $slip->order->id }}</td>
-                                <td scope="col" class="table_body_text_2">{{ $slip->order->userDetails->name ?? 'N/A' }}
-                                </td>
-                                <td scope="col" class="table_body_text_2">{{ $slip->created_at->format('Y-m-d H:i') }}</td>
-                                @if (Gate::check('edit packing slips') || Gate::check('delete packing slips'))
-                                <td scope="col" class="table_body_text_2">
+                                <td class="table_body_text_2 text-center">
                                     @can('edit packing slips')
-                                    <button type="button" class="btn btn-sm btn-info edit-slip-btn"
-                                        data-id="{{ $slip->id }}" title="View">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
+                                        <button type="button" class="ps-eye edit-slip-btn" data-id="{{ $slip->id }}" title="View">
+                                            <i class="fa-regular fa-eye"></i>
+                                        </button>
                                     @endcan
                                     {{-- <form action="{{ route('packing_slips.destroy', $slip->id) }}" method="POST"
                                         style="display:inline-block;" class="delete-form">
@@ -196,16 +117,18 @@
                                         </button>
                                     </form> --}}
                                 </td>
-                                @endif
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center table_body_text_2">No packing slips found.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                            @endif
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="text-center table_body_text_2 p-4">No packing slips found.</td>
+                        </tr>
+                    @endforelse
+                    <tr id="ps_no_match" style="display: none;">
+                        <td colspan="5" class="text-center table_body_text_2 p-4">No packing slips match your search.</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </div>
 
@@ -213,20 +136,19 @@
     @include('pages.packing_slips.edit_modal')
 
     <!-- View Packing Slip Modal -->
-    <div class="modal fade" id="viewPackingSlipModal" tabindex="-1" aria-labelledby="viewPackingSlipModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog modal-xl">
+    <div class="modal fade ps-modal" id="viewPackingSlipModal" tabindex="-1" aria-labelledby="viewPackingSlipModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: min(920px, 95vw);">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="viewPackingSlipModalLabel">View Packing Slip</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body" id="packingSlipModalBody" style=" min-height: 400px; padding: 20px;">
+                <div class="modal-body" id="packingSlipModalBody">
                     <!-- Packing Slip HTML will be inserted here -->
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-primary" id="print-slip-btn">Print</button>
+                <div class="d-flex justify-content-end gap-2 pt-4">
+                    <button type="button" class="ps-btn ps-btn-gray" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="ps-btn ps-btn-green" id="print-slip-btn">Print</button>
                 </div>
             </div>
         </div>
@@ -242,8 +164,8 @@
                 var printWindow = window.open('', '_blank', 'height=600,width=800');
                 $(printWindow.document.body).html(printContents);
 
-                // Add some print-specific styles
-                var styles = '<style>body{margin:20px; font-family: Arial, sans-serif;} table{width:100%; border-collapse:collapse;} th,td{padding:8px; border-bottom:1px solid #eee; text-align:left;} .title{font-size:24px; font-weight:bold;} @media print {.no-print {display:none;}}</style>';
+                // Add some print-specific styles (the slip brings its own styles too)
+                var styles = '<style>body{margin:20px; font-family: Arial, sans-serif;} @media print {.no-print {display:none;}}</style>';
                 $(printWindow.document.head).append('<title>Print Packing Slip</title>' + styles);
 
                 // Wait for content to load then print
@@ -271,10 +193,10 @@
                     url: showUrl,
                     method: 'GET',
                     beforeSend: function () {
-                        $('.se-pre-con').fadeIn('slow');
+                        $('.main-loading').fadeIn('slow');
                     },
                     success: function (response) {
-                        $('.se-pre-con').fadeOut('slow');
+                        $('.main-loading').fadeOut('slow');
                         if (response.status === 'success') {
                             $('#packingSlipModalBody').html(response.html);
                             $('#viewPackingSlipModal').modal('show');
@@ -283,7 +205,7 @@
                         }
                     },
                     error: function () {
-                        $('.se-pre-con').fadeOut('slow');
+                        $('.main-loading').fadeOut('slow');
                         Swal.fire('Error', 'Failed to fetch packing slip.', 'error');
                     }
                 });
@@ -304,6 +226,20 @@
                         form.submit();
                     }
                 });
+            });
+
+            // Search (filters the rows already on the page)
+            var $psRows = $('#packing_slips_body tr.ps-row');
+            $('#ps_search').on('input', function () {
+                var term = $.trim($(this).val()).toLowerCase();
+                var shown = 0;
+                $psRows.each(function () {
+                    var match = term === '' || $(this).text().replace(/\s+/g, ' ').toLowerCase().indexOf(term) !== -1;
+                    $(this).toggle(match);
+                    if (match) shown++;
+                });
+                $('#ps_count').text(shown);
+                $('#ps_no_match').toggle($psRows.length > 0 && shown === 0);
             });
         });
     </script>

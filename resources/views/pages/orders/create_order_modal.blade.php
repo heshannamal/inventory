@@ -1,149 +1,121 @@
 <!-- Create Order Modal -->
-<div class="modal fade" id="createOrderModal" tabindex="-1" aria-labelledby="createOrderModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg" style="max-width: 90%;">
-        <div class="modal-content" style="padding: 10px;">
-            <div class="modal-header">
-                <h5 class="modal-title" id="createOrderModalLabel">Create New Order</h5>
+<div class="modal fade create_order_modal" id="createOrderModal" tabindex="-1" aria-labelledby="createOrderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content px-3 pb-3">
+            <div class="modal-header px-1">
+                <h5 class="modal-title fw-bold fs-4" id="createOrderModalLabel">Create New Order</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body px-1">
                 <form id="createOrderForm" method="POST" action="{{ route('orders.store') }}">
                     @csrf
 
-                    <div class="form-section"
-                        style="background-color: #f8f9fa; padding: 20px; border-radius: 5px; margin-bottom: 20px;">
-                        <h6 style="margin-bottom: 15px; color: #5C656D;">Order Information</h6>
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label for="user_id" class="form-label">Customer <span
-                                        style="color: red;">*</span></label>
-                                <select class="form-control form-control-sm" id="user_id" name="user_id" required
-                                    style="width: 100%;">
+                    {{-- ===== Order Information ===== --}}
+                    <div class="bg-light rounded p-3 mb-3">
+                        <h6 class="fw-bold fs-5 mb-2">Order Information</h6>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="user_id" class="co-label">Customer <span class="text-danger">*</span></label>
+                                <select class="form-control form-control-sm" id="user_id" name="user_id" required style="width: 100%;">
                                     <option value="">Select Customer</option>
                                 </select>
                                 @error('user_id')
-                                    <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                    <div class="text-danger co-label">{{ $message }}</div>
                                 @enderror
                             </div>
-                            {{-- <div class="col-md-4 mb-3">
-                                <label for="inventory_type_id" class="form-label">Inventory Type <span
-                                        style="color: red;">*</span></label>
-                                <select class="form-control form-control-sm" id="inventory_type_id"
-                                    name="inventory_type_id" required>
-                                    <option value="">Select Inventory Type</option>
-                                    @foreach($inventoryTypes as $type)
-                                        <option value="{{ $type->id }}">{{ $type->name }}</option>
-                                    @endforeach
-                                </select>
-                                @error('inventory_type_id')
-                                    <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
-                                @enderror
-                            </div> --}}
-                            {{-- <div class="col-md-4 mb-3">
-                                <label for="sales_channel_id" class="form-label">Sales Channel <span
-                                        style="color: red;">*</span></label>
-                                <select class="form-control form-control-sm" id="sales_channel_id"
-                                    name="sales_channel_id" required>
-                                    <option value="">Select Sales Channel</option>
-                                    @foreach($salesChannnels as $type)
-                                        <option value="{{ $type->id }}">{{ $type->name }}</option>
-                                    @endforeach
-                                </select>
-                                @error('sales_channel_id')
-                                    <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
-                                @enderror
-                            </div> --}}
-                            <div class="col-md-4 mb-3">
-                                <label for="payment_method_id" class="form-label">Payment Method <span
-                                        style="color: red;">*</span></label>
-                                <select class="form-control form-control-sm" id="payment_method_id"
-                                    name="payment_method_id" required style="width: 100%;">
+                            <div class="col-md-4">
+                                <label for="payment_method_id" class="co-label">Payment Method <span class="text-danger">*</span></label>
+                                <select class="form-control form-control-sm" id="payment_method_id" name="payment_method_id" required style="width: 100%;">
                                     <option value="">Select Payment Method</option>
                                 </select>
                                 @error('payment_method_id')
-                                    <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                    <div class="text-danger co-label">{{ $message }}</div>
                                 @enderror
                             </div>
-                            <div class="col-md-4 mb-3">
-                                <label for="shipping_method_id" class="form-label">Shipping Method <span
-                                        style="color: red;">*</span></label>
-                                <select class="form-control form-control-sm" id="shipping_method_id"
-                                    name="shipping_method_id" required style="width: 100%;">
+                            <div class="col-md-4">
+                                <label for="shipping_method_id" class="co-label">Shipping Method <span class="text-danger">*</span></label>
+                                <select class="form-control form-control-sm" id="shipping_method_id" name="shipping_method_id" required style="width: 100%;">
                                     <option value="">Select Shipping Method</option>
                                 </select>
                                 @error('shipping_method_id')
-                                    <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                    <div class="text-danger co-label">{{ $message }}</div>
                                 @enderror
                             </div>
                         </div>
                     </div>
 
-                    <div class="form-section"
-                        style="background-color: #f8f9fa; padding: 20px; border-radius: 5px; margin-bottom: 20px;">
-                        <div class="row" style="margin-bottom: 15px;">
-                            <div class="col-auto">
-                                <h6 style="margin: 0; color: #5C656D;">Order Items</h6>
-                            </div>
-                            <div class="col-auto ml-auto">
-                                <button type="button" class="green_button" id="addOrderItemRowBtn">
-                                    <i class="fas fa-plus"></i> Add Item
-                                </button>
-                            </div>
+                    {{-- ===== Order Items ===== --}}
+                    <div class="bg-light rounded p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold fs-5 mb-0">Order Items</h6>
+                            <button type="button" id="addOrderItemRowBtn"
+                                class="btn btn-link link_btn p-0 text-secondary text-uppercase fw-bold text-decoration-none">
+                                <i class="fas fa-plus me-1"></i>Add Item
+                            </button>
                         </div>
 
-                        <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-                            <table class="table align-items-center" id="order_items_table" style="min-width: 100%;">
-                                <thead style="background-color: #717070;">
-                                    <th scope="col" class="table_header_text">Product</th>
-                                    {{-- <th scope="col" class="table_header_text">Sub Product</th> --}}
-                                    <th scope="col" class="table_header_text">Size</th>
-                                    <th scope="col" class="table_header_text">Color</th>
-                                    <th scope="col" class="table_header_text" style="text-align: right;">Quantity</th>
-                                    <th scope="col" class="table_header_text" style="text-align: right;">Unit Price ($)
-                                    </th>
-                                    <th scope="col" class="table_header_text" style="text-align: right;">Total ($)</th>
-                                    <th scope="col" class="table_header_text" style="text-align: center; width: 5%;">Action</th>
+                        <div class="bg-white rounded overflow-auto">
+                            <table class="table mb-0 co-table" id="order_items_table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="table_header_text" style="width: 24%;">Product</th>
+                                        <th scope="col" class="table_header_text" style="width: 17%;">Size</th>
+                                        <th scope="col" class="table_header_text" style="width: 17%;">Color</th>
+                                        <th scope="col" class="table_header_text text-end">Quantity</th>
+                                        <th scope="col" class="table_header_text text-end">Unit Price ($)</th>
+                                        <th scope="col" class="table_header_text text-end">Total ($)</th>
+                                        <th scope="col" class="table_header_text text-center" style="width: 70px;">Action</th>
+                                    </tr>
                                 </thead>
                                 <tbody id="order_items_body">
                                     <!-- Order items will be added here -->
                                 </tbody>
                                 <tfoot>
                                     <tr>
-                                        <td colspan="5" style="text-align: right; font-size: 15px;" class="align-content-center p-1">Order item amount ($):</td>
-                                        <td colspan="2" style="text-align: right; font-size: 15px;" class="p-1"><input type="number" step="0.00" style="text-align: right; font-size: 15px;" id="sub_total" name="sub_total" class="form-control-plaintext" value="0.00" readonly></td>
+                                        <td colspan="5" class="text-end pt-3">Order Item Amount ($):</td>
+                                        <td class="pt-3"><input type="number" step="0.01" id="sub_total" name="sub_total" class="form-control-plaintext" value="0.00" readonly></td>
+                                        <td></td>
                                     </tr>
                                     <tr>
-                                        <td colspan="5" style="text-align: right; font-size: 15px;" class="align-content-center p-1">Sales tax fee (<span id="sales_tax_rate">0</span>%) ($):</td>
-                                        <td colspan="2" style="text-align: right; font-size: 15px;" class="p-1"><input type="number" step="0.00" style="text-align: right; font-size: 15px;" id="sales_tax" name="sales_tax" class="form-control-plaintext" value="0.00" readonly></td>
-                                        <input type="hidden" id="sales_tax_rate" name="sales_tax_rate" value="0.00">
+                                        <td colspan="5" class="text-end">Sales Tax Fee (<span id="sales_tax_rate">0</span>%) ($):</td>
+                                        <td>
+                                            <input type="number" step="0.01" id="sales_tax" name="sales_tax" class="form-control-plaintext" value="0.00" readonly>
+                                            <input type="hidden" name="sales_tax_rate" value="0.00">
+                                        </td>
+                                        <td></td>
                                     </tr>
                                     <tr id="shipping_fee_tr" style="display: none;">
-                                        <td colspan="5" style="text-align: right; font-size: 15px;" class="align-content-center p-1">Shipping fee (<span id="shipping_fee_rate">0</span>%) ($):</td>
-                                        <td colspan="2" style="text-align: right; font-size: 15px;" class="p-1"><input type="number" step="0.00" style="text-align: right; font-size: 15px;" id="shipping_fee" name="shipping_fee" class="form-control-plaintext" value="0.00" readonly></td>
-                                        <input type="hidden" id="shipping_fee_rate" name="shipping_fee_rate" value="0.00">
+                                        <td colspan="5" class="text-end">Shipping Fee (<span id="shipping_fee_rate">0</span>%) ($):</td>
+                                        <td>
+                                            <input type="number" step="0.01" id="shipping_fee" name="shipping_fee" class="form-control-plaintext" value="0.00" readonly>
+                                            <input type="hidden" name="shipping_fee_rate" value="0.00">
+                                        </td>
+                                        <td></td>
                                     </tr>
                                     <tr>
-                                        <td colspan="5" style="text-align: right; font-size: 15px;" class="align-content-center p-1">Total invoice amount ($):</td>
-                                        <td colspan="2" style="text-align: right; font-size: 15px;" class="p-1"><input type="number" step="0.00" style="text-align: right; font-size: 15px;" id="invoice_total" name="invoice_total" class="form-control-plaintext" value="0.00" readonly></td>
+                                        <td colspan="5" class="text-end">Total Invoice Amount ($):</td>
+                                        <td><input type="number" step="0.01" id="invoice_total" name="invoice_total" class="form-control-plaintext" value="0.00" readonly></td>
+                                        <td></td>
                                     </tr>
                                     <tr id="processing_fee_tr" style="display: none;">
-                                        <td colspan="5" style="text-align: right; font-size: 15px;" class="align-content-center p-1">Processing fee 3% ($):</td>
-                                        <td colspan="2" style="text-align: right; font-size: 15px;" class="p-1"><input type="number" step="0.00" style="text-align: right; font-size: 15px;" id="processing_fee" name="processing_fee" class="form-control-plaintext" value="0.00" readonly></td>
+                                        <td colspan="5" class="text-end">Processing Fee 3% ($):</td>
+                                        <td><input type="number" step="0.01" id="processing_fee" name="processing_fee" class="form-control-plaintext" value="0.00" readonly></td>
+                                        <td></td>
                                     </tr>
-                                    <tr>
-                                        <td colspan="5" style="text-align: right; font-weight: bold;" class="align-content-center p-1">Grand Total:</td>
-                                        <td colspan="2" style="text-align: right; font-weight: bold;" id="grand_total" class="p-1"><input type="number" step="0.00" style="text-align: right; font-weight: bold; font-size: 15px;" id="amount_to_pay" name="amount_to_pay" class="form-control-plaintext" value="0.00" readonly></td>
+                                    <tr class="fw-bold">
+                                        <td colspan="5" class="text-end pb-3">Grand Total ($):</td>
+                                        <td class="pb-3" id="grand_total"><input type="number" step="0.01" id="amount_to_pay" name="amount_to_pay" class="form-control-plaintext fw-bold" value="0.00" readonly></td>
+                                        <td></td>
                                     </tr>
                                 </tfoot>
                             </table>
                         </div>
                     </div>
 
-                    <div class="modal-footer">
-                        <button type="button" class="gray_button" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="green_button">
-                            <i class="fas fa-save"></i> Create Order
-                        </button>
+                    {{-- ===== Buttons ===== --}}
+                    <div class="d-flex justify-content-end gap-2 pt-4">
+                        <button type="button" class="gray_button co-cancel text-uppercase" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="green_button text-uppercase"><i class="fas fa-plus"></i> Save Order</button>
                     </div>
                 </form>
             </div>
@@ -152,57 +124,31 @@
 </div>
 
 <style>
-    .form-control-sm {
-        font-size: 12px;
-        padding: 4px 8px;
-    }
+    .create_order_modal .modal-dialog { max-width: min(1100px, 95vw); }
+    .co-label { display: block; font-size: 14px; color: #5C656D; margin-bottom: 4px; }
+    .co-cancel { background: #B3B3B3; min-width: 100px; justify-content: center; }
+    .co-cancel + .green_button { min-width: 100px; justify-content: center; }
 
-    .form-label {
-        font-size: 13px;
-        font-weight: 500;
-        color: #5C656D;
-        margin-bottom: 5px;
-    }
+    /* Items table */
+    .co-table { min-width: 820px; }
+    .co-table tbody tr { border-bottom: 1px solid #ECEDEE; }
+    .co-table tfoot td { border: 0; padding: 6px 10px; font-size: 15px; }
+    .co-table tfoot input { padding: 0; text-align: right; font-size: 15px; -moz-appearance: textfield; appearance: textfield; }
+    .co-table tfoot input::-webkit-outer-spin-button,
+    .co-table tfoot input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    #createOrderModal .form-control-sm { height: 36px; font-size: 14px; }
+    #order_items_table .remove-order-item-btn { background: none !important; box-shadow: none !important; border: 0; padding: 4px 8px; color: #E5484D; font-size: 17px; cursor: pointer; }
 
-    .select2-container--default .select2-selection--single {
-        height: 31px;
-        border: 1px solid #ced4da;
-        border-radius: 0.25rem;
-    }
+    /* Select2 */
+    #createOrderModal .select2-container { width: 100% !important; }
+    #createOrderModal .select2-selection--single { height: 36px; border-color: #D6D8DA; }
+    #createOrderModal .select2-selection__rendered { line-height: 34px !important; font-size: 14px; }
+    #createOrderModal .select2-selection__arrow { height: 34px !important; }
+    #createOrderModal .select2-results__option { font-size: 14px; padding: 6px 10px; }
 
-    .select2-container--default .select2-selection--single .select2-selection__rendered {
-        line-height: 29px;
-        padding-left: 8px;
-        font-size: 12px;
-    }
-
-    .select2-container--default .select2-selection--single .select2-selection__arrow {
-        height: 29px;
-    }
-
-    .select2-container {
-        width: 100% !important;
-    }
-
-    .select2-container--default .select2-results__option {
-        font-size: 12px;
-        padding: 4px 8px;
-    }
-    .color-swatch-box {
-        display: inline-block;
-        width: 14px;
-        height: 14px;
-        border: 1px solid rgba(0, 0, 0, 0.25);
-        border-radius: 2px;
-        margin-right: 8px;
-        flex-shrink: 0;
-        vertical-align: middle;
-    }
-    .color-option-wrapper {
-        display: inline-flex;
-        align-items: center;
-        vertical-align: middle;
-    }
+    /* Color options in the Color dropdown */
+    .color-swatch-box { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 1px solid rgba(0, 0, 0, .25); border-radius: 2px; vertical-align: middle; }
+    .color-option-wrapper { display: inline-flex; align-items: center; }
 </style>
 
 <script>

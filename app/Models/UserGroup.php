@@ -21,4 +21,10 @@ class UserGroup extends Model
     protected $casts = [
         'is_active' => 'boolean',
     ];
+
+    public function users()
+    {
+        return $this->belongsToMany(User::class, 'user_group_user', 'user_group_id', 'user_id')
+            ->withTimestamps();
+    }
 }

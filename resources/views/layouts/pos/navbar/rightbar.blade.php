@@ -372,7 +372,7 @@
         background:rgba(0,0,0,0.5);
         justify-content:center;
         align-items:center;
-        z-index:99999;
+        z-index:1000;
 ">
 
     <div style="
@@ -1012,7 +1012,7 @@
                 <div class="d-flex justify-content-between align-items-center">
 
                     <span style="
-                        font-weight:700;
+                        font-weight:600;
                         font-size:16px;
                     ">
 
@@ -1353,7 +1353,7 @@ function showPaymentScreen() {
 
                     <div style="
                         font-size:25px;
-                        font-weight:700;
+                        font-weight:600;
                         color: #747474;
                     ">
                         $ ${total}
@@ -1528,7 +1528,7 @@ function showCardPaymentScreen() {
             </div>
 
             <div class="mb-4 border_bottom pb-3">
-                <div style="font-size:26px;font-weight:700;color:#747474;">
+                <div style="font-size:26px;font-weight:600;color:#747474;">
                     $ ${totalWithProcessing.toFixed(2)}
                 </div>
                 <h6>Card Payment</h6>
@@ -1648,7 +1648,7 @@ function showCashPaymentScreen() {
             </div>
 
             <div class="mb-4 border_bottom pb-3">
-                <div style="font-size:26px;font-weight:700;color:#747474;">
+                <div style="font-size:26px;font-weight:600;color:#747474;">
                     $ ${total}
                 </div>
                 <h6>Cash Payment</h6>
@@ -1805,7 +1805,7 @@ function getPaymentSummaryHTML(total) {
 
             <!-- FINAL TOTAL -->
             <div class="d-flex justify-content-between">
-                <span style="font-weight:700;">Final Total</span>
+                <span style="font-weight:600;">Final Total</span>
                 <strong style="font-size:18px;">
                     $ ${finalTotal.toFixed(2)}
                 </strong>
@@ -2707,7 +2707,7 @@ function sendEBillNow() {
 //             }
 
 //             .product-name{
-//                 font-weight:bold;
+//                 font-weight:600;
 //                 padding-top:8px;
 //             }
 

@@ -10,6 +10,7 @@ use App\Models\PaymentLog;
 use App\Models\CardRefundLog;
 use App\Models\CheckPayment;
 use App\Models\OrderPaymentDetail;
+use App\Models\OrderReturnTransaction;
 use App\Models\VenmoPayment;
 use App\Models\PaypalPayment;
 use App\Models\OtherPayment;
@@ -1216,56 +1217,113 @@ class QuickBooksController extends Controller
     }
 
 
+    private function resolveNormalPaymentType($transaction, $order): string
+    {
+        $paymentMethodId = (int) ($transaction->payment_method_id ?? 0);
+        $accountType = trim((string) ($transaction->transaction_account_type ?? ''));
+
+        if ($paymentMethodId === 1 || stripos($accountType, 'cash') !== false) {
+            return 'Cash';
+        }
+
+        if ($paymentMethodId === 2) {
+            return 'Card';
+        }
+
+        return (string) ($order->paymentMethodDetail->name ?? ($accountType !== '' ? $accountType : 'Card'));
+    }
+
     private function generateNormalRefundDefaultLineItems(
         $order,
         $refundRecord
     ): array {
         $grossRefundAmount = round(
-            (float) ($refundRecord->amount ?? 0),
+            (float) ($refundRecord->paid_amount ?: ($refundRecord->invoice_total ?? 0)),
             2
         );
 
-        $refundAmount = round(
-            $grossRefundAmount * 100 / 103,
-            2
-        );
+        if ($grossRefundAmount <= 0) {
+            return [];
+        }
 
-        $processingFee = round(
-            $grossRefundAmount - $refundAmount,
-            2
-        );
+        $taxAmount = round((float) ($refundRecord->sales_tax ?? 0), 2);
+        $subTotal = round((float) ($refundRecord->sub_total ?? 0), 2);
+        $shippingFee = round((float) ($refundRecord->shipping_fee ?? 0), 2);
+        $returnNo = $refundRecord->orderReturn->return_no ?? null;
+        $returnSuffix = $returnNo ? ' (' . $returnNo . ')' : '';
 
         $lineItems = [];
 
-        if ($refundAmount > 0) {
+        if ($subTotal > 0 && abs(($subTotal + $taxAmount) - $grossRefundAmount) < 0.01) {
             $lineItems[] = [
                 'product' => 'Team Sales Item',
                 'sku' => '',
-                'description' =>
-                    'Order #'
-                    . $order->order_no
-                    . ' - REFUND ($'
-                    . number_format($refundAmount, 2)
-                    . ')',
+                'description' => 'Order #' . $order->id . $returnSuffix . ' - REFUND',
                 'qty' => 1,
-                'rate' => $refundAmount,
-                'amount' => $refundAmount,
-                'tax' => 1,
+                'rate' => $subTotal,
+                'amount' => $subTotal,
+                'tax' => $taxAmount > 0 ? 1 : 0,
                 'class' => 'Encore Clothing:Team Sales',
             ];
-        }
-
-        if ($processingFee > 0) {
+        } elseif ($subTotal > 0 && $shippingFee > 0 && abs(($subTotal + $taxAmount - $shippingFee) - $grossRefundAmount) < 0.01) {
             $lineItems[] = [
-                'product' => 'Authorize.Net Fee',
+                'product' => 'Team Sales Item',
                 'sku' => '',
-                'description' => 'Authorize.Net Fee',
+                'description' => 'Order #' . $order->id . $returnSuffix . ' - REFUND',
                 'qty' => 1,
-                'rate' => $processingFee,
-                'amount' => $processingFee,
+                'rate' => $subTotal,
+                'amount' => $subTotal,
+                'tax' => $taxAmount > 0 ? 1 : 0,
+                'class' => 'Encore Clothing:Team Sales',
+            ];
+
+            $lineItems[] = [
+                'product' => 'Shipping',
+                'sku' => '',
+                'description' => 'Return Shipping Deduction - Order #' . $order->id . $returnSuffix,
+                'qty' => 1,
+                'rate' => -$shippingFee,
+                'amount' => -$shippingFee,
                 'tax' => 0,
                 'class' => 'Encore Clothing:Team Sales',
             ];
+        } elseif ($subTotal > 0 && $shippingFee > 0 && abs(($subTotal + $taxAmount + $shippingFee) - $grossRefundAmount) < 0.01) {
+            $lineItems[] = [
+                'product' => 'Team Sales Item',
+                'sku' => '',
+                'description' => 'Order #' . $order->id . $returnSuffix . ' - REFUND',
+                'qty' => 1,
+                'rate' => $subTotal,
+                'amount' => $subTotal,
+                'tax' => $taxAmount > 0 ? 1 : 0,
+                'class' => 'Encore Clothing:Team Sales',
+            ];
+
+            $lineItems[] = [
+                'product' => 'Shipping',
+                'sku' => '',
+                'description' => 'Shipping Refund - Order #' . $order->id . $returnSuffix,
+                'qty' => 1,
+                'rate' => $shippingFee,
+                'amount' => $shippingFee,
+                'tax' => 0,
+                'class' => 'Encore Clothing:Team Sales',
+            ];
+        } else {
+            $merchandiseRefund = round(max(0, $grossRefundAmount - $taxAmount), 2);
+
+            if ($merchandiseRefund > 0) {
+                $lineItems[] = [
+                    'product' => 'Team Sales Item',
+                    'sku' => '',
+                    'description' => 'Order #' . $order->id . $returnSuffix . ' - REFUND',
+                    'qty' => 1,
+                    'rate' => $merchandiseRefund,
+                    'amount' => $merchandiseRefund,
+                    'tax' => $taxAmount > 0 ? 1 : 0,
+                    'class' => 'Encore Clothing:Team Sales',
+                ];
+            }
         }
 
         return $lineItems;
@@ -1274,6 +1332,7 @@ class QuickBooksController extends Controller
     private function buildNormalRefundReceiptData(
         $order,
         $refundRecord,
+        string $type,
         $customers,
         $paymentMethods,
         $refundFromAccounts,
@@ -1283,13 +1342,13 @@ class QuickBooksController extends Controller
     ): array {
         $customerId = $this->findQuickBooksCustomerId(
             $customers,
-            $order->organizationDetails->organization_name ?? '',
+            $order->salesChannel->name ?? '',
             $defaultCustomerId
         );
 
         $paymentMethodId = $this->findQuickBooksPaymentMethodId(
             $paymentMethods,
-            'Card',
+            $type,
             43
         );
 
@@ -1300,16 +1359,20 @@ class QuickBooksController extends Controller
         );
 
         $grossRefundAmount = round(
-            (float) ($refundRecord->amount ?? 0),
+            (float) ($refundRecord->paid_amount ?: ($refundRecord->invoice_total ?? 0)),
             2
         );
 
+        $taxAmount = round((float) ($refundRecord->sales_tax ?? 0), 2);
+        $referenceNo = $refundRecord->transaction_id
+            ?: ($refundRecord->orderReturn->return_no ?? (string) $order->id);
+
         $data = [
-            'payment_type' => 'Card',
+            'payment_type' => $type,
             'record_id' => $refundRecord->id,
             'order_id' => $order->id,
             'customer_id' => $customerId,
-            'email' => $order->contactDetails->email ?? '',
+            'email' => $order->userDetails->email ?? ($order->orderBillingDetail->email ?? ''),
             'send_later' => 1,
             'receipt_date' => date(
                 'Y-m-d',
@@ -1325,7 +1388,7 @@ class QuickBooksController extends Controller
             'sales_rep' => $order->userDetails->name ?? '',
             'shipping_from' => '891 4th St, San Rafael, CA 94901-3242',
             'payment_method_id' => $paymentMethodId,
-            'reference_no' => $order->order_no,
+            'reference_no' => $referenceNo,
             'deposit_account_id' => null,
             'refund_from_account_id' => $refundFromAccountId,
             'from_tsr_module' => 0,
@@ -1337,14 +1400,13 @@ class QuickBooksController extends Controller
             'discount_label' => 'Order Discount',
             'discount_taxable' => 0,
             'discount_class' => 'Encore Clothing:Team Sales',
-            'tax_amount' => 0.0,
+            'tax_amount' => $taxAmount,
 
             'line_items' => $this->generateNormalRefundDefaultLineItems(
                 $order,
                 $refundRecord
             ),
 
-            // CardRefundLog.amount stores the gross card refund.
             'amount' => $grossRefundAmount,
             'export_status' => 0,
             'is_refund' => 1,
@@ -1494,8 +1556,22 @@ class QuickBooksController extends Controller
         if (!session()->has('quickbooks.access_token')) {
             return redirect('/quickbooks/connect');
         }
-        $paymentIds = json_decode($request->transactions);
-        $transactions = OrderPaymentDetail::whereIn('id', $paymentIds)->get();
+        $rawTransactions = json_decode($request->input('transactions', '[]'), true) ?: [];
+        $paymentIds = collect($rawTransactions)
+            ->map(function ($item) {
+                if (is_array($item)) {
+                    return isset($item['id']) ? (int) $item['id'] : null;
+                }
+
+                return is_numeric($item) ? (int) $item : null;
+            })
+            ->filter()
+            ->unique()
+            ->values();
+
+        $transactions = OrderPaymentDetail::with('orderReturn')
+            ->whereIn('id', $paymentIds)
+            ->get();
         // $transactions = collect(json_decode($request->input('transactions', '[]'), true) ?: [])
         //     ->filter(fn ($item) => isset($item['id'], $item['type'], $item['auto_generated']))
         //     ->map(function ($item) {
@@ -1593,107 +1669,50 @@ class QuickBooksController extends Controller
         );
 
         foreach ($transactions as $transaction) {
-            $isAutoGenerated = (int) $transaction['auto_generated'] === 1;
+            $order = Order::with(
+                'customerDetails',
+                'userDetails',
+                'paymentMethodDetail',
+                'salesChannel',
+                'orderBillingDetail'
+            )->find($transaction->order_id);
 
-            if (!$isAutoGenerated) {
-                // $isRefund =
-                    // (int) ($transaction['is_refund'] ?? 0) === 1;
+            if (!$order) {
+                continue;
+            }
 
-                // if ($isRefund) {
-                //     $refundRecord = CardRefundLog::where(
-                //             'id',
-                //             (int) $transaction['id']
-                //         )
-                //         ->where('is_success', 1)
-                //         ->first();
+            $type = $this->resolveNormalPaymentType($transaction, $order);
+            $isRefund = (int) ($transaction->is_refund ?? 0) === 1;
 
-                //     if (!$refundRecord) {
-                //         continue;
-                //     }
+            $existingRecord = $this->quickbookRecordQuery(
+                $order->id,
+                $transaction->id,
+                $type,
+                0,
+                $isRefund ? 1 : 0
+            )->first();
 
-                //     $order = Order::with(
-                //         'organizationDetails',
-                //         'contactDetails',
-                //         'userDetails'
-                //     )->find($refundRecord->order_id);
+            if (
+                $existingRecord
+                && (int) $existingRecord->export_status === 1
+            ) {
+                $alreadySynced++;
+                continue;
+            }
 
-                //     if (!$order) {
-                //         continue;
-                //     }
-
-                //     $existingRecord = $this->quickbookRecordQuery(
-                //         $order->id,
-                //         $refundRecord->id,
-                //         'Card',
-                //         0,
-                //         1
-                //     )->first();
-
-                //     if (
-                //         $existingRecord
-                //         && (int) $existingRecord->export_status === 1
-                //     ) {
-                //         $alreadySynced++;
-                //         continue;
-                //     }
-
-                //     $salesReceiptData =
-                //         $this->buildNormalRefundReceiptData(
-                //             $order,
-                //             $refundRecord,
-                //             $customers,
-                //             $paymentMethods,
-                //             $refundFromAccounts,
-                //             $existingRecord,
-                //             $defaultCustomerId,
-                //             $defaultRefundAccountId
-                //         );
-
-                //     $salesReceiptDataList->push(
-                //         $salesReceiptData
-                //     );
-
-                //     continue;
-                // }
-
-                // $transactionRecord = $this->findPaymentRecord(
-                //     (string) $transaction['type'],
-                //     (int) $transaction['id']
-                // );
-
-                // if (!$transactionRecord) {
-                //     continue;
-                // }
-
-                $order = Order::with(
-                    'customerDetails',
-                    'userDetails',
-                    'paymentMethodDetail',
-                    'salesChannel',
-                )->find($transaction->order_id);
-
-                if (!$order) {
-                    continue;
-                }
-
-                $type = (string) $order->paymentMethodDetail->name ?? 'N/A';
-
-                $existingRecord = $this->quickbookRecordQuery(
-                    $order->id,
-                    $transaction->id,
+            if ($isRefund) {
+                $salesReceiptData = $this->buildNormalRefundReceiptData(
+                    $order,
+                    $transaction,
                     $type,
-                    0,
-                    0
-                )->first();
-
-                if (
-                    $existingRecord
-                    && (int) $existingRecord->export_status === 1
-                ) {
-                    $alreadySynced++;
-                    continue;
-                }
-
+                    $customers,
+                    $paymentMethods,
+                    $refundFromAccounts,
+                    $existingRecord,
+                    $defaultCustomerId,
+                    $defaultRefundAccountId
+                );
+            } else {
                 $salesReceiptData = $this->buildNormalReceiptData(
                     $order,
                     $transaction,
@@ -1705,71 +1724,11 @@ class QuickBooksController extends Controller
                     $defaultCustomerId,
                     $defaultDepositAccountId
                 );
-
-                $salesReceiptDataList->push(
-                    $salesReceiptData
-                );
-
-                continue;
             }
 
-            // $storeRecordIds = $storeTransactions
-            //     ->where('parentId', $transaction['id'])
-            //     ->pluck('id')
-            //     ->map(fn ($id) => (int) $id)
-            //     ->unique()
-            //     ->values();
-
-            // if ($storeRecordIds->isEmpty()) {
-            //     continue;
-            // }
-
-            // $storeCardPayments = StoreCardPayment::whereIn('id', $storeRecordIds)->get();
-
-            // foreach ($storeCardPayments as $storeCardPayment) {
-            //     $storeOrder = StoreOrder::with(
-            //         'storeDetails.organizationDetails',
-            //         'storeDetails.userDetails',
-            //         'storeCustomer'
-            //     )
-            //         ->where('order_no', $storeCardPayment->store_order_no)
-            //         ->first();
-
-            //     if (!$storeOrder) {
-            //         continue;
-            //     }
-
-            //     $isRefund = (int) ($storeCardPayment->is_refund ?? 0);
-
-            //     $existingRecord = $this->quickbookRecordQuery(
-            //         $storeOrder->id,
-            //         $storeCardPayment->id,
-            //         'Card',
-            //         1,
-            //         $isRefund
-            //     )->first();
-
-            //     if ($existingRecord && (int) $existingRecord->export_status === 1) {
-            //         $alreadySynced++;
-            //         continue;
-            //     }
-
-            //     $salesReceiptData = $this->buildStoreReceiptData(
-            //         $storeOrder,
-            //         $storeCardPayment,
-            //         $customers,
-            //         $paymentMethods,
-            //         $depositAccounts,
-            //         $refundFromAccounts,
-            //         $existingRecord,
-            //         $defaultCustomerId,
-            //         $isRefund === 1
-            //             ? $defaultRefundAccountId
-            //             : $defaultDepositAccountId
-            //     );
-
-            //     $salesReceiptDataList->push($salesReceiptData);
-            // }
+            $salesReceiptDataList->push(
+                $salesReceiptData
+            );
         }
 
         if ($salesReceiptDataList->isEmpty() && $alreadySynced > 0) {
@@ -2009,6 +1968,10 @@ class QuickBooksController extends Controller
     {
         $c = $order->orderBillingDetail;
 
+        if (!$c) {
+            return '';
+        }
+
         return implode("\n", array_filter([
             trim($c->first_name . ' ' . $c->last_name),
             $c->street ? trim($c->address.', '.$c->street) : $c->address,
@@ -2020,6 +1983,10 @@ class QuickBooksController extends Controller
     private function formatShippingAddress($order)
     {
         $c = $order->orderBillingDetail;
+
+        if (!$c) {
+            return '';
+        }
 
         if($c->is_shipping_address_available == 1){
             return implode("\n", array_filter([
@@ -2123,7 +2090,7 @@ class QuickBooksController extends Controller
                     'transaction_created_at' => $data['transaction_created_at'] ?? null,
                     'customer_id' => $data['customer_id'] ?? null,
                     'email' => $data['email'] ?? null,
-                    'send_later' => $data['send_later'] ?? 1,
+                    'send_later' => isset($data['send_later']) ? ($data['send_later'] === 'on' ? 1 : 0) : 1,
                     'receipt_date' => $data['receipt_date'] ?? null,
                     'billing_address' => $data['billing_address'] ?? null,
                     'shipping_address' => $data['shipping_address'] ?? null,
@@ -2729,10 +2696,7 @@ class QuickBooksController extends Controller
 
             $txnTaxDetail = null;
 
-            if (
-                $isRefund !== 1
-                && $sourceTaxAmount > 0
-            ) {
+            if ($sourceTaxAmount > 0) {
                 $txnTaxDetail =
                     $this->buildQuickBooksTxnTaxDetail(
                         $taxableBase,
@@ -2924,8 +2888,13 @@ class QuickBooksController extends Controller
             ]);
 
             $orderPaymentDetails = OrderPaymentDetail::where('id', $recordKey['record_id'])->first();
-            if($orderPaymentDetails) {
+            if ($orderPaymentDetails) {
                 $orderPaymentDetails->update(['is_merged_qb' => 1]);
+
+                if (!empty($orderPaymentDetails->order_return_transaction_id)) {
+                    OrderReturnTransaction::where('id', $orderPaymentDetails->order_return_transaction_id)
+                        ->update(['is_merged_qb' => true]);
+                }
             }
 
             $expectedAmount = round(
@@ -3017,20 +2986,20 @@ class QuickBooksController extends Controller
         | StoreCardPayment rows are imported separately below.
         */
 
-        $normalTransactions = OrderPaymentDetail::where('is_merged_qb', 0)->get();
+        $normalTransactions = OrderPaymentDetail::with('orderReturn')
+            ->where('is_merged_qb', 0)
+            ->get();
 
         foreach ($normalTransactions as $transactionRecord) {
             $scanned++;
 
             try {
-                // $type = $transaction['type'];
-                // $transactionRecord = $transaction['record'];
-
                 $order = Order::with(
                     'customerDetails',
                     'userDetails',
                     'paymentMethodDetail',
                     'salesChannel',
+                    'orderBillingDetail'
                 )->find($transactionRecord->order_id);
 
                 if (!$order) {
@@ -3038,14 +3007,15 @@ class QuickBooksController extends Controller
                     continue;
                 }
 
-                $type = (string) $order->paymentMethodDetail->name ?? 'N/A';
+                $type = $this->resolveNormalPaymentType($transactionRecord, $order);
+                $isRefund = (int) ($transactionRecord->is_refund ?? 0) === 1;
 
                 $existingRecord = $this->quickbookRecordQuery(
                     $order->id,
                     $transactionRecord->id,
                     $type,
                     0,
-                    0
+                    $isRefund ? 1 : 0
                 )->first();
 
                 if ($existingRecord && (int) $existingRecord->export_status === 1) {
@@ -3053,24 +3023,45 @@ class QuickBooksController extends Controller
                     continue;
                 }
 
-                $data = $this->buildNormalReceiptData(
-                    $order,
-                    $transactionRecord,
-                    $type,
-                    $customers,
-                    $paymentMethods,
-                    $depositAccounts,
-                    $existingRecord,
-                    config('services.qbo.default_customer_id', 100000681),
-                    config('services.qbo.default_deposit_account_id', 148)
-                );
+                if ($isRefund) {
+                    $data = $this->buildNormalRefundReceiptData(
+                        $order,
+                        $transactionRecord,
+                        $type,
+                        $customers,
+                        $paymentMethods,
+                        $refundFromAccounts,
+                        $existingRecord,
+                        config('services.qbo.default_customer_id', 100000681),
+                        config(
+                            'services.qbo.default_refund_account_id',
+                            config('services.qbo.default_deposit_account_id', 148)
+                        )
+                    );
+                } else {
+                    $data = $this->buildNormalReceiptData(
+                        $order,
+                        $transactionRecord,
+                        $type,
+                        $customers,
+                        $paymentMethods,
+                        $depositAccounts,
+                        $existingRecord,
+                        config('services.qbo.default_customer_id', 100000681),
+                        config('services.qbo.default_deposit_account_id', 148)
+                    );
+                }
 
                 $data['items'] = $this->normalizeItemsForQuickBooksRequest(
                     $data['line_items']
                 );
                 unset($data['line_items']);
                 $data['export_status'] = 1;
-                $data['doc_number'] = (string) QuickBooksService::generateReceiptNo();
+                $data['doc_number'] = (string) (
+                    $isRefund
+                        ? QuickBooksService::generateRefundReceiptNo()
+                        : QuickBooksService::generateReceiptNo()
+                );
 
                 $internalRequest = Request::create(
                     '/quickbooks/import-sales-receipt',
@@ -3098,29 +3089,20 @@ class QuickBooksController extends Controller
                     $transactionRecord->id,
                     $type,
                     0,
-                    0
+                    $isRefund ? 1 : 0
                 )->first();
 
-                $viewTransactions = [[
-                    'id' => $transactionRecord->id,
-                    'type' => $type,
-                    'auto_generated' => 0,
-                    'is_refund' => 0,
-                ]];
-
                 $viewLink = url('/import-to-quickbooks') . '?' . http_build_query([
-                    'transactions' => json_encode($viewTransactions),
-                    'store_transactions' => json_encode([]),
+                    'transactions' => json_encode([$transactionRecord->id]),
                 ]);
 
                 $exportedRecords[] = [
                     'order_id' => $order->id,
-                    'order_no' => $order->order_no,
-                    'organization_name' =>
-                        $order->organizationDetails->organization_name ?? '-',
+                    'order_no' => $order->id,
+                    'organization_name' => $order->salesChannel->name ?? '-',
                     'record_id' => $transactionRecord->id,
                     'payment_type' => $type,
-                    'receipt_type' => 'Sales Receipt',
+                    'receipt_type' => $isRefund ? 'Refund Receipt' : 'Sales Receipt',
                     'amount' => $data['amount'] ?? 0,
                     'receipt_date' => $data['receipt_date'] ?? '',
                     'qb_doc_number' => $quickbookRecord->qb_doc_number ?? '-',
@@ -3132,8 +3114,8 @@ class QuickBooksController extends Controller
                 report($exception);
 
                 \Log::error('QuickBooks automatic Order payment sync exception', [
-                    'type' => $transaction['type'] ?? null,
-                    'record_id' => data_get($transaction, 'record.id'),
+                    'record_id' => $transactionRecord->id,
+                    'is_refund' => (int) ($transactionRecord->is_refund ?? 0),
                     'error' => $exception->getMessage(),
                 ]);
             }

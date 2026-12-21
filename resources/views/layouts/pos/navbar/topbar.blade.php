@@ -269,7 +269,7 @@
     padding: 6px 12px;
     border-radius: 999px;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     white-space: nowrap;
 }
 
@@ -305,7 +305,7 @@
     border-radius: 8px;
     padding: 7px 14px;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     color: #fff;
     display: inline-flex;
     align-items: center;

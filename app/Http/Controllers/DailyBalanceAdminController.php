@@ -30,7 +30,7 @@ class DailyBalanceAdminController extends Controller
             );
         }
 
-        $users = User::with(['roles.permissions', 'permissions', 'inventoryTypeDetail'])
+        $users = User::with(['roles.permissions', 'permissions', 'inventoryTypes', 'inventoryTypeDetail'])
             ->where('is_active', 1)
             ->where(function ($q) {
                 $q->whereNull('is_customer')->orWhere('is_customer', '!=', 1);
@@ -50,12 +50,20 @@ class DailyBalanceAdminController extends Controller
                 $viaRoleOpen = !$isSuperAdmin && $u->hasPermissionTo(DailyBalanceService::PERM_OPEN) && !$directOpen;
                 $viaRoleClose = !$isSuperAdmin && $u->hasPermissionTo(DailyBalanceService::PERM_CLOSE) && !$directClose;
 
+                $roleNames = $u->getRoleNames()->values()->toArray();
+                $inventoryTypeNames = $u->inventoryTypes->pluck('name')->values()->toArray();
+                if (empty($inventoryTypeNames) && $u->inventoryTypeDetail) {
+                    $inventoryTypeNames = [$u->inventoryTypeDetail->name];
+                }
+
                 return [
                     'id' => $u->id,
                     'name' => $u->name,
                     'email' => $u->email,
-                    'role' => $u->getRoleNames()->first() ?? 'Staff',
-                    'inventory_type' => $u->inventoryTypeDetail->name ?? 'None',
+                    'role' => !empty($roleNames) ? implode(', ', $roleNames) : 'Staff',
+                    'roles' => $roleNames,
+                    'inventory_type' => !empty($inventoryTypeNames) ? implode(', ', $inventoryTypeNames) : 'None',
+                    'inventory_types' => $inventoryTypeNames,
                     'profile_pic_url' => $u->profile_pic_url,
                     'is_super_admin' => $isSuperAdmin,
                     'direct_open' => $directOpen,

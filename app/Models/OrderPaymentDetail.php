@@ -6,6 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class OrderPaymentDetail extends Model
 {
+    public const STATUS_PENDING = 0;
+    public const STATUS_PAID = 1;
+    public const STATUS_FAILED = 2;
+    public const STATUS_REFUNDED = 3;
+
     protected $fillable = [
         'order_id',
         'order_billing_detail_id',
@@ -29,7 +34,11 @@ class OrderPaymentDetail extends Model
         'transaction_account_number',
         'transaction_account_type',
         'transaction_response_code',
-        'is_merged_qb'
+        'is_merged_qb',
+        'is_refund',
+        'payment_status',
+        'order_return_id',
+        'order_return_transaction_id',
     ];
 
     public function order()
@@ -40,5 +49,15 @@ class OrderPaymentDetail extends Model
     public function orderBillingDetail()
     {
         return $this->belongsTo(OrderBillingDetail::class);
+    }
+
+    public function orderReturn()
+    {
+        return $this->belongsTo(OrderReturn::class, 'order_return_id');
+    }
+
+    public function orderReturnTransaction()
+    {
+        return $this->belongsTo(OrderReturnTransaction::class, 'order_return_transaction_id');
     }
 }

@@ -9,6 +9,7 @@ use App\Models\SubProductDbModel;
 use App\Services\DailyBalanceService;
 use App\Services\OrderReturnService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class PosOrderReturnController extends Controller
 {
@@ -181,6 +182,60 @@ class PosOrderReturnController extends Controller
                 auth()->user()
             );
 
+            // Send POS Return/Exchange in-app notification
+            try {
+                $refundedVal = (float) ($orderReturn->refunded_amount ?? 0);
+                $additionalPaidVal = (float) ($orderReturn->additional_paid_amount ?? 0);
+                $totalAdditionalWithFee = round($additionalPaidVal + (float) ($orderReturn->processing_fee ?? 0), 2);
+
+                if ($refundedVal > 0) {
+                    $settlementSummary = 'Refunded $' . number_format($refundedVal, 2);
+                } elseif ($additionalPaidVal > 0) {
+                    $settlementSummary = 'Collected $' . number_format($totalAdditionalWithFee, 2);
+                } else {
+                    $settlementSummary = 'Even Exchange ($0.00)';
+                }
+
+                app_Notify()->sendNotification('key_pos_return_processed', [
+                    '{return_no}'              => (string) $orderReturn->return_no,
+                    '{order_no}'               => sprintf('%04d', $orderReturn->order_id),
+                    '{return_type}'            => $orderReturn->return_type === 'exchange' ? 'Exchange' : 'Return & Refund',
+                    '{processed_by}'           => $orderReturn->processedByUser->name ?? (auth()->user()->name ?? 'Encore Custom Staff'),
+                    '{returned_items_count}'   => (string) $orderReturn->items->sum('quantity'),
+                    '{return_credit_total}'    => number_format((float) ($orderReturn->return_credit_total ?? 0), 2),
+                    '{exchange_total}'         => number_format((float) ($orderReturn->exchange_total ?? 0), 2),
+                    '{refunded_amount}'        => number_format($refundedVal, 2),
+                    '{additional_paid_amount}' => number_format($additionalPaidVal, 2),
+                    '{settlement_method}'      => strtoupper(str_replace('_', ' ', (string) ($orderReturn->settlement_method ?: 'NONE'))),
+                    '{settlement_summary}'     => $settlementSummary,
+                    '{net_order_total}'        => number_format((float) ($orderReturn->order ? $orderReturn->order->net_invoice_total : 0), 2),
+                    '{notes}'                  => $orderReturn->notes ?? '',
+                ], [
+                    'order_id'          => $orderReturn->order_id,
+                    'inventory_type_id' => $orderReturn->inventory_type_id ?? DailyBalanceService::getPosInventoryTypeId(),
+                    'actor_user_id'     => auth()->id(),
+                    'category'          => 'pos',
+                    'action_url'        => route('posOrder.return.receipt', $orderReturn->id),
+                    'meta'              => [
+                        'order_return_id' => $orderReturn->id,
+                        'return_no'       => $orderReturn->return_no,
+                        'return_type'     => $orderReturn->return_type,
+                    ],
+                ]);
+            } catch (\Throwable $notifyEx) {
+                Log::error("Failed to send POS return notification for return {$orderReturn->return_no}: " . $notifyEx->getMessage());
+            }
+
+            // Send automatic POS Return/Exchange staff alert via Encore email_Notify system
+            try {
+                email_Notify()->sendEmailFromTemplate('key_email_pos_return_processed', [
+                    'orderReturnId' => $orderReturn->id,
+                    'additional_to' => email_Notify()->getPosStaffEmails(),
+                ]);
+            } catch (\Throwable $emailEx) {
+                Log::error("Failed to send POS return alert email for return {$orderReturn->return_no}: " . $emailEx->getMessage());
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => $orderReturn->return_type === 'exchange'
@@ -188,6 +243,7 @@ class PosOrderReturnController extends Controller
                     : "Return & refund {$orderReturn->return_no} completed successfully.",
                 'order_return' => $orderReturn,
                 'receipt_url' => route('posOrder.return.receipt', $orderReturn->id),
+                'send_ebill_url' => route('posOrder.return.sendEBill', $orderReturn->id),
             ]);
         } catch (\DomainException $e) {
             return response()->json([
@@ -221,5 +277,45 @@ class PosOrderReturnController extends Controller
         return view('pages.pos.pos_order.return_receipt', [
             'orderReturn' => $orderReturn,
         ]);
+    }
+
+    public function sendEBill(Request $request, $returnId)
+    {
+        try {
+            $request->validate([
+                'email' => 'required|email',
+            ]);
+
+            $orderReturn = OrderReturn::findOrFail($returnId);
+
+            $sent = email_Notify()->sendEmailFromTemplate('key_email_pos_return_ebill', [
+                'orderReturnId' => $orderReturn->id,
+                'additional_to' => [$request->email],
+            ]);
+
+            if (!$sent) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to send Return E-Bill email. Please check email template & mail configuration.',
+                ], 500);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Return E-Bill sent successfully to ' . $request->email . '.',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->validator->errors()->first(),
+            ], 422);
+        } catch (\Throwable $e) {
+            Log::error("Failed to send POS Return E-Bill for return ID {$returnId}: " . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 500);
+        }
     }
 }

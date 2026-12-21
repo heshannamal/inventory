@@ -245,6 +245,29 @@
     font-size: 12px;
 }
 
+#inventoryOrderEditForm #order_items_body .qty-input {
+    min-width: 78px !important;
+    width: 82px;
+    text-align: right;
+    padding: 4px 8px;
+}
+
+#inventoryOrderEditForm .save-row-btn {
+    height: 30px !important;
+    padding: 0 12px !important;
+    font-size: 11px !important;
+    border-radius: 6px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+#inventoryOrderEditForm #order_items_table tbody tr.split-row-highlight td {
+    background-color: #eefbf7 !important;
+    transition: background-color 0.6s ease;
+}
+
 #inventoryOrderEditForm .row-total {
     font-weight: 600;
 }
@@ -285,15 +308,28 @@
     line-height: 30px;
 }
 
-/* ---------- Footer bar (Update) ---------- */
+/* ---------- Footer bar (Description + Update) ---------- */
 #inventoryOrderEditForm .main_filter_card > .row:last-child {
     margin: 20px 0 0 !important;
-    padding: 12px 20px !important;
-    gap: 0 !important;
+    padding: 14px 20px !important;
+    gap: 16px !important;
     background: #fafbfc;
     border-top: 1px solid #e6eaf0;
     border-bottom: 0 !important;
-    justify-content: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+#inventoryOrderEditForm .footer-description-wrap {
+    flex: 1 1 320px;
+    /* max-width: 560px; */
+}
+
+#inventoryOrderEditForm .footer-description-wrap textarea {
+    resize: vertical;
+    min-height: 44px;
 }
 
 #inventoryOrderEditForm .main_filter_card > .row:last-child > .col-auto {
@@ -328,6 +364,12 @@
 
     #inventoryOrderEditForm .main_filter_card > .row:last-child {
         padding: 10px !important;
+        gap: 12px !important;
+    }
+
+    #inventoryOrderEditForm .footer-description-wrap {
+        flex: 1 1 100%;
+        max-width: 100%;
     }
 
     #inventoryOrderEditForm .main_filter_card > .row:last-child > .col-auto,
@@ -366,30 +408,6 @@
                 </div> --}}
 
                 <div class="form-section">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <label for="inventory_type_id" class="form-label">Inventory Type <span style="color: red;">*</span></label>
-                            <select class="form-control form-control-sm" id="inventory_type_id" name="inventory_type_id" required>
-                                <option value="">Select Inventory Type</option>
-                                @foreach($inventoryTypes as $type)
-                                    <option {{ $inventoryOrder->inventory_type_id == $type->id ? 'selected':'' }} value="{{ $type->id }}">{{ $type->name }}</option>
-                                @endforeach
-                            </select>
-                            @error('inventory_type_id')
-                                <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
-                            @enderror
-                        </div>
-                        <div class="col-md-6">
-                            <label for="description" class="form-label">Description</label>
-                            <textarea class="form-control form-control-sm" id="description" name="description" rows="3" placeholder="Enter description (optional)">{{ $inventoryOrder->description }}</textarea>
-                            @error('description')
-                                <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-                </div>
-
-                <div class="form-section">
                     <div class="row" style="margin-bottom: 15px;">
                         <div class="col-auto">
                             <h6 style="margin: 0; color: #5C656D;">Order Items</h6>
@@ -404,24 +422,51 @@
                     <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
                         <table class="table align-items-center" id="order_items_table" style="min-width: 100%;">
                             <thead style="background-color: #717070;">
+                                <th scope="col" class="table_header_text">Inventory Type <span style="color: #ff8a8a;">*</span></th>
                                 <th scope="col" class="table_header_text">Product</th>
-                                <th scope="col" class="table_header_text">Sub Product</th>
-                                <th scope="col" class="table_header_text">Sub Product No.</th>
+                                <th scope="col" class="table_header_text">Product No.</th>
                                 <th scope="col" class="table_header_text">Weight</th>
                                 <th scope="col" class="table_header_text">Size</th>
-                                <th scope="col" class="table_header_text">Color</th>
-                                <th scope="col" class="table_header_text" style="text-align: right;">Quantity</th>
+                                <th scope="col" class="table_header_text">Color <span style="color: #ff8a8a;">*</span></th>
+                                <th scope="col" class="table_header_text" style="text-align: right; width: 95px;">Quantity</th>
                                 <th scope="col" class="table_header_text" style="text-align: right; width: 8%;">Unit Price ($)</th>
                                 <th scope="col" class="table_header_text" style="text-align: right; width: 8%;">Total ($)</th>
-                                {{-- <th scope="col" class="table_header_text" style="text-align: center;">Action</th> --}}
+                                <th scope="col" class="table_header_text" style="text-align: center; width: 90px;">Action</th>
                             </thead>
 
                             <tbody id="order_items_body">
                                 @foreach ($inventoryOrder->inventoryOrderItems as $key=>$item)
-                                    <tr class="order-item-row">
-                                        <input type="hidden" name="items[{{$key+1}}][id]" value="{{ $item->id }}">
+                                    @php
+                                        $rowIdx = $key + 1;
+                                        $defaultRowColorId = old('items.' . $rowIdx . '.color_master_id', $item->color_master_id);
+                                        $defaultRowInvId = old('items.' . $rowIdx . '.inventory_type_id', $item->inventory_type_id ?? $inventoryOrder->inventory_type_id ?? ($singleInventoryType->id ?? ''));
+                                        $maxRowQty = (int) ($item->qty ?? 1);
+                                        $rowQty = (int) old('items.' . $rowIdx . '.qty', $maxRowQty);
+                                        $unitPrice = (float) ($item->unit_price ?? 0);
+                                    @endphp
+                                    <tr class="order-item-row" data-row-index="{{ $rowIdx }}">
                                         <td class="table_body_text_2">
-                                            {{ $item->product->product_name ?? '' }}
+                                            <input type="hidden" class="item-id-input" name="items[{{ $rowIdx }}][id]" value="{{ $item->id }}">
+                                            <input type="hidden" class="item-source-id-input" name="items[{{ $rowIdx }}][source_item_id]" value="{{ $item->id }}">
+                                            @if ($canSelectInventoryType)
+                                                <select class="form-control form-control-sm inventory-type-input"
+                                                        name="items[{{ $rowIdx }}][inventory_type_id]"
+                                                        data-row-index="{{ $rowIdx }}" required>
+                                                    <option value="">Select Inventory Type</option>
+                                                    @foreach($inventoryTypes as $type)
+                                                        <option {{ (int) $defaultRowInvId === (int) $type->id ? 'selected':'' }} value="{{ $type->id }}">{{ $type->name }}</option>
+                                                    @endforeach
+                                                </select>
+                                            @else
+                                                @php
+                                                    $matchedInvType = $inventoryTypes->firstWhere('id', (int) $defaultRowInvId) ?? $singleInventoryType;
+                                                @endphp
+                                                <input type="text" class="form-control form-control-sm inventory-type-readonly" value="{{ $matchedInvType->name ?? optional($item->inventoryType)->name ?? optional($inventoryOrder->inventoryType)->name ?? 'N/A' }}" readonly>
+                                                <input type="hidden" class="inventory-type-input" name="items[{{ $rowIdx }}][inventory_type_id]" value="{{ $matchedInvType->id ?? $defaultRowInvId }}">
+                                            @endif
+                                            @error('items.' . $rowIdx . '.inventory_type_id')
+                                                <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                            @enderror
                                         </td>
                                         <td class="table_body_text_2">
                                             {{ $item->subProduct->product_name ?? '' }}
@@ -430,45 +475,64 @@
                                             {{ $item->subProduct->sub_product_no ?? '' }}
                                         </td>
                                         <td class="table_body_text_2">
-                                            {{ $item->product->weight ? number_format($item->product->weight, 0) : 'N/A'}}
+                                            {{ $item->product && $item->product->weight ? number_format($item->product->weight, 0) : 'N/A'}}
                                         </td>
                                         <td class="table_body_text_2">
                                             {{ $item->size->size_name ?? '' }}
                                         </td>
                                         <td class="table_body_text_2">
                                             <select class="form-control form-control-sm color-id-input"
-                                                    name="items[{{$key+1}}][color_master_id]"
-                                                    data-row-index="{{ $key+1 }}" >
+                                                    name="items[{{ $rowIdx }}][color_master_id]"
+                                                    data-row-index="{{ $rowIdx }}" >
                                                 <option value="">Select Color</option>
                                                 @foreach ($colors as $color)
-                                                    <option {{ $item->color_master_id == $color->id ? 'selected':'' }} value="{{ $color->id }}" data-hex="{{ $color->hex }}">{{ $color->pantone_code ?? $color->hex}}</option>
+                                                    <option {{ $defaultRowColorId == $color->id ? 'selected':'' }} value="{{ $color->id }}" data-hex="{{ $color->hex }}">{{ $color->pantone_code ?? $color->hex}}</option>
                                                 @endforeach
                                             </select>
+                                            @error('items.' . $rowIdx . '.color_master_id')
+                                                <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                            @enderror
                                         </td>
                                         <td class="table_body_text_2" style="text-align: right;">
-                                            {{ $item->qty ?? '' }}
+                                            <input type="number"
+                                                   class="form-control form-control-sm qty-input ml-auto"
+                                                   name="items[{{ $rowIdx }}][qty]"
+                                                   value="{{ $rowQty }}"
+                                                   min="1"
+                                                   max="{{ $maxRowQty }}"
+                                                   step="1"
+                                                   data-max-qty="{{ $maxRowQty }}"
+                                                   data-unit-price="{{ $unitPrice }}"
+                                                   required>
+                                            @error('items.' . $rowIdx . '.qty')
+                                                <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                            @enderror
                                         </td>
                                         <td class="table_body_text_2" style="text-align: right;">
-                                            {{ $item->unit_price ?? '' }}
+                                            {{ number_format($unitPrice, 2) }}
                                         </td>
                                         <td class="table_body_text_2" style="text-align: right;">
-                                            <span class="row-total">{{ number_format(($item->unit_price*$item->qty), 2) }}</span>
+                                            <span class="row-total">{{ number_format($unitPrice * $rowQty, 2) }}</span>
                                         </td>
-                                        {{-- <td class="table_body_text_2" style="text-align: center;">
-                                            <button type="button" class="red_button remove-row-btn">
-                                                <i class="fas fa-trash"></i>
+                                        <td class="table_body_text_2" style="text-align: center;">
+                                            <button type="button" class="green_button save-row-btn" style="display: none;">
+                                                <i class="fas fa-save"></i> Save
                                             </button>
-                                        </td> --}}
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
                 </div>
-                <div class="row" style="display: flex; align-items: center; gap: 6px; margin: unset; padding-bottom: 10px; border-bottom: 1px solid #D6D8DA;">
-                    {{-- <div class="col-auto">
-                        <a href="{{ route('inventory_orders') }}" class="gray_button" style="text-decoration: none;">Back</a>
-                    </div> --}}
+                <div class="row">
+                    <div class="footer-description-wrap">
+                        <label for="description" class="form-label mb-1">Description</label>
+                        <textarea class="form-control form-control-sm" id="description" name="description" rows="2" placeholder="Enter description (optional)">{{ old('description', $inventoryOrder->description) }}</textarea>
+                        @error('description')
+                            <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                        @enderror
+                    </div>
                     <div class="col-auto ml-auto" style="padding: unset;">
                         <button type="submit" class="green_button">
                             Update
@@ -480,7 +544,7 @@
     </form>
 
     <script>
-        let rowCount = 0;
+        let rowCount = {{ $inventoryOrder->inventoryOrderItems->count() }};
 
         function formatColorOption(state) {
             if (!state.id) {
@@ -499,42 +563,170 @@
             return $('<span class="color-option-wrapper"></span>').append($box).append($text);
         }
 
-        $(document).ready(function() {
-            $('.color-id-input').select2({
+        function initColorSelect2($select) {
+            $select.select2({
                 placeholder: 'Select Color',
                 allowClear: true,
                 templateResult: formatColorOption,
                 templateSelection: formatColorOption
             });
-            // Add first row
-            // addRow();
+        }
 
-            // Add row button click
-            // $('#addRowBtn').on('click', function() {
-            //     addRow();
-            // });
+        function updateEditRowTotal($row) {
+            const $qtyInput = $row.find('.qty-input');
+            const qty = parseInt($qtyInput.val(), 10) || 0;
+            const unitPrice = parseFloat($qtyInput.attr('data-unit-price')) || 0;
+            $row.find('.row-total').text((qty * unitPrice).toFixed(2));
+        }
 
-            // Remove row handler (delegated event)
-            // $(document).on('click', '.remove-row-btn', function() {
-            //     if ($('#order_items_body tr').length > 1) {
-            //         const row = $(this).closest('tr');
-            //         // Destroy Select2 instances before removing
-            //         row.find('select').each(function() {
-            //             if ($(this).hasClass('select2-hidden-accessible')) {
-            //                 $(this).select2('destroy');
-            //             }
-            //         });
-            //         row.remove();
-            //         calculateTotals();
-            //     } else {
-            //         toastr.warning('At least one row is required!', 'Warning!');
-            //     }
-            // });
+        function syncEditRowSaveButton($row) {
+            const $qtyInput = $row.find('.qty-input');
+            const maxQty = parseInt($qtyInput.attr('data-max-qty'), 10) || 1;
+            const rawVal = $qtyInput.val();
+            const qty = parseInt(rawVal, 10);
+            const $saveBtn = $row.find('.save-row-btn');
 
-            // Calculate totals on input change
-            $(document).on('input', '.qty-input, .unit-price-input', function() {
-                calculateRowTotal($(this).closest('tr'));
-                calculateTotals();
+            if (rawVal !== '' && !isNaN(qty) && qty >= 1 && qty < maxQty) {
+                $saveBtn.show();
+            } else {
+                $saveBtn.hide();
+            }
+        }
+
+        $(document).ready(function() {
+            initColorSelect2($('.color-id-input'));
+
+            // Prevent invalid numeric characters in quantity input
+            $(document).on('keydown', '.qty-input', function(e) {
+                if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) {
+                    e.preventDefault();
+                }
+            });
+
+            // Enforce quantity bounds [1, maxQty] and toggle Save button on adjustment
+            $(document).on('input', '.qty-input', function() {
+                const $input = $(this);
+                const $row = $input.closest('tr.order-item-row');
+                const maxQty = parseInt($input.attr('data-max-qty'), 10) || 1;
+                const rawVal = $input.val();
+
+                if (rawVal !== '') {
+                    let val = parseInt(rawVal, 10);
+                    if (isNaN(val)) {
+                        val = 1;
+                        $input.val(val);
+                    } else if (val > maxQty) {
+                        val = maxQty;
+                        $input.val(maxQty);
+                        toastr.warning('Quantity cannot exceed the maximum value of ' + maxQty + '.', 'Warning');
+                    } else if (val < 1) {
+                        val = 1;
+                        $input.val(1);
+                    }
+                }
+
+                updateEditRowTotal($row);
+                syncEditRowSaveButton($row);
+            });
+
+            $(document).on('change blur', '.qty-input', function() {
+                const $input = $(this);
+                const $row = $input.closest('tr.order-item-row');
+                const maxQty = parseInt($input.attr('data-max-qty'), 10) || 1;
+                let val = parseInt($input.val(), 10);
+
+                if (isNaN(val) || val < 1) {
+                    val = 1;
+                    $input.val(1);
+                } else if (val > maxQty) {
+                    val = maxQty;
+                    $input.val(maxQty);
+                }
+
+                updateEditRowTotal($row);
+                syncEditRowSaveButton($row);
+            });
+
+            // Save adjusted row and duplicate remaining quantity into a new row below
+            $(document).on('click', '.save-row-btn', function() {
+                const $row = $(this).closest('tr.order-item-row');
+                const $qtyInput = $row.find('.qty-input');
+                const maxQty = parseInt($qtyInput.attr('data-max-qty'), 10) || 1;
+                const currentQty = parseInt($qtyInput.val(), 10);
+                const selectedInvTypeId = $row.find('.inventory-type-input').val();
+                const selectedColorId = $row.find('.color-id-input').val();
+
+                if (!selectedInvTypeId) {
+                    toastr.error('Please select an inventory type before saving this row!', 'Error!');
+                    return;
+                }
+                if (!selectedColorId) {
+                    toastr.error('Please select a color before saving this row!', 'Error!');
+                    return;
+                }
+                if (isNaN(currentQty) || currentQty < 1 || currentQty >= maxQty) {
+                    toastr.error('Please enter a valid quantity between 1 and ' + (maxQty - 1) + '.', 'Error!');
+                    return;
+                }
+
+                const remainingQty = maxQty - currentQty;
+
+                // Commit adjusted row
+                $qtyInput.attr('max', currentQty).attr('data-max-qty', currentQty).val(currentQty);
+                updateEditRowTotal($row);
+                $row.find('.save-row-btn').hide();
+
+                // Create duplicate row with remaining quantity and blank color
+                rowCount++;
+                const newIndex = rowCount;
+                const $newRow = $row.clone(false, false);
+
+                $newRow.attr('data-row-index', newIndex);
+                $newRow.find('.text-danger').remove();
+
+                // Re-index all input/select names to items[newIndex][...]
+                $newRow.find('[name]').each(function() {
+                    const updatedName = $(this).attr('name').replace(/items\[\d+\]/, 'items[' + newIndex + ']');
+                    $(this).attr('name', updatedName);
+                });
+                $newRow.find('[data-row-index]').attr('data-row-index', newIndex);
+
+                // Clear id on the cloned row so backend inserts it as a new split InventoryOrderItem (keeping source_item_id)
+                $newRow.find('.item-id-input').val('');
+
+                // Preserve selected Inventory Type
+                $newRow.find('.inventory-type-input').val(selectedInvTypeId);
+
+                // Clean cloned Select2 artifacts from Color select and reset selection
+                const $newColorCell = $newRow.find('.color-id-input').closest('td');
+                $newColorCell.find('.select2-container').remove();
+                const $newColorSelect = $newColorCell.find('.color-id-input');
+                $newColorSelect
+                    .removeClass('select2-hidden-accessible')
+                    .removeAttr('data-select2-id aria-hidden tabindex');
+                $newColorSelect.find('option').removeAttr('data-select2-id').prop('selected', false);
+                $newColorSelect.val('');
+
+                // Set remaining quantity and its new max bound
+                const $newQtyInput = $newRow.find('.qty-input');
+                $newQtyInput
+                    .attr('min', 1)
+                    .attr('max', remainingQty)
+                    .attr('data-max-qty', remainingQty)
+                    .val(remainingQty);
+                $newRow.find('.save-row-btn').hide();
+                updateEditRowTotal($newRow);
+
+                // Insert below the saved row and initialize Select2 on its color selector
+                $row.after($newRow);
+                initColorSelect2($newColorSelect);
+
+                $newRow.addClass('split-row-highlight');
+                setTimeout(function() {
+                    $newRow.removeClass('split-row-highlight');
+                }, 1200);
+
+                toastr.success('Row saved (Qty: ' + currentQty + '). New row created with remaining Qty: ' + remainingQty + '.', 'Saved');
             });
         });
 
@@ -828,42 +1020,62 @@
 
         // Form validation
         $('#inventoryOrderEditForm').on('submit', function(e) {
-            const inventoryTypeId = $('#inventory_type_id').val();
-            if (!inventoryTypeId) {
-                e.preventDefault();
-                toastr.error('Please select an inventory type!', 'Error!');
-                return false;
-            }
-
-            const rowCount = $('#order_items_body tr').length;
-            if (rowCount === 0) {
+            const totalRows = $('#order_items_body tr.order-item-row').length;
+            if (totalRows === 0) {
                 e.preventDefault();
                 toastr.error('Please add at least one order item!', 'Error!');
                 return false;
             }
 
-            // Validate all rows have required fields
-            let isValid = true;
-            // $('.order-item-row').each(function() {
-            //     const productId = $(this).find('.product-id-input').val();
-            //     const subProductId = $(this).find('.sub-product-id-input').val();
-            //     const sizeId = $(this).find('.size-id-input').val();
-            //     // const colorId = $(this).find('.color-id-input').val();
-            //     const qty = $(this).find('.qty-input').val();
-            //     const unitPrice = $(this).find('.unit-price-input').val();
+            // Validate all rows have required fields and no unsaved quantity splits
+            let missingInventoryType = false;
+            let missingColor = false;
+            let invalidQty = false;
+            let hasUnsavedSplit = false;
 
-            //     if (!productId || !subProductId || !sizeId || !qty || !unitPrice) {
-            //         isValid = false;
-            //     }
-            // });
+            $('.order-item-row').each(function() {
+                const $row = $(this);
+                const rowInventoryTypeId = $row.find('.inventory-type-input').val();
+                const colorId = $row.find('.color-id-input').val();
+                const $qtyInput = $row.find('.qty-input');
+                const qty = parseInt($qtyInput.val(), 10);
+                const maxQty = parseInt($qtyInput.attr('data-max-qty'), 10) || 1;
 
-            if (!isValid) {
+                if (!rowInventoryTypeId) {
+                    missingInventoryType = true;
+                }
+                if (!colorId) {
+                    missingColor = true;
+                }
+                if (isNaN(qty) || qty < 1 || qty > maxQty) {
+                    invalidQty = true;
+                } else if (qty < maxQty || $row.find('.save-row-btn').is(':visible')) {
+                    hasUnsavedSplit = true;
+                }
+            });
+
+            if (hasUnsavedSplit) {
                 e.preventDefault();
-                toastr.error('Please fill all required fields in all rows!', 'Error!');
+                toastr.error('Please click Save on all quantity-adjusted rows before updating!', 'Error!');
                 return false;
-            } else {
-                $(".main-loading").fadeIn();
             }
+            if (missingInventoryType) {
+                e.preventDefault();
+                toastr.error('Please select an inventory type for all items!', 'Error!');
+                return false;
+            }
+            if (missingColor) {
+                e.preventDefault();
+                toastr.error('Please select a color for all items!', 'Error!');
+                return false;
+            }
+            if (invalidQty) {
+                e.preventDefault();
+                toastr.error('Please enter a valid quantity for all items!', 'Error!');
+                return false;
+            }
+
+            $(".main-loading").fadeIn();
         });
     </script>
 

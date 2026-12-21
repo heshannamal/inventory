@@ -40,7 +40,7 @@ class PaymentReportExport implements FromCollection, WithHeadings, WithMapping, 
 
     public function collection()
     {
-        $baseQuery = OrderPaymentDetail::with(['order.shippingMethodDetail']);
+        $baseQuery = OrderPaymentDetail::with(['order.shippingMethodDetail'])->where('is_refund', 0);
 
         if ($this->paymentStatus !== null && $this->paymentStatus !== 'all') {
             $baseQuery->whereHas('order', function ($q) {

@@ -75,6 +75,17 @@
     justify-content: center;
     padding: 0 12px;
 }
+.btn.btn-sm.btn-primary.view-template {
+    color: #3a82ad !important;
+    background-color: transparent;
+    border-color: #3a82ad;
+    padding: 2px 6px;
+    font-size: 12px;
+}
+.btn.btn-sm.btn-primary.view-template:hover {
+    color: #ffffff !important;
+    background-color: #3a82ad;
+}
 .btn.btn-sm.btn-info.text-white.edit {
     color: #0dcaf0 !important;
     background-color: transparent;
@@ -143,19 +154,16 @@
         <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
             <table class="table align-items-center" id="email_templates_table" style="min-width: 100%;">
                 <thead style="background-color: #717070;">
+                    <th scope="col" class="table_header_text">Status</th>
                     <th scope="col" class="table_header_text">Name</th>
+                    <th scope="col" class="table_header_text td-action">Users</th>
                     <th scope="col" class="table_header_text">Key</th>
                     <th scope="col" class="table_header_text">Function Name</th>
                     <th scope="col" class="table_header_text">Controller</th>
                     <th scope="col" class="table_header_text">Subject</th>
                     <th scope="col" class="table_header_text">Body</th>
                     <th scope="col" class="table_header_text">Description</th>
-                    <th scope="col" class="table_header_text">Assigned Users</th>
-                    <th scope="col" class="table_header_text">Status</th>
-                    <th scope="col" class="table_header_text td-action">Users</th>
-                    @if (Gate::check('edit email templates') || Gate::check('delete email templates'))
-                        <th scope="col" class="table_header_text td-action">Action</th>
-                    @endif
+                    <th scope="col" class="table_header_text td-action">Action</th>
                 </thead>
 
                 <tbody>
@@ -166,39 +174,40 @@
                             $assignedUsersStr = !empty($assignedUsers) ? implode(', ', $assignedUsers) : 'None';
                         @endphp
                         <tr style="border-bottom: 1px solid #DEDEDE;">
-                            <td scope="col" class="table_body_text_2" style="font-weight: 500;">{{ $template->name }}</td>
-                            <td scope="col" class="table_body_text_2"><code>{{ $template->key }}</code></td>
-                            <td scope="col" class="table_body_text_2">{{ $template->function_name }}</td>
-                            <td scope="col" class="table_body_text_2">{{ $template->controller }}</td>
-                            <td scope="col" class="table_body_text_2">{{ $template->subject }}</td>
-                            <td scope="col" class="table_body_text_2" title="{{ $template->body }}">{{ \Illuminate\Support\Str::limit($template->body, 40) ?? '-' }}</td>
-                            <td scope="col" class="table_body_text_2" title="{{ $template->description }}">{{ \Illuminate\Support\Str::limit($template->description, 40) ?? '-' }}</td>
-                            <td scope="col" class="table_body_text_2" title="{{ $assignedUsersStr }}">
-                                {{ \Illuminate\Support\Str::limit($assignedUsersStr, 40) }}
-                            </td>
                             <td scope="col" class="table_body_text_2">
                                 <input type="checkbox" class="togelcheck changeStatus" data-id="{{ $template->id }}" {{ $template->is_active ? 'checked' : '' }} />
                             </td>
+                            <td scope="col" class="table_body_text_2" style="font-weight: 500;">{{ $template->name }}</td>
                             <td scope="col" class="table_body_text_2 td-action">
                                 <span class="view_users td-action pointer_cursor" data-id="{{ $template->id }}">
                                     <i class="fa-solid fa-users" style="color:#3a82ad;"></i>
                                     <span class="mx-1" style="color:#3a82ad;">view</span>
                                 </span>
                             </td>
-                            @if (Gate::check('edit email templates') || Gate::check('delete email templates'))
-                                <td scope="col" class="table_body_text_2 td-action">
-                                    @can('edit email templates')
-                                        <button type="button" class="btn btn-sm btn-info text-white edit" title="Edit" value="{{ $template->id }}">
-                                            <i class="fas fa-pencil-alt"></i>
-                                        </button>
-                                    @endcan
-                                    @can('delete email templates')
-                                        <button type="button" class="btn btn-sm btn-danger delete" title="Delete" value="{{ $template->id }}">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
-                                    @endcan
-                                </td>
-                            @endif
+                            <td scope="col" class="table_body_text_2"><code>{{ $template->key }}</code></td>
+                            <td scope="col" class="table_body_text_2">{{ $template->function_name }}</td>
+                            <td scope="col" class="table_body_text_2">{{ $template->controller }}</td>
+                            <td scope="col" class="table_body_text_2">{{ $template->subject }}</td>
+                            <td scope="col" class="table_body_text_2" title="{{ $template->body }}">{{ \Illuminate\Support\Str::limit($template->body, 40) ?? '-' }}</td>
+                            <td scope="col" class="table_body_text_2" title="{{ $template->description }}">{{ \Illuminate\Support\Str::limit($template->description, 40) ?? '-' }}</td>
+                            {{-- <td scope="col" class="table_body_text_2" title="{{ $assignedUsersStr }}">
+                                {{ \Illuminate\Support\Str::limit($assignedUsersStr, 40) }}
+                            </td> --}}
+                            <td scope="col" class="table_body_text_2 td-action">
+                                <button type="button" class="btn btn-sm btn-primary view-template" title="View Template" data-id="{{ $template->id }}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                @can('edit email templates')
+                                    <button type="button" class="btn btn-sm btn-info text-white edit" title="Edit" value="{{ $template->id }}">
+                                        <i class="fas fa-pencil-alt"></i>
+                                    </button>
+                                @endcan
+                                @can('delete email templates')
+                                    <button type="button" class="btn btn-sm btn-danger delete" title="Delete" value="{{ $template->id }}">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                @endcan
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -209,6 +218,7 @@
 
 @include('pages.settings.email_template.create')
 @include('pages.settings.email_template.edit')
+@include('pages.settings.email_template.view')
 @include('pages.settings.email_template.template_users_modal')
 
 <script>
@@ -232,6 +242,144 @@
                 toastr.error(errorMsg, 'Error!');
             }
         });
+    });
+
+    $('body').on('click', '.view-template', function() {
+        var templateId = $(this).data('id');
+        var previewUrl = '{{ route("email_templates.preview", ":id") }}';
+
+        $.ajax({
+            url: previewUrl.replace(':id', templateId),
+            type: 'GET',
+            dataType: 'json',
+            beforeSend: function() {
+                $(".main-loading").fadeIn();
+            },
+            success: function(response) {
+                $(".main-loading").fadeOut();
+                if (response.status === 'success' && response.data) {
+                    var data = response.data;
+                    $('#viewEmailTemplateModalLabel').text(data.name || 'View Email Template');
+
+                    var isActive = Number(data.is_active) === 1;
+                    $('#view_email_status_badge')
+                        .text(isActive ? 'Active' : 'Inactive')
+                        .removeClass('bg-success bg-secondary')
+                        .addClass(isActive ? 'bg-success' : 'bg-secondary');
+
+                    $('#view_email_key').text(data.key || '-');
+                    $('#view_email_handler').text((data.controller || '-') + ' @ ' + (data.function_name || '-'));
+                    $('#view_email_rendered_subject').text(data.rendered_subject || data.subject || '-');
+
+                    if (data.subject && data.rendered_subject && data.subject !== data.rendered_subject) {
+                        $('#view_email_raw_subject').text(data.subject);
+                        $('#view_email_raw_subject_wrap').show();
+                    } else {
+                        $('#view_email_raw_subject_wrap').hide();
+                    }
+
+                    if (data.description) {
+                        $('#view_email_description').text(data.description);
+                        $('#view_email_description_wrap').show();
+                    } else {
+                        $('#view_email_description_wrap').hide();
+                    }
+
+                    if (data.render_warning) {
+                        $('#view_email_warning').text(data.render_warning).show();
+                    } else {
+                        $('#view_email_warning').hide();
+                    }
+
+                    var iframe = document.getElementById('viewEmailTemplateIframe');
+                    if (iframe) {
+                        iframe.srcdoc = data.rendered_body || '<p style="font-family:sans-serif;padding:24px;color:#64748b;">No template body defined.</p>';
+                    }
+                    $('#view_email_source_code').text(data.body || '');
+                    $('#viewEmailOpenEditBtn').data('id', data.id).attr('data-id', data.id);
+
+                    // Reset to default tab & desktop viewport
+                    $('#viewEmailTemplateModal .et-preview-tab').removeClass('active');
+                    $('#viewEmailTemplateModal .et-preview-tab[data-target="preview"]').addClass('active');
+                    $('#etPreviewPane').show();
+                    $('#etSourcePane').hide();
+                    $('#etViewportControls').show();
+                    $('#etSourceControls').hide();
+                    $('#viewEmailTemplateModal .et-viewport-btn[data-viewport]').removeClass('active');
+                    $('#viewEmailTemplateModal .et-viewport-btn[data-viewport="desktop"]').addClass('active');
+                    $('#viewEmailTemplateIframe').removeClass('mobile-view');
+
+                    $('#viewEmailTemplateModal').modal('show');
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: response.message || 'Failed to load template preview.'
+                    });
+                }
+            },
+            error: function(xhr) {
+                $(".main-loading").fadeOut();
+                let errorMsg = 'Failed to load email template preview.';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                }
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: errorMsg
+                });
+            }
+        });
+    });
+
+    $('#viewEmailTemplateModal').on('click', '.et-preview-tab', function() {
+        var target = $(this).data('target');
+        $('#viewEmailTemplateModal .et-preview-tab').removeClass('active');
+        $(this).addClass('active');
+
+        if (target === 'source') {
+            $('#etPreviewPane').hide();
+            $('#etSourcePane').show();
+            $('#etViewportControls').hide();
+            $('#etSourceControls').show();
+        } else {
+            $('#etSourcePane').hide();
+            $('#etPreviewPane').show();
+            $('#etSourceControls').hide();
+            $('#etViewportControls').show();
+        }
+    });
+
+    $('#viewEmailTemplateModal').on('click', '.et-viewport-btn[data-viewport]', function() {
+        var viewport = $(this).data('viewport');
+        $('#viewEmailTemplateModal .et-viewport-btn[data-viewport]').removeClass('active');
+        $(this).addClass('active');
+        $('#viewEmailTemplateIframe').toggleClass('mobile-view', viewport === 'mobile');
+    });
+
+    $('#copyEmailTemplateSourceBtn').on('click', function() {
+        var sourceText = $('#view_email_source_code').text();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(sourceText).then(function() {
+                toastr.success('Template source copied to clipboard!', 'Copied!');
+            });
+        } else {
+            var temp = $('<textarea>');
+            $('body').append(temp);
+            temp.val(sourceText).select();
+            document.execCommand('copy');
+            temp.remove();
+            toastr.success('Template source copied to clipboard!', 'Copied!');
+        }
+    });
+
+    $('#viewEmailOpenEditBtn').on('click', function() {
+        var templateId = $(this).data('id');
+        $('#viewEmailTemplateModal').modal('hide');
+        if (templateId) {
+            $('.edit[value="' + templateId + '"]').first().trigger('click');
+        }
     });
 
     $('body').on('click', '.edit', function(){
@@ -310,21 +458,36 @@
 
     });
 
+    function syncAllEmailRoleGroupCheckboxes() {
+        $('#notificationUsersContainer .select-group').each(function () {
+            const roleId = $(this).data('role-id');
+            const users = $(`#notificationUsersContainer .select-user[data-role-id="${roleId}"]`);
+            const allChecked = users.length > 0 && users.length === users.filter(':checked').length;
+            $(this).prop('checked', allChecked);
+        });
+    }
+
     // Toggle users when group checkbox is changed
     $('#notificationUsersContainer').on('change', '.select-group', function () {
         const roleId = $(this).data('role-id');
         const isChecked = $(this).is(':checked');
 
-        $(`.select-user[data-role-id="${roleId}"]`).prop('checked', isChecked).trigger('change');
+        $(`#notificationUsersContainer .select-user[data-role-id="${roleId}"]`).each(function () {
+            const userId = $(this).data('user-id');
+            const type = $(this).data('type');
+            $(`#notificationUsersContainer .select-user[data-user-id="${userId}"][data-type="${type}"]`).prop('checked', isChecked);
+        });
+        syncAllEmailRoleGroupCheckboxes();
     });
 
-    // Optional: Auto-check group box if all users are checked
+    // Sync matching user+type checkboxes across multiple role cards & update group Select All
     $('#notificationUsersContainer').on('change', '.select-user', function () {
-        const roleId = $(this).data('role-id');
-        const users = $(`.select-user[data-role-id="${roleId}"]`);
-        const allChecked = users.length === users.filter(':checked').length;
+        const userId = $(this).data('user-id');
+        const type = $(this).data('type');
+        const isChecked = $(this).is(':checked');
 
-        $(`.select-group[data-role-id="${roleId}"]`).prop('checked', allChecked);
+        $(`#notificationUsersContainer .select-user[data-user-id="${userId}"][data-type="${type}"]`).prop('checked', isChecked);
+        syncAllEmailRoleGroupCheckboxes();
     });
 
     $('.select-user').trigger('change');
@@ -371,22 +534,22 @@
                             <input class="select-user" type="checkbox"
                                 value="${user.id}" data-role-id="${roleId}" data-type="to"
                                 data-user-id="${user.id}" data-template_id="${templateID}"
-                                name="to_user_ids[]" id="to_user_${user.id}" ${checkedTo}>
+                                name="to_user_ids[]" id="to_user_${roleId}_${user.id}" ${checkedTo}>
                         </td>
                         <td class="p-2">
                             <input class="select-user" type="checkbox"
                                 value="${user.id}" data-role-id="${roleId}" data-type="cc"
                                 data-user-id="${user.id}" data-template_id="${templateID}"
-                                name="cc_user_ids[]" id="cc_user_${user.id}" ${checkedCc}>
+                                name="cc_user_ids[]" id="cc_user_${roleId}_${user.id}" ${checkedCc}>
                         </td>
                         <td class="p-2">
                             <input class="select-user" type="checkbox"
                                 value="${user.id}" data-role-id="${roleId}" data-type="bcc"
                                 data-user-id="${user.id}" data-template_id="${templateID}"
-                                name="bcc_user_ids[]" id="bcc_user_${user.id}" ${checkedBcc}>
+                                name="bcc_user_ids[]" id="bcc_user_${roleId}_${user.id}" ${checkedBcc}>
                         </td>
                         <td>
-                            <p class="m-auto" for="to_user_${user.id}">${user.name}</p>
+                            <p class="m-auto" for="to_user_${roleId}_${user.id}">${user.name}</p>
                         </td>
                     </tr>`;
             });
@@ -433,6 +596,7 @@
                 </div>
             </div>`;
         container.append(customUserHtml);
+        syncAllEmailRoleGroupCheckboxes();
     }
 
     $('body').on('click', '.delete', function(){

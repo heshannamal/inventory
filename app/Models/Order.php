@@ -108,11 +108,22 @@ class Order extends Model
     }
 
     /**
-     * Get the shipping label associated with the order.
+     * Get the outbound shipping label associated with the order.
      */
     public function shippingLabel()
     {
-        return $this->hasOne(ShippingLabel::class, 'order_id');
+        return $this->hasOne(ShippingLabel::class, 'order_id')
+            ->where('direction', 'outbound');
+    }
+
+    /**
+     * Get return shipping labels generated for RMAs on this order.
+     */
+    public function returnShippingLabels()
+    {
+        return $this->hasMany(ShippingLabel::class, 'order_id')
+            ->where('direction', 'return')
+            ->orderByDesc('id');
     }
 
     /**
@@ -130,7 +141,12 @@ class Order extends Model
 
     public function orderPaymentDetail()
     {
-        return $this->hasOne(OrderPaymentDetail::class, 'order_id');
+        return $this->hasOne(OrderPaymentDetail::class, 'order_id')->where('is_refund', 0);
+    }
+
+    public function orderPaymentDetails()
+    {
+        return $this->hasMany(OrderPaymentDetail::class, 'order_id');
     }
 
     public function subProduct()

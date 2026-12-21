@@ -581,5 +581,235 @@ class PaymentService
             ];
         }
     }
+
+    /**
+     * Issue a refund (or void if the original transaction has not settled yet) via Authorize.Net.
+     */
+    public function refundOnlinePayment(
+        Order $order,
+        float $refundAmount,
+        ?string $refTransactionId = null,
+        ?string $cardLastFour = null,
+        bool $allowVoidFallback = true,
+        ?string $returnNo = null
+    ): array {
+        $refundAmount = round($refundAmount, 2);
+        if ($refundAmount <= 0) {
+            return [
+                'status' => 'error',
+                'action' => 'refund',
+                'message' => 'Refund amount must be greater than zero.',
+            ];
+        }
+
+        $orderPayment = $order->orderPaymentDetail
+            ?? OrderPaymentDetail::where('order_id', $order->id)->latest('id')->first();
+
+        $transId = trim((string) ($refTransactionId ?: ($orderPayment->transaction_id ?? '')));
+        $lastFour = preg_replace(
+            '/\D/',
+            '',
+            (string) ($cardLastFour ?: ($orderPayment->card_last_four_digit ?? $order->card_last_four ?? ''))
+        );
+        if (strlen($lastFour) > 4) {
+            $lastFour = substr($lastFour, -4);
+        }
+
+        if ($transId === '') {
+            return [
+                'status' => 'error',
+                'action' => 'refund',
+                'message' => 'Original Authorize.Net transaction ID not found on this order.',
+            ];
+        }
+
+        if (strlen($lastFour) !== 4) {
+            return [
+                'status' => 'error',
+                'action' => 'refund',
+                'message' => 'Original card last 4 digits are required to issue an Authorize.Net refund.',
+            ];
+        }
+
+        try {
+            $gateway = getPaymentGatewayConfig();
+
+            $merchantAuthentication = new AnetAPI\MerchantAuthenticationType();
+            $merchantAuthentication->setName($gateway['login_id']);
+            $merchantAuthentication->setTransactionKey($gateway['transaction_key']);
+
+            $creditCard = new AnetAPI\CreditCardType();
+            $creditCard->setCardNumber($lastFour);
+            $creditCard->setExpirationDate('XXXX');
+
+            $paymentOne = new AnetAPI\PaymentType();
+            $paymentOne->setCreditCard($creditCard);
+
+            $anetOrder = new AnetAPI\OrderType();
+            $anetOrder->setInvoiceNumber((string) $order->id);
+            $anetOrder->setDescription(
+                'Refund' . ($returnNo ? ' ' . $returnNo : '') . ' | Order #' . $order->id
+            );
+
+            $transactionRequestType = new AnetAPI\TransactionRequestType();
+            $transactionRequestType->setTransactionType('refundTransaction');
+            $transactionRequestType->setAmount(number_format($refundAmount, 2, '.', ''));
+            $transactionRequestType->setPayment($paymentOne);
+            $transactionRequestType->setRefTransId($transId);
+            $transactionRequestType->setOrder($anetOrder);
+
+            $request = new AnetAPI\CreateTransactionRequest();
+            $request->setMerchantAuthentication($merchantAuthentication);
+            $request->setRefId('ret_' . $order->id . '_' . time());
+            $request->setTransactionRequest($transactionRequestType);
+
+            $controller = new AnetController\CreateTransactionController($request);
+            $response = $controller->executeWithApiResponse($gateway['environment']);
+
+            if ($response === null) {
+                return [
+                    'status' => 'error',
+                    'action' => 'refund',
+                    'message' => 'No response received from Authorize.Net gateway.',
+                ];
+            }
+
+            $tresponse = $response->getTransactionResponse();
+
+            if (
+                $response->getMessages()->getResultCode() === 'Ok'
+                && $tresponse !== null
+                && $tresponse->getMessages() !== null
+            ) {
+                return [
+                    'status' => 'success',
+                    'action' => 'refund',
+                    'transaction_id' => (string) $tresponse->getTransId(),
+                    'response_code' => (string) $tresponse->getResponseCode(),
+                    'message' => (string) ($tresponse->getMessages()[0]->getDescription() ?? 'Refund processed successfully.'),
+                ];
+            }
+
+            $errorCode = null;
+            $errorMessage = 'Authorize.Net refund failed.';
+            if ($tresponse !== null && $tresponse->getErrors() !== null && isset($tresponse->getErrors()[0])) {
+                $errorCode = (string) $tresponse->getErrors()[0]->getErrorCode();
+                $errorMessage = (string) $tresponse->getErrors()[0]->getErrorText();
+            } elseif ($response->getMessages() !== null && $response->getMessages()->getMessage() !== null) {
+                $errorCode = (string) $response->getMessages()->getMessage()[0]->getCode();
+                $errorMessage = (string) $response->getMessages()->getMessage()[0]->getText();
+            }
+
+            // Authorize.Net error code 54 = referenced transaction has not settled yet.
+            // If this is a full-amount refund and void fallback is allowed, void the unsettled transaction.
+            $originalPaid = round((float) ($orderPayment->paid_amount ?? $order->paid_amount ?? $order->invoice_total ?? 0), 2);
+            if ($errorCode === '54') {
+                if ($allowVoidFallback && $originalPaid > 0 && abs($refundAmount - $originalPaid) <= 0.02) {
+                    return $this->voidOnlinePayment($order, $transId, $gateway);
+                }
+
+                return [
+                    'status' => 'error',
+                    'action' => 'refund',
+                    'error_code' => '54',
+                    'response_code' => $tresponse ? (string) $tresponse->getResponseCode() : null,
+                    'message' => 'The original Authorize.Net transaction has not settled yet (code 54). Partial refunds require batch settlement first; please retry after settlement or use a manual refund.',
+                ];
+            }
+
+            Log::warning('Authorize.Net refund rejected', [
+                'order_id' => $order->id,
+                'ref_trans_id' => $transId,
+                'amount' => $refundAmount,
+                'error_code' => $errorCode,
+                'message' => $errorMessage,
+            ]);
+
+            return [
+                'status' => 'error',
+                'action' => 'refund',
+                'error_code' => $errorCode,
+                'response_code' => $tresponse ? (string) $tresponse->getResponseCode() : null,
+                'message' => $errorMessage,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Authorize.Net refund exception for Order #' . $order->id . ': ' . $e->getMessage());
+
+            return [
+                'status' => 'error',
+                'action' => 'refund',
+                'message' => 'Payment gateway error: ' . $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Void an unsettled Authorize.Net transaction (used as automatic fallback for full same-day refunds).
+     */
+    public function voidOnlinePayment(Order $order, string $refTransactionId, ?array $gateway = null): array
+    {
+        try {
+            $gateway = $gateway ?: getPaymentGatewayConfig();
+
+            $merchantAuthentication = new AnetAPI\MerchantAuthenticationType();
+            $merchantAuthentication->setName($gateway['login_id']);
+            $merchantAuthentication->setTransactionKey($gateway['transaction_key']);
+
+            $transactionRequestType = new AnetAPI\TransactionRequestType();
+            $transactionRequestType->setTransactionType('voidTransaction');
+            $transactionRequestType->setRefTransId($refTransactionId);
+
+            $request = new AnetAPI\CreateTransactionRequest();
+            $request->setMerchantAuthentication($merchantAuthentication);
+            $request->setRefId('void_' . $order->id . '_' . time());
+            $request->setTransactionRequest($transactionRequestType);
+
+            $controller = new AnetController\CreateTransactionController($request);
+            $response = $controller->executeWithApiResponse($gateway['environment']);
+
+            if ($response === null) {
+                return [
+                    'status' => 'error',
+                    'action' => 'void',
+                    'message' => 'No response received from Authorize.Net when attempting void.',
+                ];
+            }
+
+            $tresponse = $response->getTransactionResponse();
+            if (
+                $response->getMessages()->getResultCode() === 'Ok'
+                && $tresponse !== null
+                && $tresponse->getMessages() !== null
+            ) {
+                return [
+                    'status' => 'success',
+                    'action' => 'void',
+                    'transaction_id' => (string) ($tresponse->getTransId() ?: $refTransactionId),
+                    'response_code' => (string) $tresponse->getResponseCode(),
+                    'message' => 'Original unsettled transaction was voided via Authorize.Net.',
+                ];
+            }
+
+            $errorMessage = 'Authorize.Net void failed.';
+            if ($tresponse !== null && $tresponse->getErrors() !== null && isset($tresponse->getErrors()[0])) {
+                $errorMessage = (string) $tresponse->getErrors()[0]->getErrorText();
+            }
+
+            return [
+                'status' => 'error',
+                'action' => 'void',
+                'response_code' => $tresponse ? (string) $tresponse->getResponseCode() : null,
+                'message' => $errorMessage,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Authorize.Net void exception for Order #' . $order->id . ': ' . $e->getMessage());
+
+            return [
+                'status' => 'error',
+                'action' => 'void',
+                'message' => 'Payment gateway void error: ' . $e->getMessage(),
+            ];
+        }
+    }
 }
 

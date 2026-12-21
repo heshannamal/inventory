@@ -83,10 +83,25 @@ return [
     'timezone' => 'UTC',
 
     'pos_timezone' => env('POS_TIMEZONE', 'America/Los_Angeles'),
+    'pos_user_group_id' => (int) env('POS_USER_GROUP_ID', 2),
 
-    'pos_inventory_type_id' => (int) env('POS_INVENTORY_TYPE_ID', 5),
+    'sample_inventory_type_id' => (int) env('SAMPLE_INVENTORY_TYPE_ID', 1),
+    'sample_sales_channel_id' => (int) env('SAMPLE_SALES_CHANNEL_ID', 1),
 
-    'pos_sales_channel_id' => (int) env('POS_SALES_CHANNEL_ID', 3),
+    'encore_custom_inventory_type_id' => (int) env('ENCORE_CUSTOM_INVENTORY_TYPE_ID', 2),
+    'encore_custom_sales_channel_id' => (int) env('ENCORE_CUSTOM_SALES_CHANNEL_ID', 2),
+
+    'encore_lacrose_inventory_type_id' => (int) env('ENCORE_LACCROSE_INVENTORY_TYPE_ID', 3),
+    'encore_lacrose_sales_channel_id' => (int) env('ENCORE_LACCROSE_SALES_CHANNEL_ID', 3),
+
+    'pos_inventory_type_id' => (int) env('POS_INVENTORY_TYPE_ID', 4),
+    'pos_sales_channel_id' => (int) env('POS_SALES_CHANNEL_ID', 4),
+
+    'alcatarz_outlaws_inventory_type_id' => (int) env('ALCATRAZ_OUTLAWS_INVENTORY_TYPE_ID', 5),
+    'alcatarz_outlaws_sales_channel_id' => (int) env('ALCATRAZ_OUTLAWS_SALES_CHANNEL_ID', 5),
+
+    'test_inventory_type_id' => (int) env('TEST_INVENTORY_TYPE_ID', 6),
+    'test_sales_channel_id' => (int) env('TEST_SALES_CHANNEL_ID', 6),
 
     /*
     |--------------------------------------------------------------------------

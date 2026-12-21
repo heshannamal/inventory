@@ -37,4 +37,27 @@ class InventoryAddedOrder extends Model
     {
         return $this->belongsTo(User::class, 'responded_by');
     }
+
+    public function items()
+    {
+        return $this->hasMany(InventoryAddedOrderItem::class, 'inventory_added_order_id', 'id');
+    }
+
+    public function getUniqueInventoryTypeNamesAttribute(): array
+    {
+        $names = $this->items
+            ->map(function ($item) {
+                return $item->inventoryType->name ?? $item->inventory_type_name;
+            })
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($names) && $this->inventoryType && $this->inventoryType->name) {
+            $names[] = $this->inventoryType->name;
+        }
+
+        return $names;
+    }
 }

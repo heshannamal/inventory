@@ -66,7 +66,7 @@
         color: white;
         background-color: #47d670;
         border: 2px solid #47d670;
-        font-weight: 700;
+        font-weight: 600;
         font-size: .7rem;
         cursor: pointer;
         border-radius: 6px;
@@ -77,7 +77,7 @@
         color: white;
         background-color: #47caea;
         border: 2px solid #47caea;
-        font-weight: 700;
+        font-weight: 600;
         cursor: pointer;
         border-radius: 6px;
     }
@@ -109,7 +109,7 @@
     font-size: 12px;
 }
     .add_btn {
-        border-radius: unset !important;
+        border-radius: 4px !important;
         padding: 4px 10px !important;
     }
 </style>
