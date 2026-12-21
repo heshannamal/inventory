@@ -18,6 +18,10 @@ use Illuminate\Support\Str;
 
 class DirectLoginService
 {
+    private const DEFAULT_INVENTORY_ID = 1;
+    private const TOKEN_MINUTES = 480;
+    private const CLOCK_SKEW_SECONDS = 120;
+
     public function login(Request $request): JsonResponse
     {
         try {
@@ -38,6 +42,7 @@ class DirectLoginService
                 'email' => 'required|email|max:255',
                 'phone' => 'nullable|string|max:50',
                 'email_verified' => 'required|boolean',
+                'inventory_id' => 'nullable|integer|min:1',
                 'password_hash' => 'nullable|string|max:255',
                 'existing_account_password' => 'nullable|string|max:255',
             ]);
@@ -47,13 +52,14 @@ class DirectLoginService
             }
 
             $data = $validator->validated();
-            $provider = config('direct_login.providers.'.$data['provider']);
             $record = $request->attributes->get('api_record');
 
-            if (!is_array($provider) || !$record
-                || !hash_equals((string) ($provider['api_key'] ?? ''), (string) $record->api_key)
+            // The existing product API credential authorizes trusted storefront backends.
+            // The provider is an attribution label, not a separate credential or configuration.
+            if (!$record
+                || !hash_equals('inventory_products_api', (string) $record->api_key)
                 || strlen((string) ($record->api_token ?? '')) < 32) {
-                $this->reject(403, 'PROVIDER_NOT_AUTHORIZED', 'Direct login is not enabled for this provider.');
+                $this->reject(403, 'PROVIDER_NOT_AUTHORIZED', 'Direct login requires the inventory product API credentials.');
             }
 
             // ApiTokenAuth has already authenticated this active System API record.
@@ -67,7 +73,7 @@ class DirectLoginService
 
             $data['email'] = Str::lower(trim($data['email']));
             $connection = DB::connection((new User)->getConnectionName());
-            $response = $connection->transaction(function () use ($data, $provider) {
+            $response = $connection->transaction(function () use ($data) {
                 // Match only by verified, normalized email, including soft-deleted
                 // users so an unavailable account is never silently recreated.
                 $matches = User::withTrashed()->whereRaw('LOWER(email) = ?', [$data['email']])
@@ -92,7 +98,7 @@ class DirectLoginService
                         $user->save();
                     }
                 } else {
-                    $user = $this->createCustomer($data, $provider);
+                    $user = $this->createCustomer($data);
                 }
 
                 $detail = CustomerDetail::withTrashed()->where('user_id', $user->id)->lockForUpdate()->first();
@@ -109,7 +115,7 @@ class DirectLoginService
                     ]);
                 }
 
-                $minutes = max(1, min(1440, (int) config('direct_login.token_minutes', 480)));
+                $minutes = self::TOKEN_MINUTES;
                 if ((int) config('sanctum.expiration') > 0) {
                     $minutes = min($minutes, (int) config('sanctum.expiration'));
                 }
@@ -169,7 +175,7 @@ class DirectLoginService
         $timestamp = (string) $request->header('X-Direct-Login-Timestamp', '');
         $nonce = (string) $request->header('X-Direct-Login-Nonce', '');
         $signature = (string) $request->header('X-Direct-Login-Signature', '');
-        $skew = max(30, min(120, (int) config('direct_login.clock_skew_seconds', 120)));
+        $skew = self::CLOCK_SKEW_SECONDS;
 
         if (!preg_match('/^[0-9]{10}$/D', $timestamp)
             || abs(now()->timestamp - (int) $timestamp) > $skew
@@ -221,18 +227,18 @@ class DirectLoginService
         }
     }
 
-    private function createCustomer(array $data, array $provider): User
+    private function createCustomer(array $data): User
     {
-        $inventoryId = (int) ($provider['inventory_id'] ?? 0);
+        $inventoryId = (int) ($data['inventory_id'] ?? self::DEFAULT_INVENTORY_ID);
         if (!InventoryType::whereKey($inventoryId)->where('is_active', 1)->exists()) {
-            $this->reject(503, 'INVENTORY_UNAVAILABLE', 'The provider inventory is unavailable.');
+            $this->reject(422, 'INVENTORY_UNAVAILABLE', 'The requested inventory is unavailable.');
         }
 
         $hash = $data['password_hash'] ?? null;
         if ($hash !== null) {
             $info = password_get_info($hash);
             $cost = (int) ($info['options']['cost'] ?? 0);
-            if (empty($provider['import_password_hash']) || config('hashing.driver', 'bcrypt') !== 'bcrypt'
+            if (config('hashing.driver', 'bcrypt') !== 'bcrypt'
                 || $info['algoName'] !== 'bcrypt' || $cost < 10 || $cost > 14
                 || !preg_match('/^\$2y\$\d{2}\$[.\/A-Za-z0-9]{53}$/D', $hash)) {
                 $this->reject(422, 'UNSUPPORTED_PASSWORD_HASH', 'The source password hash is not compatible.');
