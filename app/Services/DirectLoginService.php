@@ -9,6 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -31,7 +32,7 @@ class DirectLoginService
             }
             $validator = Validator::make($payload, [
                 'provider' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9_-]+$/D'],
-                'external_customer_id' => ['required', 'string', 'max:128', 'regex:/^[A-Za-z0-9_-]+$/D'],
+                'external_customer_id' => ['nullable', 'string', 'max:128', 'regex:/^[A-Za-z0-9_-]+$/D'],
                 'first_name' => 'required|string|max:100',
                 'last_name' => 'nullable|string|max:100',
                 'email' => 'required|email|max:255',
@@ -66,52 +67,32 @@ class DirectLoginService
 
             $data['email'] = Str::lower(trim($data['email']));
             $connection = DB::connection((new User)->getConnectionName());
-            $response = $connection->transaction(function () use ($connection, $data, $provider) {
-                $links = $connection->table('customer_identity_links');
-                $link = (clone $links)->where('provider', $data['provider'])
-                    ->where('external_customer_id', $data['external_customer_id'])
-                    ->lockForUpdate()->first();
+            $response = $connection->transaction(function () use ($data, $provider) {
+                // Match only by verified, normalized email, including soft-deleted
+                // users so an unavailable account is never silently recreated.
+                $matches = User::withTrashed()->whereRaw('LOWER(email) = ?', [$data['email']])
+                    ->lockForUpdate()->get();
 
-                $new = false;
-                if ($link) {
-                    $user = User::withTrashed()->whereKey($link->user_id)->lockForUpdate()->first();
+                if ($matches->count() > 1) {
+                    $this->reject(409, 'IDENTITY_CONFLICT', 'The customer account needs review.');
+                }
+
+                $user = $matches->first();
+                $new = !$user;
+                if ($user) {
                     $this->requireCustomer($user);
-                    if (Str::lower(trim($user->email)) !== $data['email']) {
-                        $this->reject(409, 'IDENTITY_CONFLICT', 'The linked account email has changed. Contact support.');
+                    // Email from the trusted provider is verified. For a pre-existing
+                    // local account with unverified email, also prove its password
+                    // once before recording the email as verified.
+                    if (!$user->email_verified_at) {
+                        if (!$this->hasExistingAccountProof($data, $user)) {
+                            $this->reject(409, 'ACCOUNT_LINK_VERIFICATION_REQUIRED', 'Verify ownership of the existing shop account before direct login.');
+                        }
+                        $user->email_verified_at = now();
+                        $user->save();
                     }
                 } else {
-                    $matches = User::withTrashed()->whereRaw('LOWER(email) = ?', [$data['email']])
-                        ->lockForUpdate()->get();
-
-                    if ($matches->count() > 1) {
-                        $this->reject(409, 'IDENTITY_CONFLICT', 'The customer account needs review.');
-                    }
-
-                    $user = $matches->first();
-                    if ($user) {
-                        $this->requireCustomer($user);
-                        if ((clone $links)->where('provider', $data['provider'])
-                            ->where('user_id', $user->id)->exists()) {
-                            $this->reject(409, 'IDENTITY_CONFLICT', 'This account is already linked to a different identity.');
-                        }
-
-                        // An unverified existing local account could have been pre-registered
-                        // by another person. Require proof of the existing shop password once.
-                        if (!$user->email_verified_at && !$this->hasExistingAccountProof($data, $user)) {
-                            $this->reject(409, 'ACCOUNT_LINK_VERIFICATION_REQUIRED', 'Verify ownership of the existing shop account before linking.');
-                        }
-                    } else {
-                        $user = $this->createCustomer($data, $provider);
-                        $new = true;
-                    }
-
-                    (clone $links)->insert([
-                        'provider' => $data['provider'],
-                        'external_customer_id' => $data['external_customer_id'],
-                        'user_id' => $user->id,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
+                    $user = $this->createCustomer($data, $provider);
                 }
 
                 $detail = CustomerDetail::withTrashed()->where('user_id', $user->id)->lockForUpdate()->first();
@@ -141,7 +122,7 @@ class DirectLoginService
                     'expires_at' => $expires->toISOString(),
                     'is_new_customer' => $new,
                     'provider' => $data['provider'],
-                    'external_customer_id' => $data['external_customer_id'],
+                    'external_customer_id' => $data['external_customer_id'] ?? null,
                     'user' => [
                         'id' => $user->id,
                         'name' => $user->name,
@@ -202,14 +183,17 @@ class DirectLoginService
             $this->reject(401, 'INVALID_SIGNATURE', 'Invalid or expired signed request.');
         }
 
-        // Persist replay protection independently of application caches and login transactions.
-        $nonces = DB::connection((new User)->getConnectionName())->table('direct_login_nonces');
-        (clone $nonces)->where('expires_at', '<=', now())->delete();
-        if (!(clone $nonces)->insertOrIgnore([
-            'provider' => $provider,
-            'nonce' => $nonce,
-            'expires_at' => now()->addMinutes(5),
-        ])) {
+        // Reuse the application's persistent cache. Cache::add is atomic,
+        // so simultaneous requests cannot claim the same nonce.
+        $store = (string) config('cache.default');
+        $driver = config('cache.stores.'.$store.'.driver');
+        if (!in_array($driver, ['database', 'file', 'redis', 'memcached', 'dynamodb'], true)) {
+            $this->reject(503, 'DIRECT_LOGIN_UNAVAILABLE', 'A persistent cache store is required for direct login.');
+        }
+
+        $key = 'direct-login:nonce:'.hash('sha256', $provider.'|'.$nonce);
+        // Five minutes exceeds the full permitted two-sided timestamp window.
+        if (!Cache::store($store)->add($key, true, now()->addMinutes(5))) {
             $this->reject(409, 'REPLAYED_REQUEST', 'Request already used. Generate a new signed request.');
         }
     }
