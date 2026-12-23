@@ -162,14 +162,23 @@ class ShopifySyncService
 
     public function sync(array $rows,string $location): int
     {
-        if (\App\Models\ShopifySyncSetting::where('store',$this->api->store())->where('automatic_sync',true)->exists()) {
-            throw new RuntimeException('Turn automatic synchronization OFF before initial stock synchronization.');
+        $lock = \Illuminate\Support\Facades\Cache::lock('shopify.auto.'.hash('sha256',$this->api->store()),7200);
+        if (!$lock->get()) throw new RuntimeException('Automatic synchronization is running; try again shortly.');
+        try {
+            return $this->syncRows($rows,$location);
+        } finally {
+            $lock->release();
         }
+    }
+
+    private function syncRows(array $rows,string $location): int
+    {
+        $automatic = \App\Models\ShopifySyncSetting::where('store',$this->api->store())->where('automatic_sync',true)->exists();
         // Retrieve authoritative quantities before opening local transactions.
         $ids=array_column($rows,'variant');
         $nodes=$this->api->query('query($ids:[ID!]!,$location:ID!){nodes(ids:$ids){... on ProductVariant{id product{id status} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity}}}}}}',['ids'=>$ids,'location'=>$location])['nodes'];
         $remote=collect($nodes)->filter()->keyBy('id');
-        return DB::transaction(function() use($rows,$location,$remote){
+        return DB::transaction(function() use($rows,$location,$remote,$automatic){
             $count=0;
             foreach($rows as $row){
                 $variant=$remote->get($row['variant']);
@@ -187,6 +196,7 @@ class ShopifySyncService
                 $source=hash('sha256',$this->api->store().'|'.$row['variant'].'|'.$location);
                 $target=hash('sha256',implode('|',[$sub,$type,$size,$color??'null']));
                 $saved=DB::table('shopify_stock_matches')->where('source_key',$source)->lockForUpdate()->first();
+                if ($saved && $automatic) throw new RuntimeException('Existing mapped stock is handled by automatic synchronization. Turn it OFF for manual reconciliation.');
                 if ($saved && ((int)$saved->product_match_id !== (int)$match->id
                     || $saved->target_key !== $target
                     || (int)$saved->inventory_type_id !== $type
@@ -216,6 +226,9 @@ class ShopifySyncService
                     InventoryNoteFacade::logTransaction($transactionType,$stock,$before,$qty,$delta,$adjustment->id,'stock_adjustments',$reason);
                     $count++;
                 }
+                // Initial import is the baseline; do not replay movements already included in that balance.
+                $baseline = (int)\App\Models\InventoryTransactionLog::where('sub_product_id',$sub)->where('inventory_type_id',$type)->where('size_id',$size)->where('color_master_id',$color)->max('id');
+                DB::table('shopify_stock_matches')->where('source_key',$source)->update(['outbound_start_id'=>$baseline]);
                 $this->activity('stock_sync','Stock synchronized: '.$before.' → '.$qty,['variant'=>$row['variant'],'location'=>$location,'sub_product_id'=>$sub,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'before'=>$before,'after'=>$qty,'adjustment'=>$delta,'stock_adjustment_id'=>$delta!==0?$adjustment->id:null]);
             }
             return $count;

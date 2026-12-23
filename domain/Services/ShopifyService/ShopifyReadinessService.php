@@ -33,7 +33,7 @@ class ShopifyReadinessService
             $comparison = collect();
             $localStocks = \App\Models\MasterStock::whereIn('sub_product_id',$matches->pluck('sub_product_id'))->get()->groupBy(fn ($stock) => hash('sha256',implode('|',[$stock->sub_product_id,$stock->inventory_type_id,$stock->size_id,$stock->color_master_id??'null'])));
             $locations = $sync->locations();
-            if (!$locations || $products->isEmpty()) throw new \RuntimeException('No active products or locations available for verification.');
+            if (!$locations) throw new \RuntimeException('No active Shopify locations available for verification.');
             foreach ($locations as $location) {
                 $variants = $pagination->records(['location-variants',$location['id'],null,'',''],fn ($cursor) => $sync->variants($location['id'],null,$cursor,'','',100),!$fresh);
                 foreach ($variants as $variant) {
@@ -112,7 +112,7 @@ class ShopifyReadinessService
 
     public function setAutomatic(bool $enabled): void
     {
-        $lock = \Illuminate\Support\Facades\Cache::lock('shopify.auto.'.hash('sha256',$this->sync->api->store()),1800);
+        $lock = \Illuminate\Support\Facades\Cache::lock('shopify.auto.'.hash('sha256',$this->sync->api->store()),7200);
         if (!$lock->get()) throw new RuntimeException('Synchronization is currently processing. Try again after this cycle.');
         try {
             $this->saveAutomatic($enabled);
@@ -124,15 +124,10 @@ class ShopifyReadinessService
     private function saveAutomatic(bool $enabled): void
     {
         if ($enabled && $this->setting()?->automatic_sync) return;
-        if ($enabled && \App\Models\ShopifyAutoMovement::where('store',$this->sync->api->store())->where('status','!=','completed')->exists()) {
-            throw new RuntimeException('Resolve outstanding automatic stock movements before enabling synchronization.');
-        }
-        // Capture the cutoff before verification so a new sale during verification is not silently skipped.
-        $activation = $enabled ? now()->startOfSecond() : null;
-        $logStart = $enabled ? (int)\App\Models\InventoryTransactionLog::max('id') : null;
-        if ($enabled && !$this->snapshot()['complete']) {
-            throw new RuntimeException('Complete all initial synchronization checks before enabling automatic synchronization.');
-        }
+        // Preserve the activation baseline through manual mapping/review pauses.
+        $previous = $this->setting();
+        $activation = $previous?->enabled_at ?? ($enabled ? now()->startOfSecond() : null);
+        $logStart = $previous?->log_start_id ?? ($enabled ? (int)\App\Models\InventoryTransactionLog::max('id') : null);
 
         DB::transaction(function () use ($enabled,$activation,$logStart) {
             ShopifySyncSetting::updateOrCreate(['store'=>$this->sync->api->store()],[

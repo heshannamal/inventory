@@ -6,6 +6,7 @@ return [
         'token' => env('SHOPIFY_ACCESS_TOKEN'),
         'client_id' => env('SHOPIFY_CLIENT_ID'),
         'client_secret' => env('SHOPIFY_CLIENT_SECRET'),
+        'export_product_ids' => env('SHOPIFY_EXPORT_PRODUCT_IDS', ''),
     ],
 
 

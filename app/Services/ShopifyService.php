@@ -32,7 +32,7 @@ class ShopifyService
                 'grant_type' => 'client_credentials', 'client_id' => $id, 'client_secret' => $secret,
             ]);
             if (!$response->successful() || !$response->json('access_token')) {
-                throw new RuntimeException('Shopify authentication failed. Verify app installation and credentials.');
+                throw new RuntimeException('Shopify authentication failed (HTTP '.$response->status().'). Verify app installation and credentials.');
             }
             return $response->json('access_token');
         });
@@ -46,7 +46,8 @@ class ShopifyService
                 'query' => $query, 'variables' => (object) $variables,
             ]);
         if (!$response->successful() || $response->json('errors') || !is_array($response->json('data'))) {
-            throw new RuntimeException('Shopify API request failed. Verify app scopes and connection, then refresh.');
+            $messages = collect($response->json('errors') ?? [])->pluck('message')->filter()->implode('; ');
+            throw new RuntimeException('Shopify API HTTP '.$response->status().': '.($messages ?: 'Verify app scopes and connection.'));
         }
         return $response->json('data');
     }
@@ -82,7 +83,7 @@ class ShopifyService
     {
         $result = $this->query('mutation($input:InventoryAdjustQuantitiesInput!,$key:String!){inventoryAdjustQuantities(input:$input) @idempotent(key:$key){inventoryAdjustmentGroup{reason} userErrors{code message}}}', ['input'=>$input,'key'=>$key])['inventoryAdjustQuantities'];
         if (!empty($result['userErrors']) || empty($result['inventoryAdjustmentGroup'])) {
-            throw new RuntimeException('Shopify rejected stock movement: '.($result['userErrors'][0]['code']??'UNKNOWN'));
+            throw new RuntimeException('Shopify rejected stock movement: '.($result['userErrors'][0]['code']??'UNKNOWN').' '.($result['userErrors'][0]['message']??''));
         }
     }
 

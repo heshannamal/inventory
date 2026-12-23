@@ -72,14 +72,14 @@
                     @csrf
                     <input type="hidden" name="enabled" value="{{ $automatic?'0':'1' }}">
                     <label class="mb-0" for="automatic-switch">Automatic Synchronization</label>
-                    <button id="automatic-switch" type="submit" role="switch" aria-label="Automatic Synchronization" aria-checked="{{ $automatic?'true':'false' }}" class="auto-toggle" @if(!$automatic && !$complete) disabled title="Complete synchronization before enabling" @endif>
+                    <button id="automatic-switch" type="submit" role="switch" aria-label="Automatic Synchronization" aria-checked="{{ $automatic?'true':'false' }}" class="auto-toggle">
                         <span class="auto-toggle-track" aria-hidden="true"></span>
                         <span class="visually-hidden sr-only">{{ $automatic?'ON':'OFF' }}</span>
                     </button>
                 </form>
             @endcan
         @endcan
-        @if($automatic && !$complete)<div class="sy-help">Automatic synchronization is processing or requires review. Check the Auto Sync logs.</div>@endif
+        @if($automatic && !$complete)<div class="sy-help">Runs hourly. Unmatched records remain pending while matched stock continues to synchronize.</div>@endif
     </div>
     <div class="sy-state">
         <span>Synchronization Status</span>

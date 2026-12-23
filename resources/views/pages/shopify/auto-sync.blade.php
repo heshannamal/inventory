@@ -23,7 +23,7 @@
 <tr><td colspan="4" class="text-center text-muted">No automatic synchronization logs.</td></tr>
 @else
 @foreach($logs as $log)
-<tr><td>{{ $log->created_at->format('d M Y H:i:s') }}</td><td>{{ ucwords(str_replace('_',' ',$log->action)) }}</td><td><span class="sync-badge {{ $log->status==='success'?'ok':'pending' }}">{{ ucfirst($log->status) }}</span></td><td>{{ $log->message }}</td></tr>
+<tr><td>{{ $log->created_at->format('d M Y H:i:s') }}</td><td>{{ ucwords(str_replace('_',' ',$log->action)) }}</td><td><span class="sync-badge {{ $log->status==='success'?'ok':'pending' }} {{ $log->status==='error'?'text-danger':'' }}">{{ ucfirst($log->status) }}</span></td><td>{{ $log->message }}</td></tr>
 @endforeach
 @endif
 </tbody></table></div>
