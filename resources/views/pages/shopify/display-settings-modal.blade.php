@@ -131,7 +131,8 @@ document.addEventListener('DOMContentLoaded',function(){
             if(token!==revision)return;
             context=loaded;
             (context.inventories||[]).forEach(type=>inventory.add(new Option(type.name,String(type.id))));
-            if(context.default_inventory&&Array.from(inventory.options).some(o=>o.value===String(context.default_inventory)))inventory.value=String(context.default_inventory);
+            if(Array.from(inventory.options).some(o=>o.value==='2'))inventory.value='2';
+            else if(context.default_inventory&&Array.from(inventory.options).some(o=>o.value===String(context.default_inventory)))inventory.value=String(context.default_inventory);
             else if(context.inventories?.length===1)inventory.value=String(context.inventories[0].id);
             if(context.matched){sub.add(new Option(context.matched.text,String(context.matched.id),true,true));sub.disabled=true;}
             initializeSelect();populate();
