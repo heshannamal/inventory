@@ -50,8 +50,8 @@ class ShopifyReadinessService
                         continue;
                     }
                     if (!$mapped) $unsyncedStockCount++;
-                    if ($mapped && $localQty===$qty) continue;
-                    $issue = is_int($qty) && $qty<0 ? 'Negative Shopify stock — correct in Shopify' : (!$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : (!(bool)$stockRows->first()->is_active ? 'Local stock inactive' : 'Stock or mapping mismatch')));
+                    if ($mapped && $localQty===$qty && empty($mapping->manual_sync_plan)) continue;
+                    $issue = !empty($mapping->manual_sync_plan) ? 'Manual request pending' : (is_int($qty) && $qty<0 ? 'Negative Shopify stock — correct in Shopify' : (!$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : (!(bool)$stockRows->first()->is_active ? 'Local stock inactive' : 'Stock or mapping mismatch'))));
                     $pendingStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>$issue,'local'=>$localQty]);
                 }
             }
@@ -84,10 +84,26 @@ class ShopifyReadinessService
         $links = ShopifyOrderFacade::imported()->get();
         $existingOrders = \App\Models\Order::whereIn('id',$links->pluck('order_id'))->where('sales_channel_id',2)->pluck('id')->flip();
         $imported = $links->filter(fn ($link) => $existingOrders->has($link->order_id));
+        $pendingOrders = $this->pendingOrders(false,$imported);
+        $counts = $catalog['counts'] + ['orders'=>$pendingOrders->count(),
+            'synced_orders'=>$imported->where('automatic',true)->count()];
+        $channelActive = \App\Models\SalesChannel::where('is_active',1)->whereKey(2)->exists();
+        $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0 && $catalog['blockedStock']->isEmpty();
+        return array_merge($catalog, compact('counts','pendingOrders','complete','channelActive'));
+    }
+
+    public function pendingOrders(bool $includePaused=false, $imported=null)
+    {
+        $setting = $this->setting();
+        if ($imported === null) {
+            $links = ShopifyOrderFacade::imported()->get();
+            $existing = \App\Models\Order::whereIn('id',$links->pluck('order_id'))->where('sales_channel_id',2)->pluck('id')->flip();
+            $imported = $links->filter(fn ($link)=>$existing->has($link->order_id));
+        }
         $pendingOrders = collect();
         // Initial stock represents the balance at activation, not a historical sales ledger.
         // Never read or import pre-activation POS orders as part of initial setup.
-        if ($setting?->automatic_sync) {
+        if ($setting?->automatic_sync || ($includePaused && $setting?->enabled_at)) {
             if (!$setting->enabled_at) throw new RuntimeException('Missing automatic synchronization activation time.');
             $cutoff = $setting->enabled_at->copy()->utc();
             $query = 'source_name:pos AND created_at:>="'.$cutoff->format('Y-m-d\TH:i:s\Z').'"';
@@ -98,11 +114,7 @@ class ShopifyReadinessService
             $known = $imported->pluck('order_gid')->flip();
             $pendingOrders = $orders->reject(fn ($order) => $known->has($order['id']))->values();
         }
-        $counts = $catalog['counts'] + ['orders'=>$pendingOrders->count(),
-            'synced_orders'=>$imported->where('automatic',true)->count()];
-        $channelActive = \App\Models\SalesChannel::where('is_active',1)->whereKey(2)->exists();
-        $complete = $channelActive && $counts['orders']===0 && $counts['products']===0 && $counts['inventory']===0 && $catalog['blockedStock']->isEmpty();
-        return array_merge($catalog, compact('counts','pendingOrders','complete','channelActive'));
+        return $pendingOrders;
     }
 
     public function setting(): ?ShopifySyncSetting

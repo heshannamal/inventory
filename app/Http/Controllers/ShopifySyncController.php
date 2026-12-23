@@ -180,13 +180,14 @@ class ShopifySyncController extends Controller
         $rows=\App\Models\MasterStock::where('sub_product_id',$match->sub_product_id)->where('inventory_type_id',$d['inventory_type_id'])->where('size_id',$d['size_id'])->where('color_master_id',$d['color_master_id']??null)->get();
         abort_if($rows->count()>1,422,'Duplicate local stocks require review.');
         abort_if($rows->first() && !(bool)$rows->first()->is_active,422,'Inactive local stock.');
-        return response()->json(['quantity'=>(int)($rows->first()->stock_qty??0)]);
+        return response()->json(['quantity'=>(int)($rows->first()->stock_qty??0),'has_stock'=>$rows->isNotEmpty()]);
     }
     public function stock(Request $r,ShopifySyncService $s)
     {
         abort_unless($r->user()->can('manage stock adjustment'),403);
-        $d=$r->validate(['location'=>['required','regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D'],'items'=>'required|array|min:1|max:25','items.*.variant'=>['required','distinct','regex:/^gid:\/\/shopify\/ProductVariant\/[0-9]+$/D'],'items.*.inventory_type_id'=>'required|integer','items.*.size_id'=>'required|integer','items.*.color_master_id'=>'nullable|integer','items.*.expected_shopify'=>'required|integer|min:0','items.*.expected_local'=>'required|integer']);
-        return $this->perform(fn()=>$s->sync($d['items'],$d['location']),'Selected stock synchronized. Only quantity differences create adjustments.');
+        $d=$r->validate(['location'=>['required','regex:/^gid:\/\/shopify\/Location\/[0-9]+$/D'],'direction'=>'required|in:shopify_to_encore,encore_to_shopify','verified'=>'nullable|boolean','items'=>'required|array|min:1|max:25','items.*.variant'=>['required','distinct','regex:/^gid:\/\/shopify\/ProductVariant\/[0-9]+$/D'],'items.*.inventory_type_id'=>'required|integer','items.*.size_id'=>'required|integer','items.*.color_master_id'=>'nullable|integer','items.*.expected_shopify'=>'required|integer|min:0','items.*.expected_local'=>'required|integer']);
+        $items = array_map(fn ($row)=>$row+['verified'=>(bool)($d['verified']??false)],$d['items']);
+        return $this->perform(fn()=>$s->sync($items,$d['location'],$d['direction']),'Selected stock synchronized successfully.');
     }
     private function perform(callable $work,string $message)
     {

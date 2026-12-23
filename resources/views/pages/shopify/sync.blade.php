@@ -78,6 +78,12 @@
 .shopify-sync .sh-gallery-img{width:100%;aspect-ratio:1/1;display:block;object-fit:contain;background:#F6F7F8}
 .shopify-sync .sh-gallery-download{padding:8px;text-align:center;font-size:12px;border-top:1px solid #ECEDEE}
 @media(max-width:480px){.shopify-sync .sh-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.shopify-sync .sh-product-sync{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;color:#fff!important;background:#47D6B6;border:1px solid #47D6B6;border-radius:4px;font-size:12px;white-space:nowrap;text-decoration:none}
+.shopify-sync .sh-product-sync:hover{background:#29b89b;border-color:#29b89b;text-decoration:none}
+.shopify-sync .sh-product-sync:disabled{opacity:.5;cursor:not-allowed}
+#stock-sync-modal .sh-direction{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#stock-sync-modal .sh-direction select{width:auto;min-width:220px}
+#stock-sync-modal .sh-direction-notice{font-size:12px;color:#5c656d}
 </style>
 <div class="shopify-sync p-3">
 
@@ -90,7 +96,15 @@
 @endphp
 <div class="border rounded p-3 mb-3"><div class="d-flex align-items-start">
 @if($imageError && !empty($product['featuredImage']['url']))<img src="{{ $product['featuredImage']['url'] }}" alt="" width="100" class="mr-3">@endif
-<div><b>{{ $product['title'] }}</b><p>{{ $product['description'] }}</p><small>{{ $product['status'] }}</small></div></div>
+<div class="flex-grow-1"><b>{{ $product['title'] }}</b><p>{{ $product['description'] }}</p><small>{{ $product['status'] }}</small></div>
+@can('manage stock adjustment')
+    @if($match && $match->sales_channel_id)
+        <button type="button" class="sh-product-sync ml-auto" data-sync-product="{{ 'p'.basename($product['id']) }}"><i class="fas fa-sync-alt"></i> Sync</button>
+    @else
+        <a class="sh-product-sync ml-auto" href="#product-match"><i class="fas fa-sync-alt"></i> Sync</a>
+    @endif
+@endcan
+</div>
 <section class="sh-gallery" aria-label="Shopify product images">
     <div class="d-flex align-items-center justify-content-between mb-2">
         <strong>Product Images @if(count($productImages)) ({{ count($productImages) }}) @endif</strong>
@@ -110,19 +124,19 @@
         </div>
     @endif
 </section>
-<form method="POST" action="{{ route('shopify.match',$id) }}" class="match-section">@csrf
+<form method="POST" action="{{ route('shopify.match',$id) }}" class="match-section" id="product-match">@csrf
 <div class="row align-items-end">
 <div class="col-lg-6 mb-2"><label class="small font-weight-bold">Matching local product</label><select id="local-product" name="sub_product_id" class="form-control" style="width:100%" required>@if($local)<option value="{{ $local->id }}" selected>{{ $local->product_name }} ({{ $local->sub_product_no }})</option>@endif</select></div>
 <div class="col-lg-3 mb-2"><label class="small font-weight-bold">Sales channel</label><select name="sales_channel_id" class="form-control" required><option value="">Select sales channel</option>@foreach($channels as $channel)<option value="{{ $channel->id }}" @if(($match->sales_channel_id??null)==$channel->id) selected @endif>{{ $channel->name }}</option>@endforeach</select></div>
 <div class="col-lg-3 mb-2"><label class="small font-weight-bold">Default inventory type</label><select name="default_inventory_type_id" class="form-control"><option value="">Select inventory type</option>@foreach($types as $type)<option value="{{ $type->id }}" @if(($match->default_inventory_type_id??null)==$type->id) selected @endif>{{ $type->name }}</option>@endforeach</select></div>
 <div class="col-lg-6 mb-2"><label class="small font-weight-bold">Default color</label><select id="default-color" name="default_color_master_id" class="form-control" style="width:100%"><option value="">Common / no color</option>@foreach($colors as $color)<option value="{{ $color->id }}" @if(($match->default_color_master_id??null)==$color->id) selected @endif>{{ $color->pantone_code??$color->hex }}</option>@endforeach</select></div>
 <div class="col-lg-3 mb-2"><a href="{{ route('shopify.synchronization',['tab'=>'sizes']) }}" class="small">Manage global size matching</a></div>
-<div class="col-lg-3 mb-2"><button class="btn btn-sync w-100" type="submit"><i class="fas fa-check"></i> Save</button></div>
+<div class="col-lg-3 mb-2"><button class="btn btn-sync w-100" type="submit"><i class="fas fa-check"></i> {{ $match && $match->sales_channel_id ? 'Save' : 'Save Match' }}</button></div>
 </div>@include('pages.shopify.status',['label'=>$completion[$product['id']]??'Not synced'])
 </form>
 </div>
 @endif
-<form method="GET" class="d-flex flex-wrap mb-3 align-items-center filter-bar">
+<form method="GET" class="d-flex flex-wrap mb-3 align-items-center filter-bar" id="product-stock-sync">
 <label class="sh-chip">Locations | <select name="location"><option value="">{{ $mode==='products'?'All':'Select location' }}</option>@foreach($locations as $loc)<option value="{{ $loc['id'] }}" @if($loc['id']===$location) selected @endif>{{ $loc['name'] }}</option>@endforeach</select></label>
 @if(!$product)<span class="sh-active">{{ $mode==='products'?'Active products only':'Active only' }}</span>@endif
 @if(!$product)<div class="sh-search"><i class="fa fa-search"></i><input name="search" value="{{ $search }}" placeholder="Search by product name"></div>@endif
@@ -137,7 +151,7 @@
 @php
     $priceCurrency=$products->first()['priceRangeV2']['minVariantPrice']['currencyCode']??null;
 @endphp
-<div class="table-responsive"><table class="table table-sm sh-table"><thead><tr><th>Product</th><th>Status</th><th class="text-right">Price{{ $priceCurrency ? ' ('.$priceCurrency.')' : '' }}</th><th>Match / Channel</th><th class="text-center" style="width:90px">Action</th></tr></thead><tbody>
+<div class="table-responsive"><table class="table table-sm sh-table"><thead><tr><th>Product</th><th>Status</th><th class="text-right">Price{{ $priceCurrency ? ' ('.$priceCurrency.')' : '' }}</th><th>Match / Channel</th><th class="text-center" style="width:145px">Action</th></tr></thead><tbody>
 @if($products->isEmpty())
 <tr><td colspan="5" class="text-center p-3">No products found.</td></tr>
 @else
@@ -145,7 +159,7 @@
 @php
     $m=$matches->get($p['id']);
 @endphp
-<tr><td><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb mr-2" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td><span class="sync-badge {{ $p['status']==='ACTIVE'?'ok':'' }}">{{ ucfirst(strtolower($p['status'])) }}</span></td><td class="text-right">{{ number_format((float)$p['priceRangeV2']['minVariantPrice']['amount'],2) }}@if($priceCurrency && $p['priceRangeV2']['minVariantPrice']['currencyCode']!==$priceCurrency) {{ $p['priceRangeV2']['minVariantPrice']['currencyCode'] }}@endif</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td><td class="text-center"><a class="sh-view" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}" title="Details"><i class="far fa-eye"></i></a></td></tr>
+<tr><td><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb mr-2" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td><span class="sync-badge {{ $p['status']==='ACTIVE'?'ok':'' }}">{{ ucfirst(strtolower($p['status'])) }}</span></td><td class="text-right">{{ number_format((float)$p['priceRangeV2']['minVariantPrice']['amount'],2) }}@if($priceCurrency && $p['priceRangeV2']['minVariantPrice']['currencyCode']!==$priceCurrency) {{ $p['priceRangeV2']['minVariantPrice']['currencyCode'] }}@endif</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td><td class="text-center"><a class="sh-view" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}" title="Details"><i class="far fa-eye"></i></a> @can('manage stock adjustment')<a class="sh-product-sync" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location,'sync'=>1]) }}{{ !$m || !$m->sales_channel_id ? '#product-match' : '#product-stock-sync' }}"><i class="fas fa-sync-alt"></i> Sync</a>@endcan</td></tr>
 @endforeach
 @endif
 </tbody></table></div>
@@ -169,7 +183,11 @@ $available=$group->pluck('inventoryItem.inventoryLevel.quantities.0.quantity')->
 $colorGroups=$group->groupBy(fn($variant)=>collect($variant['selectedOptions'])->first(fn($option)=>in_array(strtolower($option['name']),['color','colour']))['value']??'Common');
 @endphp
 <tr class="group-head"><td><input type="checkbox" class="group-choice" @cannot('manage stock adjustment') disabled @endcannot data-group="{{ $groupId }}" aria-label="Select product stock"></td>
-<td><button type="button" class="expand-stock" data-expand="{{ $groupId }}" aria-expanded="{{ $product?'true':'false' }}" aria-label="Toggle variants"><i class="fas fa-chevron-{{ $product?'down':'right' }}"></i></button><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td></td><td>{{ $available->isNotEmpty()?$available->sum().' in stock':'—' }}<br><small class="sh-sub">{{ $group->count() }} {{ $group->count()===1?'Variant':'Variants' }}</small></td><td class="text-right">{{ number_format((float)$p['priceRangeV2']['minVariantPrice']['amount'],2) }}</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td></tr>
+<td><button type="button" class="expand-stock" data-expand="{{ $groupId }}" aria-expanded="{{ $product?'true':'false' }}" aria-label="Toggle variants"><i class="fas fa-chevron-{{ $product?'down':'right' }}"></i></button><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td></td><td>{{ $available->isNotEmpty()?$available->sum().' in stock':'—' }}<br><small class="sh-sub">{{ $group->count() }} {{ $group->count()===1?'Variant':'Variants' }}</small></td><td class="text-right">{{ number_format((float)$p['priceRangeV2']['minVariantPrice']['amount'],2) }}</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])
+@can('manage stock adjustment')
+@if(!$product)<a class="sh-product-sync" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location,'sync'=>1]) }}{{ !$m || !$m->sales_channel_id ? '#product-match' : '#product-stock-sync' }}"><i class="fas fa-sync-alt"></i> Sync</a>@endif
+@endcan
+</td></tr>
 <tr class="variant-head" data-parent="{{ $groupId }}" @unless($product) hidden @endunless><td></td><td>Variants</td><td>Size / SKU</td><td>Stock</td><td class="text-right">Price{{ $invCurrency ? ' ('.$invCurrency.')' : '' }}</td><td>Sync Status</td></tr>
 @foreach($colorGroups as $colorName=>$colorGroup)
 @php
@@ -185,13 +203,13 @@ $validMapping=$mapping && $m && (int)$mapping->product_match_id===(int)$m->id
     && $mapping->target_key===hash('sha256',implode('|',[$m->sub_product_id,$mapping->inventory_type_id,$mapping->size_id,$mapping->color_master_id??'null']));
 $equal=$validMapping && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0 && (int)$stockRows->first()->stock_qty===$qty;
 $repairable=$validMapping && ($stockRows->isEmpty() || ($stockRows->count()===1 && (bool)$stockRows->first()->is_active));
-$eligible=(!$automatic || !$mapping) && $m && $m->sales_channel_id && is_int($qty) && $qty>=0 && $p['status']==='ACTIVE' && (!$mapping || ($repairable && !$equal)) && $v['inventoryItem']['tracked'];
-$stockStatus=$qty<0?'Negative Shopify stock':($equal?'Synced':($mapping?($repairable?'Stock mismatch':'Mapping requires review'):($eligible?'Ready':'Not synced')));
+$eligible=$m && $m->sales_channel_id && is_int($qty) && $qty>=0 && $p['status']==='ACTIVE' && (!$mapping || $repairable) && $v['inventoryItem']['tracked'];
+$stockStatus=!empty($mapping->manual_sync_plan)?'Manual request pending':($qty<0?'Negative Shopify stock':($equal?'Synced':($mapping?($repairable?'Stock mismatch':'Mapping requires review'):($eligible?'Ready':'Not synced'))));
 $shopifySize=\App\Services\ShopifySizeMappingService::label($v);
 $sizeName=$shopifySize??$v['title'];
 $defaultSize=$shopifySize!==null?($sizeMappings->get(\App\Services\ShopifySizeMappingService::normalize($shopifySize))->size_id??null):null;
 @endphp
-<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td>@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-mapped="{{ $mapping?1:0 }}" data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??$m->default_inventory_type_id??'' }}" data-size="{{ $mapping->size_id??$defaultSize??'' }}" data-color="{{ $mapping ? ($mapping->color_master_id??'') : ($m->default_color_master_id??'') }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td class="text-right">{{ number_format((float)$v['price'],2) }}</td><td><span class="sync-badge {{ $equal?'ok':($eligible?'ready':'pending') }}">{{ $stockStatus }} @if($validMapping && !$equal && $stockRows->count()===1)<small class="d-block">Encore: {{ $stockRows->first()->stock_qty }}</small>@endif</span></td></tr>
+<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td>@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-mapped="{{ $mapping?1:0 }}" data-pending="{{ !empty($mapping->manual_sync_plan)?1:0 }}" data-pending-target="{{ !empty($mapping->manual_sync_plan) ? (json_decode($mapping->manual_sync_plan,true)['after']??'') : '' }}" data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??$m->default_inventory_type_id??'' }}" data-size="{{ $mapping->size_id??$defaultSize??'' }}" data-color="{{ $mapping ? ($mapping->color_master_id??'') : ($m->default_color_master_id??'') }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td class="text-right">{{ number_format((float)$v['price'],2) }}</td><td><span class="sync-badge {{ $equal && empty($mapping->manual_sync_plan)?'ok':($eligible?'ready':'pending') }}">{{ $stockStatus }} @if($validMapping && !$equal && $stockRows->count()===1)<small class="d-block">Encore: {{ $stockRows->first()->stock_qty }}</small>@endif</span></td></tr>
 @endforeach
 @endforeach
 @endforeach
@@ -205,10 +223,13 @@ expanders.forEach(button=>button.addEventListener('click',()=>{const next=button
 @can('manage stock adjustment')
 <div class="modal fade" id="stock-sync-modal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content">
 <form method="POST" action="{{ route('shopify.sync-stock') }}">@csrf<input type="hidden" name="location" value="{{ $location }}">
-<div class="modal-header"><h5 class="modal-title">Adjust Stock (Shopify Sync)</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button></div>
-<div class="modal-body"><p class="small text-muted"><i class="fas fa-info-circle" style="color:#40cdb0"></i> Review preselected inventory type, size and color. Existing mappings are locked; only new mappings can be changed. Up to 25 stock records per adjustment.</p>
-<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Product / Variant</th><th>Inventory Type *</th><th>Size *</th><th>Color</th><th>Current stock</th><th>Shopify target</th><th>Qty adjustment</th></tr></thead><tbody id="stock-sync-rows"></tbody></table></div></div>
-<div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button><button id="confirm-stock-sync" class="btn btn-sync" disabled onclick="return confirm('Set selected local stock quantities to the Shopify quantities?')">Confirm Adjustment</button></div>
+<div class="modal-header"><h5 class="modal-title">Synchronize Stock</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button></div>
+<div class="modal-body"><p class="small text-muted">Review the inventory type, size and color for each variant. Existing mappings cannot be changed. Sync up to 25 variants at the selected location per request.</p>
+<div class="sh-direction"><label for="stock-direction" class="mb-0 font-weight-bold">Sync direction</label><select id="stock-direction" name="direction" class="form-control" required><option value="">Select direction</option><option value="shopify_to_encore">Shopify → Encore</option><option value="encore_to_shopify">Encore → Shopify</option></select></div>
+<p id="stock-direction-notice" class="sh-direction-notice">Choose which system's stock quantities should be kept.</p>
+<div id="stock-review" class="mb-2" hidden><label class="small"><input type="checkbox" name="verified" value="1"> I verified both balances are equal and want to close an expired manual Shopify request.</label></div>
+<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Product / Variant</th><th>Inventory Type *</th><th>Size *</th><th>Color</th><th>Encore stock</th><th>Shopify stock</th><th>Qty adjustment</th></tr></thead><tbody id="stock-sync-rows"></tbody></table></div></div>
+<div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button><button id="confirm-stock-sync" class="btn btn-sync" disabled >Confirm Sync</button></div>
 </form></div></div></div>
 <template id="stock-row-template"><tr><td class="row-label"><input type="hidden" data-field="variant"></td><td><select class="form-control form-control-sm" data-field="inventory_type_id" required><option value="">Select type</option>@foreach($types as $type)<option value="{{ $type->id }}">{{ $type->name }}</option>@endforeach</select></td><td><select class="form-control form-control-sm" data-field="size_id" required><option value="">Select size</option>@foreach($sizes as $size)<option value="{{ $size->id }}">{{ $size->size_name }}</option>@endforeach</select></td><td><select class="form-control form-control-sm stock-color-select" data-field="color_master_id" style="width:100%"><option value="">Common / no color</option>@foreach($colors as $color)<option value="{{ $color->id }}">{{ $color->pantone_code??$color->hex }}</option>@endforeach</select></td><td><span class="current-qty">—</span><input type="hidden" data-field="expected_local"></td><td class="row-qty"><input type="hidden" data-field="expected_shopify"></td><td class="delta-qty">—</td></tr></template>
 <script>
@@ -218,9 +239,35 @@ const children=g=>checks.filter(c=>c.dataset.group===g.dataset.group||c.dataset.
 const refresh=()=>{const selected=checks.filter(c=>c.checked).length;if(open){open.disabled=selected===0||selected>25;open.textContent=selected>25?'Select up to 25 stock records':(selected?'Sync selected stock ('+selected+')':'Sync selected stock');}all.checked=checks.length>0&&checks.every(c=>c.checked);all.indeterminate=checks.some(c=>c.checked)&&!all.checked;groups.forEach(g=>{const rows=children(g);g.disabled=!rows.length;g.checked=rows.length>0&&rows.every(c=>c.checked);g.indeterminate=rows.some(c=>c.checked)&&!g.checked;});};
 groups.forEach(g=>g.addEventListener('change',()=>{children(g).forEach(c=>c.checked=g.checked);refresh();}));refresh();
 if(!open)return;
+document.querySelectorAll('[data-sync-product]').forEach(button=>{
+    const eligible=checks.filter(c=>c.dataset.group===button.dataset.syncProduct);
+    button.disabled=!eligible.length;
+    button.addEventListener('click',()=>{
+        checks.forEach(c=>c.checked=eligible.slice(0,25).includes(c));refresh();open.click();
+    });
+});
 checks.forEach(c=>c.addEventListener('change',refresh));all.addEventListener('change',()=>{checks.forEach(c=>c.checked=all.checked);refresh();});
 open.addEventListener('click',()=>{if(checks.filter(c=>c.checked).length>25)return;const body=document.getElementById('stock-sync-rows'),confirmButton=document.getElementById('confirm-stock-sync');confirmButton.disabled=true;
 const modal=document.getElementById('stock-sync-modal');
+const direction=document.getElementById('stock-direction'), notice=document.getElementById('stock-direction-notice');
+direction.value='';
+modal.querySelector('[name="verified"]').checked=false;
+const selected=checks.filter(c=>c.checked), pending=selected.some(c=>c.dataset.pending==='1');
+document.getElementById('stock-review').hidden=!pending;
+const updateConfirm=()=>{
+    const rows=Array.from(body.querySelectorAll('tr'));
+    const outbound=direction.value==='encore_to_shopify';
+    const missing=outbound&&rows.some(tr=>tr.dataset.hasStock!=='1');
+    notice.textContent= !direction.value?'Choose which system’s stock quantities should be kept.':(missing?'Encore stock must exist for each selected variant before sending stock to Shopify.':(pending&&!outbound?'A pending outgoing request must be retried as Encore → Shopify.':(pending?'Pending requests will retry their original recorded target using the same request key. Other selected rows will use the displayed Encore balance.':(outbound?'Shopify stock will be set to the displayed Encore balance.':'Encore stock will be set to the displayed Shopify balance.'))));
+    rows.forEach(tr=>{
+        const local=tr.querySelector('[data-field="expected_local"]').value, remote=tr.querySelector('[data-field="expected_shopify"]').value;
+        const delta=direction.value&&local!==''?(outbound?Number(local)-Number(remote):Number(remote)-Number(local)):null;
+        tr.querySelector('.delta-qty').textContent=tr.dataset.pendingTarget!==''?'Retry pending':(delta===null?'—':(delta>0?'+':'')+delta);
+    });
+    confirmButton.disabled=!direction.value||!rows.length||missing||(pending&&!outbound)||rows.some(tr=>tr.querySelector('[data-field="expected_local"]').value==='');
+};
+direction.onchange=updateConfirm;
+modal.querySelector('form').onsubmit=()=>!confirmButton.disabled&&confirm(pending?'Retry pending Shopify stock requests and sync selected remaining variants?':(direction.value==='encore_to_shopify'?'Set selected Shopify stock to the reviewed Encore quantities?':'Set selected Encore stock to the reviewed Shopify quantities?'));
 document.body.appendChild(modal);
 const jq=window.jQuery;
 if(jq && typeof jq.fn.select2==='function'){
@@ -231,7 +278,7 @@ const row=document.getElementById('stock-row-template').content.cloneNode(true);
 row.querySelector('.row-label').append(document.createTextNode(c.dataset.label));row.querySelector('.row-qty').append(document.createTextNode(c.dataset.qty));
 const values={variant:c.dataset.variant,inventory_type_id:c.dataset.type,size_id:c.dataset.size,color_master_id:c.dataset.color,expected_shopify:c.dataset.qty};
 row.querySelectorAll('[data-field]').forEach(el=>{const key=el.dataset.field;el.name='items['+i+']['+key+']';el.value=values[key]??'';});
-const tr=row.querySelector('tr');let revision=0;
+const tr=row.querySelector('tr');tr.dataset.pendingTarget=c.dataset.pendingTarget||'';if(c.dataset.pending==='1')row.querySelector('.row-label').append(document.createTextNode(' (pending target: '+c.dataset.pendingTarget+')'));let revision=0;
 // Keep mapped destinations immutable; disabled selects still need hidden submitted values.
 if(c.dataset.mapped==='1'){
     tr.querySelectorAll('select').forEach(el=>{
@@ -239,10 +286,10 @@ if(c.dataset.mapped==='1'){
         el.removeAttribute('name');el.disabled=true;el.after(hidden);
     });
 }
-const update=async()=>{const version=++revision;const local=tr.querySelector('[data-field="expected_local"]'),current=tr.querySelector('.current-qty'),delta=tr.querySelector('.delta-qty');local.value='';current.textContent='—';delta.textContent='—';confirmButton.disabled=true;
+const update=async()=>{const version=++revision;const local=tr.querySelector('[data-field="expected_local"]'),current=tr.querySelector('.current-qty'),delta=tr.querySelector('.delta-qty');local.value='';tr.dataset.hasStock='';current.textContent='—';delta.textContent='—';confirmButton.disabled=true;
 const params=new URLSearchParams({product:c.dataset.product});for(const key of ['inventory_type_id','size_id','color_master_id'])params.set(key,tr.querySelector('[data-field="'+key+'"]').value);
 if(!params.get('inventory_type_id')||!params.get('size_id'))return;
-try{const response=await fetch(@json(route('shopify.stock-preview'))+'?'+params.toString(),{headers:{Accept:'application/json'}});if(!response.ok)throw Error('preview');const result=await response.json();if(version!==revision||!tr.isConnected)return;local.value=result.quantity;current.textContent=result.quantity;const difference=Number(c.dataset.qty)-result.quantity;delta.textContent=(difference>0?'+':'')+difference;confirmButton.disabled=Array.from(body.querySelectorAll('[data-field="expected_local"]')).some(el=>el.value==='');}catch(e){if(version===revision)current.textContent='Unavailable';}};
+try{const response=await fetch(@json(route('shopify.stock-preview'))+'?'+params.toString(),{headers:{Accept:'application/json'}});if(!response.ok)throw Error('preview');const result=await response.json();if(version!==revision||!tr.isConnected)return;local.value=result.quantity;tr.dataset.hasStock=result.has_stock?'1':'0';current.textContent=result.quantity;updateConfirm();}catch(e){if(version===revision){current.textContent='Unavailable';updateConfirm();}}};
 body.append(row);
 const colorSelect=tr.querySelector('.stock-color-select');
 tr.querySelectorAll('select:not(.stock-color-select)').forEach(el=>el.addEventListener('change',update));
@@ -268,6 +315,10 @@ if(window.jQuery&&typeof window.jQuery.fn.modal==='function'){
     instance.show();modal.querySelectorAll('[data-dismiss="modal"]').forEach(b=>b.onclick=()=>instance.hide());
 }else{alert('Modal library unavailable. Refresh the page.');}
 });
+@if($product && request()->boolean('sync') && !empty($match->sales_channel_id) && !session('success') && !session('shopify_error'))
+    const productSync=document.querySelector('[data-sync-product]');
+    if(productSync&&!productSync.disabled)productSync.click();
+@endif
 });
 </script>
 @endcan

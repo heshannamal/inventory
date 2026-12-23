@@ -66,11 +66,13 @@ class ShopifyAutoSyncService
             }
             $this->capture($setting);
             $pending = ShopifyAutoMovement::where('store',$store)->where('status','!=','completed')->oldest('id')->get();
+            $manual = DB::table('shopify_stock_matches')->whereIn('product_match_id',$this->sync->matches()->pluck('id'))->whereNotNull('manual_sync_plan')->pluck('id')->flip();
+            foreach ($manual as $id=>$index) $this->log($store,'manual_stock','pending','Stock mapping #'.$id.' has a pending manual Shopify request. Retry it from the product screen.');
             $failed = [];
             $processed = 0;
             foreach ($pending as $movement) {
                 if (!$this->enabled($setting)) break;
-                if (isset($failed[$movement->stock_match_id])) continue;
+                if (isset($failed[$movement->stock_match_id]) || $manual->has($movement->stock_match_id)) continue;
                 if ($processed >= 100) break;
                 try {
                     $this->send($movement,$snapshot['comparison']);
@@ -94,7 +96,7 @@ class ShopifyAutoSyncService
             $waiting = 0;
             foreach ($after['comparison'] as $row) {
                 if (!$this->enabled($setting)) break;
-                if ($unknownOrder || !ShopifyAutoSyncPolicy::eligible($row,$blocked) || $pendingIds->has($row['mapping']->id)) continue;
+                if ($unknownOrder || !ShopifyAutoSyncPolicy::eligible($row,$blocked) || $pendingIds->has($row['mapping']->id) || $manual->has($row['mapping']->id)) continue;
                 try {
                     if ($row['local'] !== $row['qty']) {
                         if ($this->reconcileRemote($setting,collect([$row]))) $confirmed++;
@@ -276,7 +278,7 @@ class ShopifyAutoSyncService
                     if ($log->reference_type==='shopify_pos_orders' || str_contains(strtolower($log->note??''),'synced from shopify')) continue;
                     $target = hash('sha256',implode('|',[$log->sub_product_id,$log->inventory_type_id,$log->size_id,$log->color_master_id??'null']));
                     $mapping = $mapped->get($target);
-                    if (!$mapping) continue;
+                    if (!$mapping || $mapping->manual_sync_plan) continue;
                     if ($mapping->outbound_start_id !== null ? $log->id <= $mapping->outbound_start_id
                         : $log->created_at->lt(\Carbon\Carbon::parse($mapping->created_at))) continue;
                     // Only established local sources are safe to replay. Unknown sources must be reviewed.

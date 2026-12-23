@@ -78,7 +78,7 @@ class ShopifySynchronizationController extends Controller
             $records = $readiness->catalogSnapshot()['comparison'];
             $search = strtolower($filters['search']??'');
             $records = $records->filter(fn ($row)=>($search==='' || str_contains(strtolower($row['product']['title'].' '.$row['title']),$search))
-                && (!$request->boolean('different') || !$row['mapped'] || $row['local']!==$row['qty']));
+                && (!$request->boolean('different') || !$row['mapped'] || $row['local']!==$row['qty'] || !empty($row['mapping']->manual_sync_plan)));
             $rows = $pagination->paginate($records->sortBy(fn ($row)=>$row['product']['title'].' '.$row['title'])->values(),$request);
         } catch (\Throwable $e) {
             report($e);

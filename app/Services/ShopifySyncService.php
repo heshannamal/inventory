@@ -89,7 +89,7 @@ class ShopifySyncService
                 $qty = $variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
                 $mapping = $imports->get($key);
                 $rows = $mapping ? $localStocks->get($mapping->target_key, collect()) : collect();
-                if ($mapping && $rows->count() === 1 && (bool)$rows->first()->is_active
+                if ($mapping && empty($mapping->manual_sync_plan) && $rows->count() === 1 && (bool)$rows->first()->is_active
                     && is_int($qty) && $qty >= 0 && (int)$rows->first()->stock_qty === $qty) {
                     $done[$id] = ($done[$id] ?? 0) + 1;
                 } else {
@@ -160,78 +160,151 @@ class ShopifySyncService
         $this->activity('product_defaults','Product stock defaults saved',['product'=>$gid,'inventory_type_id'=>$type,'color_master_id'=>$color]);
     }
 
-    public function sync(array $rows,string $location): int
+    public function sync(array $rows,string $location,string $direction='shopify_to_encore'): int
     {
+        if (!in_array($direction,['shopify_to_encore','encore_to_shopify'],true)) throw new RuntimeException('Choose a synchronization direction.');
         $lock = \Illuminate\Support\Facades\Cache::lock('shopify.auto.'.hash('sha256',$this->api->store()),7200);
         if (!$lock->get()) throw new RuntimeException('Automatic synchronization is running; try again shortly.');
+        $completed = 0;
         try {
-            return $this->syncRows($rows,$location);
+            // Never overwrite quantities associated with unresolved Shopify POS sales.
+            $orders = app(\domain\Services\ShopifyService\ShopifyReadinessService::class)->pendingOrders(true);
+            $blocked = [];
+            foreach ($orders as $order) $blocked[] = app(\domain\Services\ShopifyService\ShopifyOrderService::class)->fetch($order['id']);
+            foreach ($rows as $row) {
+                $variant = $this->api->query('query($id:ID!,$location:ID!){productVariant(id:$id){id product{id status} inventoryItem{id tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity}}}}}',['id'=>$row['variant'],'location'=>$location])['productVariant']??null;
+                $this->syncOne($row,$variant,$location,$direction,$blocked);
+                $completed++;
+            }
+            return $completed;
+        } catch (\Throwable $e) {
+            if ($completed) throw new RuntimeException($completed.' stock record(s) synchronized before processing stopped. Refresh the product and retry remaining rows. '.($e instanceof RuntimeException && !($e instanceof \Illuminate\Database\QueryException)?$e->getMessage():''),0,$e);
+            throw $e;
         } finally {
-            $lock->release();
+            try { app(\domain\Services\ShopifyService\ShopifyReadinessService::class)->invalidateCounts(); }
+            finally { $lock->release(); }
         }
     }
 
-    private function syncRows(array $rows,string $location): int
+    private function syncOne(array $row, ?array $variant,string $location,string $direction,array $blocked): void
     {
-        $automatic = \App\Models\ShopifySyncSetting::where('store',$this->api->store())->where('automatic_sync',true)->exists();
-        // Retrieve authoritative quantities before opening local transactions.
-        $ids=array_column($rows,'variant');
-        $nodes=$this->api->query('query($ids:[ID!]!,$location:ID!){nodes(ids:$ids){... on ProductVariant{id product{id status} inventoryItem{tracked inventoryLevel(locationId:$location){quantities(names:["available"]){quantity}}}}}}',['ids'=>$ids,'location'=>$location])['nodes'];
-        $remote=collect($nodes)->filter()->keyBy('id');
-        return DB::transaction(function() use($rows,$location,$remote,$automatic){
-            $count=0;
-            foreach($rows as $row){
-                $variant=$remote->get($row['variant']);
-                $qty=$variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
-                if (!$variant || !($variant['inventoryItem']['tracked'] ?? false) || !is_int($qty) || $qty<0) throw new RuntimeException('Only tracked Shopify stock with a non-negative quantity can be imported.');
-                if (($variant['product']['status']??null)!=='ACTIVE') throw new RuntimeException('Only active Shopify products can be synchronized.');
-                $match=$this->matches()->where('product_gid',$variant['product']['id'])->lockForUpdate()->first();
-                if (!$match || !$match->sales_channel_id || !SalesChannelSubProduct::where('sales_channel_id',$match->sales_channel_id)->where('sub_product_id',$match->sub_product_id)->where('is_active',1)->exists()) throw new RuntimeException('Sync the product to a sales channel first.');
-                $sub=(int)$match->sub_product_id;
-                SubProduct::where('active',1)->findOrFail($sub);
-                $type=(int)$row['inventory_type_id']; $size=(int)$row['size_id']; $color=empty($row['color_master_id'])?null:(int)$row['color_master_id'];
-                InventoryType::where('is_active',1)->findOrFail($type);
-                Size::where('active',1)->whereIn('size_type',[1,2])->whereNotIn('id',[17,18,19,20,21,22])->findOrFail($size);
-                if ($color!==null) ColorMaster::findOrFail($color);
-                $source=hash('sha256',$this->api->store().'|'.$row['variant'].'|'.$location);
-                $target=hash('sha256',implode('|',[$sub,$type,$size,$color??'null']));
-                $saved=DB::table('shopify_stock_matches')->where('source_key',$source)->lockForUpdate()->first();
-                if ($saved && $automatic) throw new RuntimeException('Existing mapped stock is handled by automatic synchronization. Turn it OFF for manual reconciliation.');
-                if ($saved && ((int)$saved->product_match_id !== (int)$match->id
-                    || $saved->target_key !== $target
-                    || (int)$saved->inventory_type_id !== $type
-                    || (int)$saved->size_id !== $size
-                    || ($saved->color_master_id === null ? null : (int)$saved->color_master_id) !== $color)) {
-                    throw new RuntimeException('Existing stock mappings cannot be changed during reconciliation.');
+        $qty = $variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??null;
+        if (!$variant || !($variant['inventoryItem']['tracked']??false) || !is_int($qty) || $qty<0 || ($variant['product']['status']??null)!=='ACTIVE') {
+            throw new RuntimeException('Only active, tracked Shopify stock with a non-negative quantity can be synchronized.');
+        }
+        $source = hash('sha256',$this->api->store().'|'.$row['variant'].'|'.$location);
+        $plan = DB::transaction(function () use ($row,$variant,$location,$direction,$blocked,$qty,$source) {
+            $match = $this->matches()->where('product_gid',$variant['product']['id'])->lockForUpdate()->first();
+            if (!$match || !$match->sales_channel_id || !SalesChannelSubProduct::where('sales_channel_id',$match->sales_channel_id)->where('sub_product_id',$match->sub_product_id)->where('is_active',1)->exists()) throw new RuntimeException('Match the Shopify product to an active Encore sales channel first.');
+            $sub = (int)$match->sub_product_id;
+            SubProduct::where('active',1)->findOrFail($sub);
+            $type = (int)$row['inventory_type_id']; $size = (int)$row['size_id']; $color = empty($row['color_master_id'])?null:(int)$row['color_master_id'];
+            InventoryType::where('is_active',1)->findOrFail($type);
+            Size::where('active',1)->whereIn('size_type',[1,2])->whereNotIn('id',[17,18,19,20,21,22])->findOrFail($size);
+            if ($color!==null) ColorMaster::findOrFail($color);
+            $target = hash('sha256',implode('|',[$sub,$type,$size,$color??'null']));
+            $saved = DB::table('shopify_stock_matches')->where('source_key',$source)->lockForUpdate()->first();
+            if ($saved && ((int)$saved->product_match_id!==(int)$match->id || $saved->target_key!==$target || (int)$saved->inventory_type_id!==$type || (int)$saved->size_id!==$size || ($saved->color_master_id===null?null:(int)$saved->color_master_id)!==$color)) throw new RuntimeException('Existing stock mappings cannot be changed during synchronization.');
+            if (DB::table('shopify_stock_matches')->where('target_key',$target)->where('source_key','!=',$source)->exists()) throw new RuntimeException('Another Shopify variant or location already uses this destination.');
+            $stocks = MasterStock::where('sub_product_id',$sub)->where('inventory_type_id',$type)->where('size_id',$size)->where('color_master_id',$color)->lockForUpdate()->get();
+            if ($stocks->count()>1 || ($stocks->first() && !(bool)$stocks->first()->is_active)) throw new RuntimeException('Inactive or duplicate Encore stock requires review.');
+            $stock = $stocks->first();
+            $before = (int)($stock->stock_qty??0);
+            if ($before<0 || $before>2147483647) throw new RuntimeException('Encore stock is outside the supported range.');
+            if ((int)$row['expected_local']!==$before || (int)$row['expected_shopify']!==$qty) throw new RuntimeException('Stock changed; refresh the preview and confirm again.');
+            $movements = $saved ? \App\Models\ShopifyAutoMovement::where('store',$this->api->store())->where('stock_match_id',$saved->id)->where('status','!=','completed') : null;
+            if ($movements && (clone $movements)->whereNotNull('attempted_at')->exists()) throw new RuntimeException('An uncertain automatic stock request must be resolved in Auto Sync Logs first.');
+            $baseline = (int)\App\Models\InventoryTransactionLog::where('sub_product_id',$sub)->where('inventory_type_id',$type)->where('size_id',$size)->where('color_master_id',$color)->max('id');
+
+            // Resume an identical outgoing request after an ambiguous connection failure.
+            if ($saved && $saved->manual_sync_plan) {
+                $plan = json_decode($saved->manual_sync_plan,true,512,JSON_THROW_ON_ERROR);
+                if ($direction!=='encore_to_shopify') throw new RuntimeException('Retry the pending Encore → Shopify request first.');
+                if (now()->timestamp-(int)$plan['created']>=20*3600) {
+                    // At this point the idempotency key may be expiring. Only acknowledge
+                    // a manually verified, already equal balance; never replay the old write.
+                    if ($before!==$qty || empty($row['verified'])) throw new RuntimeException('Outgoing request expired. Verify the stock in both systems, make balances equal and select the verified option.');
+                    $this->finishMapping($saved->id,$baseline);
+                    $this->activity('manual_stock_review','Verified equal stock after an expired manual request.',['variant'=>$row['variant'],'location'=>$location,'quantity'=>$qty]);
+                    return null;
                 }
-                if (DB::table('shopify_stock_matches')->where('target_key',$target)->where('source_key','!=',$source)->exists()) throw new RuntimeException('Another Shopify variant or location already uses this destination.');
-                DB::table('shopify_stock_matches')->updateOrInsert(['source_key'=>$source],['target_key'=>$target,'product_match_id'=>$match->id,'variant_gid'=>$row['variant'],'location_gid'=>$location,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'created_at'=>$saved->created_at??now(),'updated_at'=>now()]);
-                $stocks=MasterStock::where('sub_product_id',$sub)->where('inventory_type_id',$type)->where('size_id',$size)->where('color_master_id',$color)->lockForUpdate()->get();
-                if ($stocks->count()>1) throw new RuntimeException('Duplicate local stock rows require review before synchronization.');
-                $stock=$stocks->first();
-                if ($stock && !(bool)$stock->is_active) throw new RuntimeException('The mapped local stock record is inactive. Activate it before synchronization.');
-                $before=(int)($stock->stock_qty??0); $delta=$qty-$before;
-                if ((int)$row['expected_local']!==$before) throw new RuntimeException('Local stock changed. Refresh the preview and confirm again.');
-                if ((int)$row['expected_shopify']!==$qty) throw new RuntimeException('Shopify stock changed. Refresh and confirm again.');
-                if (!$stock && $delta===0) {
-                    $stock=InventoryStockFacade::addStock(['inventory_type_id'=>$type,'sub_product_id'=>$sub,'size_id'=>$size,'color_master_id'=>$color,'stock_qty'=>0]);
-                }
-                if ($delta!==0){
-                    $reason=' Synced from shopify.('.now()->format('Y-m-d H:i:s').')';
-                    $payload=['inventory_type_id'=>$type,'sub_product_id'=>$sub,'size_id'=>$size,'color_master_id'=>$color,'quantity'=>$delta,'reason'=>$reason];
-                    if ($stock){$stock->stock_qty=$qty;$stock->save();}
-                    else {$stock=InventoryStockFacade::addStock($payload+['stock_qty'=>$qty]);}
-                    $adjustment=InventoryStockFacade::addStockAdjustment($payload,$stock);
-                    $transactionType=InventoryNoteFacade::getTransactionTypeId($delta>0?'adjustment_add':'adjustment_deduct');
-                    InventoryNoteFacade::logTransaction($transactionType,$stock,$before,$qty,$delta,$adjustment->id,'stock_adjustments',$reason);
-                    $count++;
-                }
-                // Initial import is the baseline; do not replay movements already included in that balance.
-                $baseline = (int)\App\Models\InventoryTransactionLog::where('sub_product_id',$sub)->where('inventory_type_id',$type)->where('size_id',$size)->where('color_master_id',$color)->max('id');
-                DB::table('shopify_stock_matches')->where('source_key',$source)->update(['outbound_start_id'=>$baseline]);
-                $this->activity('stock_sync','Stock synchronized: '.$before.' → '.$qty,['variant'=>$row['variant'],'location'=>$location,'sub_product_id'=>$sub,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'before'=>$before,'after'=>$qty,'adjustment'=>$delta,'stock_adjustment_id'=>$delta!==0?$adjustment->id:null]);
+                if ($plan['item']!==$variant['inventoryItem']['id'] || $plan['location']!==$location || $plan['variant']!==$row['variant']) throw new RuntimeException('Pending manual request destination changed; review the mapping.');
+                return $plan+['mapping'=>$saved->id];
             }
-            return $count;
-        },3);
+
+            if (($saved || $direction==='encore_to_shopify') && !\domain\Services\ShopifyService\ShopifyAutoSyncPolicy::eligible([
+                'mapped'=>true,'mapping'=>true,'id'=>$row['variant'],'product'=>$variant['product'],'location'=>['id'=>$location],
+            ],$blocked)) throw new RuntimeException('A pending Shopify POS order affects this variant/location. Sync that order first.');
+
+            if ($direction==='encore_to_shopify' && !$stock) throw new RuntimeException('Create or match the Encore stock record before sending its quantity to Shopify.');
+            DB::table('shopify_stock_matches')->updateOrInsert(['source_key'=>$source],[
+                'target_key'=>$target,'product_match_id'=>$match->id,'variant_gid'=>$row['variant'],'location_gid'=>$location,
+                'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,'created_at'=>$saved->created_at??now(),'updated_at'=>now(),
+            ]);
+            $mapping = DB::table('shopify_stock_matches')->where('source_key',$source)->first();
+            if ($direction==='encore_to_shopify') {
+                if ($before===$qty) {
+                    $this->finishMapping($mapping->id,$baseline);
+                    $this->activity('stock_sync_to_shopify','Stock already equal: '.$qty,['variant'=>$row['variant'],'location'=>$location]);
+                    return null;
+                }
+                $plan = ['key'=>(string)\Illuminate\Support\Str::uuid(),'created'=>now()->timestamp,'baseline'=>$baseline,
+                    'item'=>$variant['inventoryItem']['id'],'location'=>$location,'variant'=>$row['variant'],'before'=>$qty,'after'=>$before];
+                DB::table('shopify_stock_matches')->where('id',$mapping->id)->update(['manual_sync_plan'=>json_encode($plan,JSON_THROW_ON_ERROR)]);
+                return $plan+['mapping'=>$mapping->id];
+            }
+
+            $delta = $qty-$before;
+            if (!$stock && !$delta) $stock=InventoryStockFacade::addStock(['inventory_type_id'=>$type,'sub_product_id'=>$sub,'size_id'=>$size,'color_master_id'=>$color,'stock_qty'=>0]);
+            if ($delta) {
+                $reason='Synced from Shopify manually ('.now()->format('Y-m-d H:i:s').')';
+                $payload=['inventory_type_id'=>$type,'sub_product_id'=>$sub,'size_id'=>$size,'color_master_id'=>$color,'quantity'=>$delta,'reason'=>$reason];
+                if ($stock) {$stock->stock_qty=$qty;$stock->save();}
+                else {$stock=InventoryStockFacade::addStock($payload+['stock_qty'=>$qty]);}
+                $adjustment=InventoryStockFacade::addStockAdjustment($payload,$stock);
+                InventoryNoteFacade::logTransaction(InventoryNoteFacade::getTransactionTypeId($delta>0?'adjustment_add':'adjustment_deduct'),$stock,$before,$qty,$delta,$adjustment->id,'stock_adjustments',$reason);
+            }
+            $this->finishMapping($mapping->id,$baseline);
+            $this->activity('stock_sync','Shopify → Encore: '.$before.' → '.$qty,[
+                'variant'=>$row['variant'],'location'=>$location,'sub_product_id'=>$sub,'inventory_type_id'=>$type,'size_id'=>$size,'color_master_id'=>$color,
+                'before'=>$before,'after'=>$qty,'adjustment'=>$delta,'stock_adjustment_id'=>$adjustment->id??null,
+            ]);
+            return null;
+        });
+
+        if (!$plan) return;
+        // The plan is committed before the remote write. An interrupted request
+        // reserves this mapping from the hourly worker until it is safely retried.
+        $result = $this->api->query('mutation($input:InventorySetQuantitiesInput!,$key:String!){inventorySetQuantities(input:$input) @idempotent(key:$key){inventoryAdjustmentGroup{reason} userErrors{code message}}}',[
+            'key'=>$plan['key'],'input'=>['name'=>'available','reason'=>'correction','quantities'=>[[
+                'inventoryItemId'=>$plan['item'],'locationId'=>$plan['location'],'quantity'=>$plan['after'],'changeFromQuantity'=>$plan['before'],
+            ]]],
+        ])['inventorySetQuantities']??[];
+        if (!empty($result['userErrors'])) {
+            // A compare-and-set rejection proves that Shopify did not apply the change.
+            // Leave the original mapping in place and permit a fresh preview.
+            $codes = array_column($result['userErrors'],'code');
+            if (count($codes)===1 && $codes[0]==='CHANGE_FROM_QUANTITY_STALE') {
+                DB::table('shopify_stock_matches')->where('id',$plan['mapping'])->update(['manual_sync_plan'=>null]);
+            }
+            throw new RuntimeException('Shopify rejected stock sync: '.collect($result['userErrors'])->pluck('message')->implode('; '));
+        }
+        if (empty($result['inventoryAdjustmentGroup'])) throw new RuntimeException('Shopify did not confirm the stock request. Retry the same direction.');
+        DB::transaction(function () use ($plan) {
+            $this->finishMapping($plan['mapping'],$plan['baseline']);
+            $this->activity('stock_sync_to_shopify','Encore → Shopify: '.$plan['before'].' → '.$plan['after'],[
+                'variant'=>$plan['variant'],'location'=>$plan['location'],'before'=>$plan['before'],'after'=>$plan['after'],
+            ]);
+        });
+    }
+
+    private function finishMapping(int $id,int $baseline): void
+    {
+        // Explicit absolute reconciliation includes unattempted local movements
+        // through this baseline. Never discard movements created after the preview.
+        \App\Models\ShopifyAutoMovement::where('store',$this->api->store())->where('stock_match_id',$id)
+            ->where('transaction_log_id','<=',$baseline)->where('status','!=','completed')->whereNull('attempted_at')
+            ->update(['status'=>'completed','error'=>'Included in manual stock reconciliation.']);
+        DB::table('shopify_stock_matches')->where('id',$id)->update(['outbound_start_id'=>$baseline,'manual_sync_plan'=>null,'updated_at'=>now()]);
     }
 }

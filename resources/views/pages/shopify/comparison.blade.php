@@ -15,7 +15,7 @@
 <tr><td colspan="7" class="text-center text-muted p-3">No inventory records.</td></tr>
 @else
 @foreach($rows as $row)
-<tr><td><a href="{{ route('shopify.product',['id'=>basename($row['product']['id']),'location'=>$row['location']['id']]) }}">{{ $row['product']['title'] }}</a></td><td>{{ $row['title'] }}</td><td>{{ $row['location']['name'] }}</td><td class="text-right">{{ $row['qty'] ?? '—' }}</td><td class="text-right">{{ $row['local'] ?? '—' }}</td><td class="text-right">{{ $row['local']!==null && $row['qty']!==null ? $row['local']-$row['qty'] : '—' }}</td><td class="text-center"><span class="sync-badge {{ $row['mapped'] && $row['local']===$row['qty']?'ok':'pending' }}">{{ !$row['mapped']?'Mapping required':($row['local']===$row['qty']?'Synced':'Mismatch') }}</span></td></tr>
+<tr><td><a href="{{ route('shopify.product',['id'=>basename($row['product']['id']),'location'=>$row['location']['id']]) }}">{{ $row['product']['title'] }}</a></td><td>{{ $row['title'] }}</td><td>{{ $row['location']['name'] }}</td><td class="text-right">{{ $row['qty'] ?? '—' }}</td><td class="text-right">{{ $row['local'] ?? '—' }}</td><td class="text-right">{{ $row['local']!==null && $row['qty']!==null ? $row['local']-$row['qty'] : '—' }}</td><td class="text-center"><span class="sync-badge {{ $row['mapped'] && $row['local']===$row['qty'] && empty($row['mapping']->manual_sync_plan)?'ok':'pending' }}">{{ !empty($row['mapping']->manual_sync_plan)?'Manual request pending':(!$row['mapped']?'Mapping required':($row['local']===$row['qty']?'Synced':'Mismatch')) }}</span></td></tr>
 @endforeach
 @endif
 </tbody></table></div>
