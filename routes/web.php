@@ -32,6 +32,7 @@ Route::group(['middleware' => ['auth', 'not.customer']], function () {
         Route::get('/orders', [App\Http\Controllers\ShopifySyncController::class, 'orders'])->name('orders');
         Route::get('/activity', [App\Http\Controllers\ShopifySyncController::class, 'activity'])->name('activity');
         Route::get('/product/{id}', [App\Http\Controllers\ShopifySyncController::class, 'product'])->whereNumber('id')->name('product');
+        Route::get('/product/{id}/images/{image}/download', [App\Http\Controllers\ShopifySyncController::class, 'downloadProductImage'])->whereNumber('id')->whereNumber('image')->name('product.image.download');
         Route::post('/product/{id}/match', [App\Http\Controllers\ShopifySyncController::class, 'matchProduct'])->whereNumber('id')->name('match');
         Route::post('/product/{id}/channel', [App\Http\Controllers\ShopifySyncController::class, 'channel'])->whereNumber('id')->name('channel');
         Route::get('/local-products', [App\Http\Controllers\ShopifySyncController::class, 'localProducts'])->name('local-products');

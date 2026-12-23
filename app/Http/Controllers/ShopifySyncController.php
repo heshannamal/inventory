@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{SubProduct,SalesChannel,InventoryType,Size,ColorMaster,User};
 use App\Services\ShopifySyncService;
+use App\Services\ShopifyProductImageService;
 use App\Services\ShopifyPaginationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,8 @@ class ShopifySyncController extends Controller
         $pagination = app(ShopifyPaginationService::class);
         $product = $listing = $paginator = $local = $error = null;
         $completion = $locations = [];
+        $productImages = [];
+        $imageError = null;
         $localStocks = collect();
         $automatic = false;
         $matches = $saved = $channels = $types = $sizes = $colors = $sizeMappings = collect();
@@ -44,6 +47,12 @@ class ShopifySyncController extends Controller
                 abort_unless($product['status'] === 'ACTIVE', 404);
                 $match = $matches->get($product['id']);
                 $local = $match ? SubProduct::find($match->sub_product_id) : null;
+                try {
+                    $productImages = app(ShopifyProductImageService::class)->gallery($product['id'])['images'];
+                } catch (\Throwable $e) {
+                    report($e);
+                    $imageError = 'Unable to load product images. Refresh to try again.';
+                }
             }
 
             if ($location) {
@@ -120,13 +129,25 @@ class ShopifySyncController extends Controller
         return view('pages.shopify.sync', compact(
             'mode', 'id', 'product', 'listing', 'paginator', 'locations', 'location',
             'status', 'search', 'matches', 'saved', 'local', 'channels', 'types',
-            'sizes', 'colors', 'error', 'completion', 'sizeMappings', 'localStocks', 'automatic'
+            'sizes', 'colors', 'error', 'completion', 'sizeMappings', 'localStocks', 'automatic', 'productImages', 'imageError'
         ));
     }
 
     public function products(Request $r,ShopifySyncService $s){return $this->page($r,$s,'products');}
     public function inventory(Request $r,ShopifySyncService $s){return $this->page($r,$s,'inventory');}
     public function product(Request $r,ShopifySyncService $s,string $id){return $this->page($r,$s,'detail',$id);}
+    public function downloadProductImage(ShopifyProductImageService $images,string $id,string $image)
+    {
+        try {
+            return $images->download('gid://shopify/Product/'.$id,$image);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect()->route('shopify.product',['id'=>$id])
+                ->with('shopify_error','Unable to download this Shopify image. Please try again.');
+        }
+    }
     public function localProducts(Request $r)
     {
         $q=$r->validate(['q'=>'nullable|string|max:150'])['q']??'';

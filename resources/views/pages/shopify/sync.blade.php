@@ -70,6 +70,14 @@
 .shopify-sync .sh-inv .color-head td{background:#E6E7E8!important;border-bottom:1px solid #fff}
 .shopify-sync .sh-inv .color-head td:first-child,.shopify-sync .sh-inv .variant-row td:first-child{background:#fff!important}
 .shopify-sync .sh-inv .variant-row td{background:#F7F7F7!important;border-bottom:1px solid #ECEDEE!important}
+/* Shopify product images */
+.shopify-sync .sh-gallery{border-top:1px solid #ECEDEE;margin-top:16px;padding-top:16px}
+.shopify-sync .sh-gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,165px));gap:12px}
+.shopify-sync .sh-gallery-item{display:flex;flex-direction:column;overflow:hidden;border:1px solid #E1E3E5;border-radius:4px;text-decoration:none;color:#333F48;background:#fff}
+.shopify-sync .sh-gallery-item:hover,.shopify-sync .sh-gallery-item:focus-visible{border-color:#47D6B6;color:#198d76;text-decoration:none}
+.shopify-sync .sh-gallery-img{width:100%;aspect-ratio:1/1;display:block;object-fit:contain;background:#F6F7F8}
+.shopify-sync .sh-gallery-download{padding:8px;text-align:center;font-size:12px;border-top:1px solid #ECEDEE}
+@media(max-width:480px){.shopify-sync .sh-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <div class="shopify-sync p-3">
 
@@ -81,8 +89,27 @@
     $match=$matches->get($product['id']);
 @endphp
 <div class="border rounded p-3 mb-3"><div class="d-flex align-items-start">
-@if(!empty($product['featuredImage']['url']))<img src="{{ $product['featuredImage']['url'] }}" alt="" width="100" class="mr-3">@endif
+@if($imageError && !empty($product['featuredImage']['url']))<img src="{{ $product['featuredImage']['url'] }}" alt="" width="100" class="mr-3">@endif
 <div><b>{{ $product['title'] }}</b><p>{{ $product['description'] }}</p><small>{{ $product['status'] }}</small></div></div>
+<section class="sh-gallery" aria-label="Shopify product images">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+        <strong>Product Images @if(count($productImages)) ({{ count($productImages) }}) @endif</strong>
+    </div>
+    @if($imageError)
+        <p class="small text-muted mb-0">{{ $imageError }}</p>
+    @elseif(empty($productImages))
+        <p class="small text-muted mb-0">No product images available in Shopify.</p>
+    @else
+        <div class="sh-gallery-grid">
+            @foreach($productImages as $image)
+                <a class="sh-gallery-item" href="{{ route('shopify.product.image.download',['id'=>$id,'image'=>$image['id']]) }}" aria-label="Download {{ $product['title'] }} image {{ $loop->iteration }}" title="Download image {{ $loop->iteration }}">
+                    <img class="sh-gallery-img" src="{{ $image['url'] }}" alt="{{ $image['alt'] ?: $product['title'].' - image '.$loop->iteration }}" loading="lazy">
+                    <span class="sh-gallery-download"><i class="fas fa-download" aria-hidden="true"></i> Download Image {{ $loop->iteration }}</span>
+                </a>
+            @endforeach
+        </div>
+    @endif
+</section>
 <form method="POST" action="{{ route('shopify.match',$id) }}" class="match-section">@csrf
 <div class="row align-items-end">
 <div class="col-lg-6 mb-2"><label class="small font-weight-bold">Matching local product</label><select id="local-product" name="sub_product_id" class="form-control" style="width:100%" required>@if($local)<option value="{{ $local->id }}" selected>{{ $local->product_name }} ({{ $local->sub_product_no }})</option>@endif</select></div>
