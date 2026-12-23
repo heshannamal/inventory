@@ -56,6 +56,27 @@ class ShopifyProductImageService
         $image = collect($gallery['images'])->first(fn ($row)=>$row['id']===$imageId);
         abort_unless($image,404);
 
+        ['stream'=>$file,'extension'=>$extension,'bytes'=>$bytes,'path'=>$path] = $this->fetchImage($image);
+        $original = pathinfo(rawurldecode(basename($path)),PATHINFO_FILENAME);
+        $name = Str::limit(Str::slug($original) ?: Str::slug($gallery['title']) ?: 'shopify-image',100,'');
+        $filename = $name.'-'.$imageId.'.'.$extension;
+
+        return response()->streamDownload(function () use ($file) {
+            try { fpassthru($file); } finally { fclose($file); }
+        },$filename,[
+            'Content-Type'=>'application/octet-stream',
+            'Content-Length'=>(string)$bytes,
+            'X-Content-Type-Options'=>'nosniff',
+            'Cache-Control'=>'private, no-store',
+        ]);
+    }
+
+    /**
+     * Fetch an image already resolved from the authenticated Shopify gallery.
+     * The caller owns the returned temporary stream and must close it.
+     */
+    public function fetchImage(array $image,int $maxBytes=self::MAX_BYTES): array
+    {
         // Never proxy a URL supplied by the browser, or follow arbitrary redirects.
         // Product image URLs are resolved from the authenticated Shopify API.
         $url = $image['url'];
@@ -85,7 +106,7 @@ class ShopifyProductImageService
             default=>throw new RuntimeException('Shopify did not return a supported image file.'),
         };
         $length = $response->header('Content-Length');
-        if ($length && (int)$length > self::MAX_BYTES) throw new RuntimeException('The image exceeds the download size limit.');
+        if ($length && (int)$length > $maxBytes) throw new RuntimeException('The image exceeds the download size limit.');
 
         // Buffer to a temporary stream (spills to disk), avoiding an unbounded
         // in-memory response or a partially downloaded file on upstream failure.
@@ -99,7 +120,7 @@ class ShopifyProductImageService
                 $chunk = $body->read(65536);
                 if ($chunk === '' && !$body->eof()) throw new RuntimeException('Image download was interrupted.');
                 $bytes += strlen($chunk);
-                if ($bytes > self::MAX_BYTES || microtime(true)>$deadline) throw new RuntimeException('Image download exceeded the size or time limit.');
+                if ($bytes > $maxBytes || microtime(true)>$deadline) throw new RuntimeException('Image download exceeded the size or time limit.');
                 if ($chunk !== '' && fwrite($file,$chunk)!==strlen($chunk)) throw new RuntimeException('Unable to save image download.');
             }
             if (!$bytes) throw new RuntimeException('Shopify returned an empty image.');
@@ -111,17 +132,6 @@ class ShopifyProductImageService
             $body->close();
         }
 
-        $original = pathinfo(rawurldecode(basename($parts['path']??'')),PATHINFO_FILENAME);
-        $name = Str::limit(Str::slug($original) ?: Str::slug($gallery['title']) ?: 'shopify-image',100,'');
-        $filename = $name.'-'.$imageId.'.'.$extension;
-
-        return response()->streamDownload(function () use ($file) {
-            try { fpassthru($file); } finally { fclose($file); }
-        },$filename,[
-            'Content-Type'=>'application/octet-stream',
-            'Content-Length'=>(string)$bytes,
-            'X-Content-Type-Options'=>'nosniff',
-            'Cache-Control'=>'private, no-store',
-        ]);
+        return ['stream'=>$file,'extension'=>$extension,'bytes'=>$bytes,'path'=>$parts['path']??''];
     }
 }

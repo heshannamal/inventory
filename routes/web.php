@@ -33,6 +33,9 @@ Route::group(['middleware' => ['auth', 'not.customer']], function () {
         Route::get('/activity', [App\Http\Controllers\ShopifySyncController::class, 'activity'])->name('activity');
         Route::get('/product/{id}', [App\Http\Controllers\ShopifySyncController::class, 'product'])->whereNumber('id')->name('product');
         Route::get('/product/{id}/images/{image}/download', [App\Http\Controllers\ShopifySyncController::class, 'downloadProductImage'])->whereNumber('id')->whereNumber('image')->name('product.image.download');
+        Route::get('/product/{id}/display-settings', [App\Http\Controllers\ShopifyProductDisplayController::class, 'show'])->whereNumber('id')->name('product.display.show');
+        Route::get('/product/{id}/display-settings/existing', [App\Http\Controllers\ShopifyProductDisplayController::class, 'existing'])->whereNumber('id')->name('product.display.existing');
+        Route::post('/product/{id}/display-settings', [App\Http\Controllers\ShopifyProductDisplayController::class, 'save'])->whereNumber('id')->name('product.display.save');
         Route::post('/product/{id}/match', [App\Http\Controllers\ShopifySyncController::class, 'matchProduct'])->whereNumber('id')->name('match');
         Route::post('/product/{id}/channel', [App\Http\Controllers\ShopifySyncController::class, 'channel'])->whereNumber('id')->name('channel');
         Route::get('/local-products', [App\Http\Controllers\ShopifySyncController::class, 'localProducts'])->name('local-products');

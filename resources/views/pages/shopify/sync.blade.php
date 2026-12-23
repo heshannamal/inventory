@@ -84,6 +84,8 @@
 #stock-sync-modal .sh-direction{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 #stock-sync-modal .sh-direction select{width:auto;min-width:220px}
 #stock-sync-modal .sh-direction-notice{font-size:12px;color:#5c656d}
+.shopify-sync .sh-display-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;color:#198d76;background:#fff;border:1px solid #47d6b6;border-radius:4px;font-size:12px;white-space:nowrap;margin:2px}
+.shopify-sync .sh-display-btn:hover{background:#e6f6f1}
 </style>
 <div class="shopify-sync p-3">
 
@@ -97,6 +99,7 @@
 <div class="border rounded p-3 mb-3"><div class="d-flex align-items-start">
 @if($imageError && !empty($product['featuredImage']['url']))<img src="{{ $product['featuredImage']['url'] }}" alt="" width="100" class="mr-3">@endif
 <div class="flex-grow-1"><b>{{ $product['title'] }}</b><p>{{ $product['description'] }}</p><small>{{ $product['status'] }}</small></div>
+@include('pages.shopify.display-settings-button',['displayProduct'=>$product])
 @can('manage stock adjustment')
     @if($match && $match->sales_channel_id)
         <button type="button" class="sh-product-sync ml-auto" data-sync-product="{{ 'p'.basename($product['id']) }}"><i class="fas fa-sync-alt"></i> Sync</button>
@@ -151,7 +154,7 @@
 @php
     $priceCurrency=$products->first()['priceRangeV2']['minVariantPrice']['currencyCode']??null;
 @endphp
-<div class="table-responsive"><table class="table table-sm sh-table"><thead><tr><th>Product</th><th>Status</th><th class="text-right">Price{{ $priceCurrency ? ' ('.$priceCurrency.')' : '' }}</th><th>Match / Channel</th><th class="text-center" style="width:145px">Action</th></tr></thead><tbody>
+<div class="table-responsive"><table class="table table-sm sh-table"><thead><tr><th>Product</th><th>Status</th><th class="text-right">Price{{ $priceCurrency ? ' ('.$priceCurrency.')' : '' }}</th><th>Match / Channel</th><th class="text-center" style="width:270px">Action</th></tr></thead><tbody>
 @if($products->isEmpty())
 <tr><td colspan="5" class="text-center p-3">No products found.</td></tr>
 @else
@@ -159,7 +162,7 @@
 @php
     $m=$matches->get($p['id']);
 @endphp
-<tr><td><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb mr-2" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td><span class="sync-badge {{ $p['status']==='ACTIVE'?'ok':'' }}">{{ ucfirst(strtolower($p['status'])) }}</span></td><td class="text-right">{{ number_format((float)$p['priceRangeV2']['minVariantPrice']['amount'],2) }}@if($priceCurrency && $p['priceRangeV2']['minVariantPrice']['currencyCode']!==$priceCurrency) {{ $p['priceRangeV2']['minVariantPrice']['currencyCode'] }}@endif</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td><td class="text-center"><a class="sh-view" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}" title="Details"><i class="far fa-eye"></i></a> @can('manage stock adjustment')<a class="sh-product-sync" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location,'sync'=>1]) }}{{ !$m || !$m->sales_channel_id ? '#product-match' : '#product-stock-sync' }}"><i class="fas fa-sync-alt"></i> Sync</a>@endcan</td></tr>
+<tr><td><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb mr-2" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td><span class="sync-badge {{ $p['status']==='ACTIVE'?'ok':'' }}">{{ ucfirst(strtolower($p['status'])) }}</span></td><td class="text-right">{{ number_format((float)$p['priceRangeV2']['minVariantPrice']['amount'],2) }}@if($priceCurrency && $p['priceRangeV2']['minVariantPrice']['currencyCode']!==$priceCurrency) {{ $p['priceRangeV2']['minVariantPrice']['currencyCode'] }}@endif</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td><td class="text-center"><a class="sh-view" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}" title="Details"><i class="far fa-eye"></i></a> @can('manage stock adjustment')<a class="sh-product-sync" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location,'sync'=>1]) }}{{ !$m || !$m->sales_channel_id ? '#product-match' : '#product-stock-sync' }}"><i class="fas fa-sync-alt"></i> Sync</a>@endcan @include('pages.shopify.display-settings-button',['displayProduct'=>$p])</td></tr>
 @endforeach
 @endif
 </tbody></table></div>
@@ -187,6 +190,7 @@ $colorGroups=$group->groupBy(fn($variant)=>collect($variant['selectedOptions'])-
 @can('manage stock adjustment')
 @if(!$product)<a class="sh-product-sync" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location,'sync'=>1]) }}{{ !$m || !$m->sales_channel_id ? '#product-match' : '#product-stock-sync' }}"><i class="fas fa-sync-alt"></i> Sync</a>@endif
 @endcan
+@if(!$product) @include('pages.shopify.display-settings-button',['displayProduct'=>$p]) @endif
 </td></tr>
 <tr class="variant-head" data-parent="{{ $groupId }}" @unless($product) hidden @endunless><td></td><td>Variants</td><td>Size / SKU</td><td>Stock</td><td class="text-right">Price{{ $invCurrency ? ' ('.$invCurrency.')' : '' }}</td><td>Sync Status</td></tr>
 @foreach($colorGroups as $colorName=>$colorGroup)
@@ -342,4 +346,5 @@ $(function(){
 });
 </script>
 @endif
+@include('pages.shopify.display-settings-modal')
 @endsection
