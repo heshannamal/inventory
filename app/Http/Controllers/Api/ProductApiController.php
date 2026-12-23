@@ -183,7 +183,7 @@ class ProductApiController extends Controller
                     if($inventoryTypeId){
                         $query->where('inventory_type_id', $inventoryTypeId);
                     }
-                    $query->where('stock_qty', '>', 0);
+                    $query->where('is_active', 1)->where('stock_qty', '>', 0);
                 })
                 ->pluck('sub_product_id')
                 ->toArray();
@@ -246,6 +246,7 @@ class ProductApiController extends Controller
             $subProducts = $query->get();
 
             ProductMasterFacade::bindProductDisplayDetails($subProducts, $inventoryTypeId);
+            $this->bindStockAvailableColors($subProducts, $inventoryTypeId);
 
             return response()->json([
                 'success'          => true,
@@ -410,6 +411,41 @@ class ProductApiController extends Controller
         return null;
     }
 
+    /**
+     * Batch the actual stock color choices for storefront cards. Keep the
+     * general availableColors relation unchanged for other catalog consumers.
+     */
+    private function bindStockAvailableColors($products, ?int $inventoryTypeId): void
+    {
+        $ids = $products->pluck('id')->all();
+        $stocks = collect();
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            $query = MasterStock::whereIn('sub_product_id', $chunk)
+                ->where('is_active', 1)->where('stock_qty', '>', 0)
+                ->whereNotNull('color_master_id');
+            if ($inventoryTypeId) {
+                $query->where('inventory_type_id', $inventoryTypeId);
+            }
+            $stocks = $stocks->concat($query->select('sub_product_id', 'color_master_id')->distinct()->get());
+        }
+
+        $colors = collect();
+        foreach ($stocks->pluck('color_master_id')->unique()->chunk(1000) as $chunk) {
+            $colors = $colors->concat(ColorMaster::whereIn('id', $chunk->all())
+                ->select('id', 'pantone_code', 'hex')->get());
+        }
+        $colors = $colors->keyBy('id');
+        $byProduct = $stocks->groupBy('sub_product_id');
+
+        foreach ($products as $product) {
+            $stockColors = $byProduct->get($product->id, collect())
+                ->pluck('color_master_id')->unique()
+                ->map(fn ($id) => $colors->get($id))->filter()->values();
+            // Empty is authoritative: this product has no stocked color options.
+            $product->setAttribute('stock_available_colors', $stockColors->all());
+        }
+    }
+
     public function get_product_options(Request $request, $id)
     {
         $inventoryTypeId = $this->resolveInventoryTypeId($request);
@@ -418,7 +454,7 @@ class ProductApiController extends Controller
         if($inventoryTypeId){
             $stockQry->where('inventory_type_id', $inventoryTypeId);
         }
-        $stocks = $stockQry->where('stock_qty', '>', 0)
+        $stocks = $stockQry->where('is_active', 1)->where('stock_qty', '>', 0)
             ->get();
 
         if ($stocks->isEmpty()) {
