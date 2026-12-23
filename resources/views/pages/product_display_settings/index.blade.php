@@ -8,7 +8,7 @@
 
 @section('content')
 <style>
-    /* ===== Product Display Settings (Figma) ===== */
+    /* ===== Product Display Settings  ===== */
     .pd-card { background: #fff; border-radius: 6px; padding: 12px 16px; min-height: calc(100vh - 120px); }
 
     /* Filter chip + search */

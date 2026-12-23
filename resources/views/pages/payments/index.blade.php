@@ -4,189 +4,86 @@
 
 
 <style>
-    .filter_text {
-        font-size: 11px;
-        color: gray;
+    /* ===== Received Payments  ===== */
+    .op-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
+    .op-card + .op-card { margin-top: 12px; }
+    .rp-list { display: flex; flex-direction: column; min-height: calc(100vh - 210px); }
+
+    /* Filter chips: "Label | Value v" */
+    .op-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .op-chip {
+        --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");
+        display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 4px 12px;
+        background: #F4F5F6; border: 1px solid #E1E3E5; border-radius: 20px;
+        font-size: 13px; color: #8A9198; white-space: nowrap; cursor: pointer;
     }
-    .filter_card {
-        padding: 3px 17px;
-        border: 1px solid rgb(228, 228, 228);
-        border-radius: 23px;
+    .op-chip:focus-within { border-color: #47D6B6; }
+    .op-chip input, .op-chip select { border: 0; outline: 0; padding: 0; background-color: transparent; font-size: 13px; color: #333F48; cursor: pointer; }
+    .op-chip select { appearance: none; padding-right: 14px; background: var(--chev) right center / 9px no-repeat; }
+    .op-chip input[type="date"] { width: 104px; }
+    .op-chip input::-webkit-calendar-picker-indicator { width: 9px; height: 9px; margin-left: 4px; background: var(--chev) center / 9px no-repeat; }
+    .rp-clear { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: #14191D; font-size: 12px; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+    .rp-clear:hover { color: #E5484D; }
+
+    /* Toolbar: count | search | Quickbook button */
+    .rp-toolbar { padding-bottom: 10px; border-bottom: 1px solid #ECEDEE; }
+    .rp-count { font-size: 14px; color: #5C656D; }
+    .op-search { position: relative; width: 100%; max-width: 320px; margin: 0 auto; }
+    .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 14px; }
+    .op-search input { width: 100%; padding: 6px 6px 6px 22px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 13px; color: #14191D; }
+    .op-search input:focus { border-bottom-color: #47D6B6; }
+
+    /* Table */
+    .rp-table { margin: 0; }
+    .rp-table thead th { white-space: nowrap; vertical-align: middle; }
+    .rp-table td { white-space: nowrap; }
+    .rp-table input[type="checkbox"] { accent-color: #47D6B6; }
+    .rp-table .text_link { color: #14191D; text-decoration: none; }
+    .rp-table .text_link:hover { color: #47D6B6; }
+    .rp-table tbody tr:hover { background: #FAFBFB; }
+    /* Payment Status: backend sends "Paid" as withdrawn_card -> show it green like Figma (this table only) */
+    body .rp-table .withdrawn_card { color: #3BAA6B !important; background: #E8F8EE !important; border-color: #CDEFD9 !important; }
+    /* Payment Method logo (Visa / MasterCard / Amex): bigger, in a small white card like Figma */
+    .rp-table td img[alt] {
+        width: 30px !important; height: 20px; object-fit: contain; vertical-align: middle;
+        margin-right: 6px !important; padding: 2px; background: #fff;
+        border: 1px solid #E1E3E5; border-radius: 3px;
     }
-    .main_filter_card {
-        padding: 5px;
-        border-radius: initial;
-        border: unset;
+    /* Order ID: same weight as before the redesign */
+    .rp-table .text_link { font-weight: 500; }
+    /* compact so all 12 columns fit on a normal laptop screen (same font, smaller size) */
+    body .rp-table .table_header_text { font-size: 11px !important; padding: 10px 6px !important; }
+    body .rp-table .table_body_text_2 { font-size: 13px !important; padding: 9px 6px !important; }
+    body .rp-table .paid_card, body .rp-table .pending_card, body .rp-table .withdrawn_card, body .rp-table .unfulfilled_card { min-width: 70px; }
+    #clear_filters_container { display: flex; align-items: center; }
+    @media (max-width: 1440px) { body .rp-table .table_body_text_2 { font-size: 12px !important; } }
+
+    /* Footer: "Showing 1 - 3 of 3 results" + page numbers */
+    .rp-footer { margin-top: auto; padding-top: 14px; }
+    .rp-showing { font-size: 12px; color: #8A9198; }
+    #pagination_container .pagination { gap: 6px; margin: 0; }
+    #pagination_container .page-link {
+        min-width: 28px; height: 28px; padding: 0 8px !important; display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid transparent; border-radius: 4px !important; background: none !important; color: #8A9198 !important; font-size: 12px;
     }
-    .font_13_gray {
-        color: #5C656D;
-        font-size: 13px;
-    }
-    .gray_button {
-        background-color: #EFF1F4;
-        border: 1px solid #D6D8DA;
-        padding: 4px 10px;
-        box-shadow: 0px 3px 8px 0px #9CA7A729;
-        /* border-radius: 5px; */
-        color: #5C656D;
-    }
-    .green_button {
-        background-color: #47D6B6;
-        padding: 5px 10px;
-        box-shadow: 0px 3px 16px 0px #196F6F29;
-        /* border-radius: 5px; */
-        color: #FFFFFF;
-        border: unset;
-    }
-    .table_header_text {
-        border: unset;
-        background-color: rgba(50, 50, 50, 1) !important;
-        color: white !important;
-        font-size: 11px;
-        font-weight: 400;
-    }
-    .table_body_text_2 {
-        color: #14191D !important;
-        font-size: 12px;
-        font-weight: 300;
-        border: unset !important;
-        vertical-align: middle !important;
-    }
-    .table_body_text {
-        border: unset !important;
-        vertical-align: middle;
-    }
-    .pending_card {
-        color: #F4991A;
-        background-color: #FFECD1;
-        padding: 3px 8px;
-        border-radius: 15px;
-    }
-    .withdrawn_card {
-        color: #5C656D;
-        background-color: #EBECED;
-        padding: 3px 8px;
-        border-radius: 15px;
-    }
-    .refunded_card {
-        color: #DC2626;
-        background-color: #FEE2E2;
-        padding: 3px 8px;
-        border-radius: 15px;
-        white-space: nowrap;
-    }
-    .refund-row-amount {
-        color: #DC2626 !important;
-        font-weight: 500 !important;
-    }
-    .text_link {
-        color: black;
-        font-weight: 500;
-        text-decoration: unset;
+    #pagination_container .page-item.active .page-link { border-color: #D6D8DA; background: #F4F5F6 !important; color: #14191D !important; }
+    #pagination_container .page-item.disabled .page-link { color: #D0D3D6 !important; }
+    #pagination_container .page-link:hover { background: #F4F5F6 !important; }
+
+    @media (max-width: 1440px) {
+        .op-chip { padding: 4px 9px; font-size: 12px; }
+        .op-chip input, .op-chip select { font-size: 12px; }
+        .op-chip input[type="date"] { width: 96px; }
     }
 
-    /* modal Css */
-    .modal_gray_card {
-        margin-top: 5px;
-        padding: 5px;
-        background-color: #858585;
-    }
-
-    .font_12_white {
-        color: white;
-        font-size: 12px;
-    }
-
-    .modal_width {
-        min-width: 70%;
-    }
-
-    .modal_details_1 {
-        color: #555555;
-        font-size: 12px;
-        padding: 10px 0px;
-    }
-
-    .modal_details_2 {
-        /* color: #555555; */
-        font-size: 12px;
-        padding: 10px 0px;
-    }
-
-    .modal_table_header_text {
-        border: unset;
-        background-color: #D6D8DA !important;
-        color: #0A0A0A !important;
-        font-size: 13px;
-        font-weight: 400;
-    }
-
-    address {
-        margin-bottom: 0;
-    }
-    .main_filter_card > .row {
-        display: flex;
-        flex-wrap: nowrap;
-        align-items: center;
-    }
-
-    /* Filter 4 ekatama samana width */
-    .main_filter_card > .row > .col-md-3 {
-        flex: 1 1 0;
-        width: auto;
-        max-width: none;
-        min-width: 0;
-    }
-
-    /* Clear filters: content width ekata witharak */
-    .main_filter_card > .row > #clear_filters_container {
-        flex: 0 0 auto;
-        width: auto;
-        margin-left: 0;
-    }
-
-    #clear_filters_btn {
-        white-space: nowrap;
-    }
-
-    /* Label eka nowrap, value eka ithuru space eka gannawa */
-    .main_filter_card .filter_card > .filter_text:first-child {
-        flex: 0 0 auto;
-        width: auto !important;
-        max-width: none;
-        white-space: nowrap;
-    }
-
-    .main_filter_card .filter_card > input,
-    .main_filter_card .filter_card > select {
-        flex: 1 1 0;
-        width: auto !important;
-        min-width: 0;
-    }
-    /* Pagination CSS */
-        .page-link {
-            padding: 3px 10px !important;
-            color: #999 !important;
-            background-color: #ffffff !important;
-        }
-        .page-item.active .page-link {
-            z-index: 3;
-            color: #999 !important;
-            background-color: #eeeeee !important;
-            border: .5px solid #ababab;
-        }
-        .pagination-sm .page-item:first-child .page-link {
-            border-top-left-radius: unset;
-            border-bottom-left-radius: unset;
-        }
-        .pagination-sm .page-item:last-child .page-link {
-            border-top-right-radius: unset;
-            border-bottom-right-radius: unset;
-        }
-        .pagination-sm {
-            gap: 7px;
-        }
-         /* End Pagination CSS */
+    /* modal Css (Order View popup) - unchanged */
+    .modal_gray_card { margin-top: 5px; padding: 5px; background-color: #858585; }
+    .font_12_white { color: white; font-size: 12px; }
+    .modal_width { min-width: 70%; }
+    .modal_details_1 { color: #555555; font-size: 12px; padding: 10px 0px; }
+    .modal_details_2 { font-size: 12px; padding: 10px 0px; }
+    .modal_table_header_text { border: unset; background-color: #D6D8DA !important; color: #0A0A0A !important; font-size: 13px; font-weight: 400; }
+    address { margin-bottom: 0; }
 </style>
 
     @section('topic')
@@ -223,7 +120,6 @@
                             <option class="filter_text" value="0">Pending</option>
                             <option class="filter_text" value="1">Paid</option>
                             <option class="filter_text" value="2">Failed</option>
-                            <option class="filter_text" value="3">Refunded</option>
                         </select>
                     </div>
                 </div>
@@ -255,35 +151,30 @@
         </div>
     </div>
 
-    <div class="col-lg-12" style="margin-top: 10px;">
-        <div class="card main_filter_card" style="padding: 10px;" >
-            <div class="row" style="display: flex; align-items: center; margin: unset; padding-bottom: 5px; border-bottom: 1px solid #D6D8DA;">
-                <div class="col-md-3 col-sm-12 d-none d-md-block">
-                    <span class="font_13_gray payments_count">0 Payments</span>
-                </div>
-                <div class="col-md-6 col-sm-9 d-flex align-items-center">
-                    <div class="search-container" style="position: relative; width: 100%;">
-                        <i class="fa fa-search"
-                            style="font-size: 19px;color: #B3B3B3;position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 2;">
-                        </i>
-                        <input type="text" id="search_input" class="form-control" placeholder="Search..."
-                            style="font-size: 12px; padding-left: 50px; position: relative; z-index: 1; color: #B3B3B3;">
-                    </div>
-                </div>
-                <div class="col-md-3 col-sm-3 d-flex align-items-center justify-content-end">
-                    <button type="button" id="btn_add_to_quickbook" class="btn text-white" style="display: none; background-color: #2CA01C; border-color: #2CA01C; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); cursor: pointer; white-space: nowrap;">
-                        <i class="fa fa-plus mr-1" style="font-size: 11px;"></i> Add to Quickbook
-                    </button>
-                </div>
-                <div class="col-md-3 col-sm-12 d-block d-md-none mt-2">
-                    <span class="font_13_gray payments_count">0 Payments</span>
+    {{-- ===== Payments list ===== --}}
+    <div class="op-card rp-list">
+        <div class="row g-2 align-items-center rp-toolbar">
+            <div class="col-6 col-md-3">
+                <span class="rp-count payments_count">0 Payments</span>
+            </div>
+            <div class="col-12 col-md-6 order-3 order-md-2">
+                <div class="op-search">
+                    <i class="fa fa-search"></i>
+                    <input type="text" id="search_input" placeholder="Search by Order ID">
                 </div>
             </div>
+            <div class="col-6 col-md-3 order-2 order-md-3 text-end">
+                <button type="button" id="btn_add_to_quickbook" class="btn text-white" style="display: none; background-color: #2CA01C; border-color: #2CA01C; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); cursor: pointer; white-space: nowrap;">
+                    <i class="fa fa-plus mr-1" style="font-size: 11px;"></i> Add to Quickbook
+                </button>
+            </div>
+        </div>
 
-            <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-                <table class="table align-items-center" id="recent_pending_table" style="min-width: 100%;">
-                    <thead style="background-color: #717070;">
-                        <th scope="col" class="table_header_text" style="width: 40px; text-align: center; vertical-align: middle;">
+        <div class="recent_order" style="padding-top: 14px; overflow-x: auto; width: 100%;">
+            <table class="table align-items-center rp-table" id="recent_pending_table" style="min-width: 100%;">
+                <thead>
+                    <tr>
+                        <th scope="col" class="table_header_text" style="width: 40px; text-align: center;">
                             <input type="checkbox" id="select_all_payments" style="cursor: pointer; width: 16px; height: 16px;">
                         </th>
                         <th scope="col" class="table_header_text">Payout Date</th>
@@ -291,22 +182,23 @@
                         <th scope="col" class="table_header_text">Order ID</th>
                         <th scope="col" class="table_header_text">Sales Channel</th>
                         <th scope="col" class="table_header_text">Payment Method</th>
-                        <th scope="col" class="table_header_text" style="text-align: right;">Sub Total</th>
-                        <th scope="col" class="table_header_text" style="text-align: right;">Shipping Fee</th>
-                        <th scope="col" class="table_header_text" style="text-align: right;">Tax</th>
-                        <th scope="col" class="table_header_text" style="text-align: right;">Invoice Total</th>
-                        <th scope="col" class="table_header_text" style="text-align: right;">Processing Fee</th>
-                        <th scope="col" class="table_header_text" style="text-align: right;">Paid Amount</th>
-                    </thead>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Sub Total ($)</th>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Shipping Fee ($)</th>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Tax ($)</th>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Invoice Total ($)</th>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Processing Fee ($)</th>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Paid Amount ($)</th>
+                    </tr>
+                </thead>
 
-                    <tbody id="pending_orders">
-                    </tbody>
+                <tbody id="pending_orders">
+                </tbody>
+            </table>
+        </div>
 
-                </table>
-            </div>
-
-            <div id="pagination_container" style="display: flex; justify-content: flex-end; margin-top: 15px;">
-            </div>
+        <div class="rp-footer d-flex align-items-center justify-content-between">
+            <span class="rp-showing" id="payments_showing"></span>
+            <div id="pagination_container"></div>
         </div>
     </div>
 
@@ -354,29 +246,36 @@
                     },
                     success: function(response) {
                         $('.payments_count').text(response.total + ' Payments');
+
+                        // "Showing 1 - 10 of 34 results" (every page is full except the last one)
+                        let shown = response.data.length;
+                        let from = response.current_page < response.last_page
+                            ? (response.current_page - 1) * shown + 1
+                            : response.total - shown + 1;
+                        $('#payments_showing').text(shown ? `Showing ${from} - ${from + shown - 1} of ${response.total} results` : '');
                         let tbody = $('#pending_orders');
                         tbody.empty();
 
                         if(response.data.length === 0) {
-                            tbody.append('<tr><td colspan="12" class="text-center table_body_text_2 p-3">No payments or refunds found</td></tr>');
+                            tbody.append('<tr><td colspan="11" class="text-center table_body_text_2 p-3">No payments found</td></tr>');
                         } else {
                             $.each(response.data, function(index, item) {
                                 let actionCol = '';
                                 if (item.is_merged_qb) {
                                     let badgeTitle = item.is_refund ? 'Refund Receipt added to Quickbook' : 'Sales Receipt added to Quickbook';
                                     actionCol = `<span class="badge-qb-merged" title="${badgeTitle}" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background-color: #28a745; color: #ffffff; font-size: 11px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); cursor: default;">
-                                        <i class="fa fa-plus"></i>
+                                        <i class="fa fa-check"></i>
                                     </span>`;
                                 } else {
                                     actionCol = `<input type="checkbox" class="payment_checkbox" value="${item.id}" data-order-id="${item.order_id}" data-is-refund="${item.is_refund ? 1 : 0}" style="cursor: pointer; width: 16px; height: 16px;">`;
                                 }
 
-                                let returnSubLabel = '';
-                                if (item.is_refund && item.return_no) {
-                                    returnSubLabel = item.return_url
-                                        ? `<div><a href="${item.return_url}" style="font-size: 10px; color: #DC2626; text-decoration: none;">${item.return_no}</a></div>`
-                                        : `<div style="font-size: 10px; color: #DC2626;">${item.return_no}</div>`;
-                                }
+                                // let returnSubLabel = '';
+                                // if (item.is_refund && item.return_no) {
+                                //     returnSubLabel = item.return_url
+                                //         ? `<div><a href="${item.return_url}" style="font-size: 10px; color: #DC2626; text-decoration: none;">${item.return_no}</a></div>`
+                                //         : `<div style="font-size: 10px; color: #DC2626;">${item.return_no}</div>`;
+                                // }
 
                                 let amountClass = item.is_refund ? ' refund-row-amount' : '';
 
@@ -390,16 +289,15 @@
                                         <a href="javascript:void(0);" class="text_link view-order" data-id="${item.order_id}">
                                             ${item.order_number}
                                         </a>
-                                        ${returnSubLabel}
                                     </td>
                                     <td scope="col" class="table_body_text_2">${item.sales_channel}</td>
                                     <td scope="col" class="table_body_text_2">${item.payment_method}</td>
-                                    <td scope="col" class="table_body_text_2${amountClass}" style="text-align: right;">${item.sub_total}</td>
+                                    <td scope="col" class="table_body_text_2" style="text-align: right;">${item.sub_total}</td>
                                     <td scope="col" class="table_body_text_2" style="text-align: right;">${item.shipping_fee}</td>
-                                    <td scope="col" class="table_body_text_2${amountClass}" style="text-align: right;">${item.tax}</td>
-                                    <td scope="col" class="table_body_text_2${amountClass}" style="text-align: right;">${item.invoice_total}</td>
+                                    <td scope="col" class="table_body_text_2" style="text-align: right;">${item.tax}</td>
+                                    <td scope="col" class="table_body_text_2" style="text-align: right;">${item.invoice_total}</td>
                                     <td scope="col" class="table_body_text_2" style="text-align: right;">${item.processing_fee}</td>
-                                    <td scope="col" class="table_body_text_2${amountClass}" style="text-align: right;">${item.paid_amount}</td>
+                                    <td scope="col" class="table_body_text_2" style="text-align: right;">${item.paid_amount}</td>
                                 </tr>`;
                                 tbody.append(tr);
                             });
@@ -420,15 +318,15 @@
                 let container = $('#pagination_container');
                 container.empty();
 
-                if (response.last_page <= 1) return;
+                if (!response.total) return;   // show the page box even when there is only 1 page
 
                 let html = '<ul class="pagination pagination-sm">';
 
                 // Prev button
                 if (response.current_page > 1) {
-                    html += `<li class="page-item"><a class="page-link" href="#" data-page="${response.current_page - 1}">&laquo;</a></li>`;
+                    html += `<li class="page-item"><a class="page-link" href="#" data-page="${response.current_page - 1}">&lsaquo;</a></li>`;
                 } else {
-                    html += `<li class="page-item disabled"><a class="page-link" href="#">&laquo;</a></li>`;
+                    html += `<li class="page-item disabled"><a class="page-link" href="#">&lsaquo;</a></li>`;
                 }
 
                 // Pages
@@ -442,9 +340,9 @@
 
                 // Next button
                 if (response.current_page < response.last_page) {
-                    html += `<li class="page-item"><a class="page-link" href="#" data-page="${response.current_page + 1}">&raquo;</a></li>`;
+                    html += `<li class="page-item"><a class="page-link" href="#" data-page="${response.current_page + 1}">&rsaquo;</a></li>`;
                 } else {
-                    html += `<li class="page-item disabled"><a class="page-link" href="#">&raquo;</a></li>`;
+                    html += `<li class="page-item disabled"><a class="page-link" href="#">&rsaquo;</a></li>`;
                 }
 
                 html += '</ul>';

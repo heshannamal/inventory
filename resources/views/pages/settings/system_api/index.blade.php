@@ -112,6 +112,56 @@
         border-radius: 4px !important;
         padding: 4px 10px !important;
     }
+    /* ===== System API  ===== */
+    .op-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
+    .rp-list { display: flex; flex-direction: column; min-height: calc(100vh - 150px); }
+    .rp-toolbar { padding-bottom: 10px; border-bottom: 1px solid #ECEDEE; }
+    .rp-count { font-size: 13px; color: #5C656D; }
+    .op-search { position: relative; width: 100%; max-width: 320px; margin: 0 auto; }
+    .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 14px; }
+    .op-search input { width: 100%; padding: 6px 6px 6px 22px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 13px; color: #14191D; }
+    .op-search input:focus { border-bottom-color: #47D6B6; }
+    .rp-table { margin: 0; }
+    .rp-table thead th { white-space: nowrap; vertical-align: middle; }
+    .rp-table td { white-space: nowrap; }
+    .rp-table tbody tr:hover { background: #FAFBFB; }
+    body .rp-table .table_header_text { font-size: 12px !important; padding: 10px 8px !important; }
+    body .rp-table .table_body_text_2 { font-size: 13px !important; padding: 9px 8px !important; }
+    .ns-key { display: inline-block; padding: 2px 10px; font-size: 11px; color: #5C656D; background: #F4F5F6; border: 1px solid #ECEDEE; border-radius: 12px; white-space: nowrap; }
+    .ns-users { display: inline-flex; align-items: center; gap: 5px; color: #8A9198; cursor: pointer; font-size: 12px; }
+    .ns-users:hover { color: #14191D; }
+    .ns-actions { display: inline-flex; align-items: center; }
+    .ns-actions .btn { padding: 0 6px !important; margin: 0 !important; line-height: 1; background: none !important; border: 0 !important; box-shadow: none !important; }
+    .ns-actions > * + * { border-left: 1px solid #E1E3E5 !important; }
+    body .ns-actions .btn.btn-sm.dummy-x, body .ns-actions .btn.btn-sm.text-white.edit { color: #8A9198 !important; background: none !important; }
+    body .ns-actions .btn.btn-sm.dummy-x:hover, body .ns-actions .btn.btn-sm.text-white.edit:hover { color: #14191D !important; background: none !important; }
+    body .ns-actions .btn.btn-sm.btn-danger.delete { color: #E5484D !important; }
+    .rp-footer { margin-top: auto; padding-top: 14px; }
+    .rp-showing { font-size: 12px; color: #8A9198; }
+    .ns-token { color: #8A9198; cursor: pointer; }
+    .ns-token:hover { color: #14191D; }
+
+    /* ===== Add / Edit System API popups (corner radius unchanged) ===== */
+    #addSystemApiModal .modal-dialog, #editSystemApiModal .modal-dialog { max-width: 420px; }
+    #addSystemApiModal .modal-header, #editSystemApiModal .modal-header { padding: 14px 20px; border-bottom: 1px solid #ECEDEE; }
+    #addSystemApiModal .modal-title, #editSystemApiModal .modal-title { font-size: 18px !important; color: #14191D; }
+    #addSystemApiModal .btn-close, #editSystemApiModal .btn-close { font-size: 11px !important; }
+    #addSystemApiModal .modal-body, #editSystemApiModal .modal-body { padding: 14px 20px 4px; }
+    #addSystemApiModal .modal-body .col-md-12.mb-3, #editSystemApiModal .modal-body .col-md-12.mb-3 { margin-bottom: 12px !important; }
+    #addSystemApiModal .form-label, #editSystemApiModal .form-label { margin-bottom: 4px; font-size: 12px !important; color: #333F48; }
+    #addSystemApiModal .form-control, #editSystemApiModal .form-control { padding: 5px 10px; font-size: 13px !important; color: #14191D; border: 1px solid #D6D8DA; border-radius: 4px !important; box-shadow: none; }
+    #addSystemApiModal input.form-control, #editSystemApiModal input.form-control, #addSystemApiModal select.form-control, #editSystemApiModal select.form-control { height: 30px; }
+    #addSystemApiModal textarea.form-control, #editSystemApiModal textarea.form-control { min-height: 64px; }
+    #addSystemApiModal .form-control:focus, #editSystemApiModal .form-control:focus { border-color: #47D6B6; }
+    #addSystemApiModal .input-group, #editSystemApiModal .input-group { gap: 6px; flex-wrap: nowrap; }
+    #addSystemApiModal .btn-green-generate, #editSystemApiModal .btn-green-generate {
+        height: 30px; padding: 0 10px !important; font-size: 11px !important; text-transform: uppercase; white-space: nowrap;
+        color: #8A9198 !important; background: #F4F5F6 !important; border: 1px solid #D6D8DA !important; border-radius: 4px !important;
+    }
+    #addSystemApiModal .btn-green-generate:hover, #editSystemApiModal .btn-green-generate:hover { color: #14191D !important; border-color: #B3B3B3 !important; }
+    #addSystemApiModal .modal-footer, #editSystemApiModal .modal-footer { padding: 8px 20px 16px; border-top: 0; gap: 8px; justify-content: flex-end !important; }
+    #addSystemApiModal .modal-footer > *, #editSystemApiModal .modal-footer > * { margin: 0; }
+    #addSystemApiModal .modal-footer .gray_button, #editSystemApiModal .modal-footer .gray_button, #addSystemApiModal .modal-footer .green_button, #editSystemApiModal .modal-footer .green_button { padding: 7px 18px !important; }
 </style>
 
 @section('topic')
@@ -126,52 +176,56 @@
   </a>
 @endsection
 
-<div class="col-lg-12" style="">
-    <div class="card main_filter_card" style="padding: 10px;" >
-        <div class="row" style="display: flex; align-items: center; gap: 6px; margin: unset; padding-bottom: 10px; border-bottom: 1px solid #D6D8DA;">
-            <div class="col-auto">
-                <span class="font_13_gray">{{ count($systemApis) }} Total System API</span>
-            </div>
-            <div class="col-auto ml-auto" style="padding: unset;">
-                <div class="row" style="margin: unset;">
-                    <div class="col-auto">
-                        @can('create system api')
-                            <button type="button" class="green_button text-white" data-bs-toggle="modal" data-bs-target="#addSystemApiModal">
-                                Add System API
-                            </button>
-                        @endcan
-                    </div>
-                </div>
+<div class="op-card rp-list">
+    <div class="row g-2 align-items-center rp-toolbar">
+        <div class="col-6 col-md-3">
+            <span class="rp-count">{{ count($systemApis) }} Total System API</span>
+        </div>
+        <div class="col-12 col-md-6 order-3 order-md-2">
+            <div class="op-search">
+                <i class="fa fa-search"></i>
+                <input type="search" id="system_api_search" placeholder="Search by name, key or description" autocomplete="off">
             </div>
         </div>
+        <div class="col-6 col-md-3 order-2 order-md-3 text-end">
+            @can('create system api')
+                <button type="button" class="green_button text-white" data-bs-toggle="modal" data-bs-target="#addSystemApiModal">
+                    <i class="fa fa-plus"></i> Add System API
+                </button>
+            @endcan
+        </div>
+    </div>
 
-        <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-            <table class="table align-items-center" id="system_api_table" style="min-width: 100%;">
-                <thead style="background-color: #717070;">
+    <div class="recent_order" style="padding-top: 14px; overflow-x: auto; width: 100%;">
+        <table class="table align-items-center rp-table" id="system_api_table" style="min-width: 100%;">
+            <thead>
+                <tr>
                     <th scope="col" class="table_header_text">Name</th>
-                    <th scope="col" class="table_header_text">Api Key</th>
-                    <th scope="col" class="table_header_text">Api Token</th>
+                    <th scope="col" class="table_header_text">API Key</th>
+                    <th scope="col" class="table_header_text text-center">View API Token</th>
                     <th scope="col" class="table_header_text">Description</th>
-                    <th scope="col" class="table_header_text">Status</th>
+                    <th scope="col" class="table_header_text text-center" style="width: 110px;">Status</th>
                     @if (Gate::check('edit system api') || Gate::check('delete system api'))
-                        <th scope="col" class="table_header_text td-action">Action</th>
+                        <th scope="col" class="table_header_text td-action text-center" style="width: 110px;">Actions</th>
                     @endif
-                </thead>
+                </tr>
+            </thead>
 
-                <tbody id="system_api_table_body">
-                    @foreach ($systemApis as $systemApi)
-                        <tr style="border-bottom: 1px solid #DEDEDE;">
-                            <td scope="col" class="table_body_text_2" style="font-weight: 500;">{{ $systemApi->name }}</td>
-                            <td scope="col" class="table_body_text_2"><code>{{ $systemApi->api_key }}</code></td>
-                            <td scope="col" class="table_body_text_2">
-                                <span class="view_token" data-token="{{ $systemApi->api_token }}"><i class="fa fa-file-code-o" style="color:#3a82ad;cursor:pointer"></i><span  class="mx-1" style="color:#3a82ad;cursor:pointer">view</span></span>
-                            </td>
-                            <td scope="col" class="table_body_text_2" title="{{ $systemApi->description }}">{{ \Illuminate\Support\Str::limit($systemApi->description, 40) ?? '-' }}</td>
-                            <td scope="col" class="table_body_text_2">
-                                <input type="checkbox" class="togelcheck changeStatus" data-id="{{ $systemApi->id }}" {{ $systemApi->is_active ? 'checked' : '' }} />
-                            </td>
-                            @if (Gate::check('edit system api') || Gate::check('delete system api'))
-                                <td scope="col" class="table_body_text_2 td-action">
+            <tbody id="system_api_table_body">
+                @foreach ($systemApis as $systemApi)
+                    <tr class="et-row" style="border-bottom: 1px solid #ECEDEE;">
+                        <td scope="col" class="table_body_text_2" style="font-weight: 500;">{{ $systemApi->name }}</td>
+                        <td scope="col" class="table_body_text_2"><span class="ns-key">{{ $systemApi->api_key }}</span></td>
+                        <td scope="col" class="table_body_text_2 text-center">
+                            <span class="view_token ns-token" data-token="{{ $systemApi->api_token }}" title="View API Token"><i class="fa-solid fa-key"></i></span>
+                        </td>
+                        <td scope="col" class="table_body_text_2" title="{{ $systemApi->description }}">{{ \Illuminate\Support\Str::limit($systemApi->description, 60) ?? '-' }}</td>
+                        <td scope="col" class="table_body_text_2 text-center">
+                            <input type="checkbox" class="togelcheck changeStatus" data-id="{{ $systemApi->id }}" {{ $systemApi->is_active ? 'checked' : '' }} />
+                        </td>
+                        @if (Gate::check('edit system api') || Gate::check('delete system api'))
+                            <td scope="col" class="table_body_text_2 td-action text-center">
+                                <span class="ns-actions">
                                     @can('edit system api')
                                         <button type="button" class="btn btn-sm btn-info text-white edit" title="Edit" value="{{ $systemApi->id }}">
                                             <i class="fas fa-pencil-alt"></i>
@@ -182,13 +236,20 @@
                                             <i class="fas fa-trash-alt"></i>
                                         </button>
                                     @endcan
-                                </td>
-                            @endif
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+                                </span>
+                            </td>
+                        @endif
+                    </tr>
+                @endforeach
+                <tr id="system_api_no_match" style="display: none;">
+                    <td colspan="6" class="table_body_text_2 text-center p-3">No system API found</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="rp-footer">
+        <span class="rp-showing" id="system_api_showing">Showing {{ count($systemApis) ? 1 : 0 }} - {{ count($systemApis) }} of {{ count($systemApis) }} results</span>
     </div>
 </div>
 
@@ -197,6 +258,22 @@
 @include('pages.settings.system_api.view_api_token')
 
 <script>
+    // Search: filters the rows on this page
+    $('#system_api_search').on('input', function () {
+        const term = $(this).val().toLowerCase().trim();
+        const rows = $('#system_api_table_body .et-row');
+        let shown = 0;
+        rows.each(function () {
+            const match = !term || $(this).text().toLowerCase().indexOf(term) !== -1;
+            $(this).toggle(match);
+            if (match) shown++;
+        });
+        $('#system_api_no_match').toggle(rows.length > 0 && shown === 0);
+        $('#system_api_showing').text(term
+            ? 'Showing ' + shown + ' of ' + rows.length + ' results'
+            : 'Showing ' + (rows.length ? 1 : 0) + ' - ' + rows.length + ' of ' + rows.length + ' results');
+    });
+
     $('body').on('change', '.changeStatus', function(){
         console.log('change');
 

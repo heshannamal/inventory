@@ -55,75 +55,55 @@
         #pagination_container .page-link { color: #5C656D; font-size: 13px; }
         #pagination_container .active .page-link { background: #47D6B6; border-color: #47D6B6; color: #fff; }
 
-        /* ===== Filters fit on ONE line, no scrollbar: dropdown chips share the width and shrink ===== */
-        .op-filters { flex-wrap: nowrap !important; overflow: hidden !important; }
-        .op-filters .op-chip { flex: 1 1 0; min-width: 0; overflow: hidden; }
-        .op-filters .op-chip:has(input[type="date"]) { flex: 0 0 auto; }          /* dates keep their full width */
-        .op-filters .op-chip select { flex: 1 1 auto; min-width: 48px; width: 100%; max-width: none !important; text-overflow: ellipsis; overflow: hidden; }   /* always room for "All" */
-        .op-filters .op-chip { min-width: max-content; }   /* a chip never shrinks smaller than its label + short value */
-        .op-filters .op-chip:has(select) { min-width: min-content; }   /* shrink, but never below: label + "All" */
-        .op-filters .op-chip input[type="date"] { width: 104px; min-width: 104px; }   /* compact dates: no extra empty space */
-        .op-filters #clear_filters, .op-filters #clear_filters_container, .op-filters .sa-clear { flex: 0 0 auto; position: static !important; margin-left: 8px; }
-        @media (max-width: 1400px) {
-            .op-filters { gap: 6px !important; }
-            .op-filters .op-chip { padding: 4px 9px; font-size: 12px; }
-            .op-filters .op-chip input, .op-filters .op-chip select { font-size: 12px; }
-            .op-filters #clear_filters, .op-filters #clear_filters_btn, .op-filters .sa-clear { font-size: 12px !important; }
+        /* ===== Filters: label on top, field below (fits every screen size) ===== */
+        .op-filters { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) auto; gap: 10px 12px !important; align-items: end; }
+        .op-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .op-field > label { margin: 0; font-size: 12px; font-weight: 600; color: #5C656D; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .op-field input, .op-field select {
+            width: 100%; height: 34px; padding: 0 10px; border: 1px solid #D6D8DA; border-radius: 6px;
+            background-color: #fff; font-size: 13px; color: #14191D; outline: 0; cursor: pointer;
         }
-        /* Tablets and phones: wrap neatly into rows instead */
-        @media (max-width: 991.98px) {
-            .op-filters { flex-wrap: wrap !important; }
-            .op-filters .op-chip, .op-filters .op-chip:has(input[type="date"]) { flex: 1 1 calc(33.33% - 6px); }
+        .op-field select {
+            appearance: none; padding-right: 28px; text-overflow: ellipsis;
+            background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E") right 10px center / 10px no-repeat;
         }
-        @media (max-width: 575.98px) {
-            .op-filters .op-chip, .op-filters .op-chip:has(input[type="date"]) { flex: 1 1 calc(50% - 6px); }
+        .op-field input:focus, .op-field select:focus { border-color: #47D6B6; }
+        .op-filters #clear_filters {
+            display: inline-flex; align-items: center; justify-content: center; height: 34px; margin: 0 !important; padding: 0 12px !important;
+            border: 1px solid #D6D8DA !important; border-radius: 6px !important; background: #fff !important; font-size: 12px !important; white-space: nowrap;
         }
-
-        @media (max-width: 1440px) {
-            .op-filters .op-chip input[type="date"] { width: 96px; min-width: 96px; }
-            .op-filters .op-chip select { min-width: 44px; }
-        }
-        /* Too narrow for one line: wrap neatly instead of cutting words off */
+        .op-filters #clear_filters:hover { border-color: #E5484D !important; color: #E5484D !important; }
+        /* small laptops / tablets: 3 per row, Clear Filters on its own line at the right */
         @media (max-width: 1199.98px) {
-            .op-filters { flex-wrap: wrap !important; }
-            .op-filters .op-chip:has(select) { flex: 0 0 auto; }
+            .op-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .op-filters #clear_filters { grid-column: 1 / -1; justify-self: end; }
         }
-
-        /* Laptop screens: Clear Filters becomes a small round "x" so the whole row fits on one line */
-        @media (max-width: 1440px) {
-            .op-filters { gap: 5px !important; }
-            .op-filters .op-chip { padding: 4px 8px; }
-            .op-filters .op-chip select { padding-right: 12px; background-size: 8px; }
-            .op-filters .op-clear-text { display: none; }
-            .op-filters #clear_filters, .op-filters #clear_filters_btn, .op-filters .sa-clear {
-                display: inline-flex !important; align-items: center; justify-content: center;
-                width: 28px; height: 28px; margin-left: 4px !important; padding: 0 !important;
-                border: 1px solid #E1E3E5 !important; border-radius: 50% !important; background: #F4F5F6 !important;
-            }
-            .op-filters #clear_filters i, .op-filters #clear_filters_btn i, .op-filters .sa-clear i { margin: 0 !important; }
-            .op-filters #clear_filters:hover, .op-filters #clear_filters_btn:hover, .op-filters .sa-clear:hover { border-color: #E5484D !important; }
-        }
+        /* phones: 2 per row, then 1 per row */
+        @media (max-width: 767.98px) { .op-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 479.98px) { .op-filters { grid-template-columns: 1fr; } .op-filters #clear_filters { justify-self: stretch; } }
     </style>
 
-    {{-- ===== Filters ===== --}}
-    <div class="op-card op-filters d-flex align-items-center gap-2">
-        <label class="op-chip" for="start_date">
-            Start Date | <input type="date" id="start_date" name="start_date">
-        </label>
-        <label class="op-chip" for="end_date">
-            End Date | <input type="date" id="end_date" name="end_date">
-        </label>
-        <label class="op-chip" for="sales_channel">
-            Sales Channel |
+    {{-- ===== Filters: label on top, field below ===== --}}
+    <div class="op-card op-filters">
+        <div class="op-field">
+            <label for="start_date">Start Date</label>
+            <input type="date" id="start_date" name="start_date">
+        </div>
+        <div class="op-field">
+            <label for="end_date">End Date</label>
+            <input type="date" id="end_date" name="end_date">
+        </div>
+        <div class="op-field">
+            <label for="sales_channel">Sales Channel</label>
             <select id="sales_channel">
                 <option value="all">All</option>
                 @foreach ($salesChannels as $salesChannel)
                     <option value="{{ $salesChannel->id }}">{{ $salesChannel->name }}</option>
                 @endforeach
             </select>
-        </label>
-        <label class="op-chip" for="payment_status">
-            Payment Status |
+        </div>
+        <div class="op-field">
+            <label for="payment_status">Payment Status</label>
             <select id="payment_status">
                 <option value="all">All</option>
                 <option value="0">Not Paid</option>
@@ -131,27 +111,27 @@
                 <option value="2">Partially Paid</option>
                 <option value="3">Refunded</option>
             </select>
-        </label>
-        <label class="op-chip" for="status">
-            Order Status |
+        </div>
+        <div class="op-field">
+            <label for="status">Order Status</label>
             <select id="status">
                 <option value="all">All</option>
                 <option value="0">Unfulfilled</option>
                 <option value="1">Fulfilled</option>
             </select>
-        </label>
-        <label class="op-chip" for="delivery_method">
-            Delivery Method |
+        </div>
+        <div class="op-field">
+            <label for="delivery_method">Delivery Method</label>
             <select id="delivery_method">
                 <option value="all">All</option>
                 @foreach ($shippingMethods as $method)
                     <option value="{{ $method->id }}">{{ $method->name }}</option>
                 @endforeach
             </select>
-        </label>
+        </div>
 
         <button type="button" id="clear_filters" title="Clear Filters"
-            class="btn btn-link link_btn p-0 ms-auto text-dark text-uppercase fw-bold text-decoration-none">
+            class="btn btn-link link_btn text-dark text-uppercase fw-bold text-decoration-none">
             <i class="fa-solid fa-xmark me-1"></i><span class="op-clear-text">Clear Filters</span>
         </button>
     </div>

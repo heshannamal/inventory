@@ -8,6 +8,7 @@
             <form id="addSubProductForm" method="POST" action="{{ route('sales_channel.sub_products.store', $salesChannel->id) }}">
                 @csrf
                 <div class="modal-body">
+                    <div class="sp-help">Select a sub-product to add to the {{ $salesChannel->name }}</div>
                     <div class="row">
                         <div class="col-md-12">
                             <div class="form-group">
@@ -19,9 +20,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer justify-content-center">
-                    <button type="submit" class="btn btn-primary">Add Sub Product</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <div class="modal-footer">
+                    <button type="button" class="gray_button" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="green_button">Add Sub Product</button>
                 </div>
             </form>
         </div>

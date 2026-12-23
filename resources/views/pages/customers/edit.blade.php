@@ -1,70 +1,64 @@
 <!-- Modal -->
-<div class="modal fade" id="editCustomerModal" tabindex="-1" aria-labelledby="editCustomerModalLabel" aria-hidden="true">
+<div class="modal fade cm-modal" id="editCustomerModal" tabindex="-1" aria-labelledby="editCustomerModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="border-radius: 10px;">
+        <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="editCustomerModalLabel" style="font-size: 17px;">Edit Customer Details</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="font-size: 13px;"></button>
+                <h5 class="modal-title" id="editCustomerModalLabel">Edit Customer Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editCustomerForm" method="POST" action="">
                 @csrf
                 <div class="modal-body">
                     @if ($canSelectInventoryType)
-                        <div class="row">
-                            <div class="col-md-12 mb-3">
-                                <span style="font-size: 15px; font-weight: 600;">Inventory Information</span>
-                            </div>
-                        </div>
-                        <div class="row m-0">
-                            <div class="col-md-6 ps-0">
-                                <div class="form-group">
-                                    <label for="edit_inventory_id" class="form-label" style="font-size: 13px;">Inventory Type</label>
-                                    <select class="form-control" name="inventory_id" id="edit_inventory_id" style="font-size: 12px;">
-                                        <option value="">Select an Inventory</option>
-                                        @foreach ($inventoryTypes as $inventoryType)
-                                            <option value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
+                        <div class="cm-section" style="font-weight: 600;">Inventory Information</div>
+                        <div class="form-group">
+                            <label for="edit_inventory_id" class="form-label">Inventory Type</label>
+                            <select class="form-control" name="inventory_id" id="edit_inventory_id">
+                                <option value="">Select an Inventory</option>
+                                @foreach ($inventoryTypes as $inventoryType)
+                                    <option value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     @endif
 
-                    <div class="row">
-                        <div class="col-md-12 mb-3">
-                            <span style="font-size: 15px; font-weight: 600;">Contact Information</span>
-                        </div>
-                    </div>
-                    <div class="row m-0">
-                        <div class="col-md-6 ps-0">
+                    <div class="cm-section" style="font-weight: 600;">Customers Information</div>
+                    <div class="row g-2">
+                        <div class="col-6">
                             <div class="form-group">
-                                <label for="edit_first_name" class="form-label" style="font-size: 13px;">First Name</label>
-                                <input type="text" class="form-control" id="edit_first_name" name="first_name" style="font-size: 12px;">
+                                <label for="edit_first_name" class="form-label">First Name</label>
+                                <input type="text" class="form-control" id="edit_first_name" name="first_name">
                             </div>
                         </div>
-                        <div class="col-md-6 pe-0">
+                        <div class="col-6">
                             <div class="form-group">
-                                <label for="edit_last_name" class="form-label" style="font-size: 13px;">Last Name</label>
-                                <input type="text" class="form-control" id="edit_last_name" name="last_name" style="font-size: 12px;">
+                                <label for="edit_last_name" class="form-label">Last Name</label>
+                                <input type="text" class="form-control" id="edit_last_name" name="last_name">
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label for="edit_customer_email" class="form-label">Email</label>
+                                <input type="text" class="form-control" id="edit_customer_email" name="email">
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label for="edit_phone_number" class="form-label">Phone Number</label>
+                                <input type="tel" id="edit_phone_number" name="phone_number" class="form-control">
                             </div>
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-md-12">
+
+                    <div class="cm-section" style="font-weight: 600;">Delivery Address</div>
+                    <div class="row g-2">
+                        <div class="col-12">
                             <div class="form-group">
-                                <label for="edit_customer_email" class="form-label" style="font-size: 13px;">Email</label>
-                                <input type="text" class="form-control" id="edit_customer_email" name="email" style="font-size: 12px;">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row m-0">
-                        <div class="col-md-6 ps-0">
-                            <div class="form-group">
-                                <label for="edit_country_id" class="form-label" style="font-size: 13px;">Country</label>
+                                <label for="edit_country_id" class="form-label">Country</label>
                                 <input type="hidden" id="edit_country" name="country">
                                 <input type="hidden" id="edit_country_code" name="country_code">
                                 <input type="hidden" id="edit_dial_code" name="dial_code">
-                                <select class="form-control" id="edit_country_id" name="country_id" style="font-size: 12px; width: 100%;">
+                                <select class="form-control" id="edit_country_id" name="country_id" style="width: 100%;">
                                     <option value=""></option>
                                     @foreach ($countries as $country)
                                         <option value="{{ $country->id }}"
@@ -77,57 +71,41 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="col-md-6 pe-0">
+                        <div class="col-12">
                             <div class="form-group">
-                                <label for="edit_phone_number" class="form-label" style="font-size: 13px;">Phone Number</label>
-                                <input type="tel" id="edit_phone_number" name="phone_number" class="form-control" style="font-size: 12px;">
+                                <label for="edit_address" class="form-label">Address</label>
+                                <input type="text" class="form-control" id="edit_address" name="address">
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label for="edit_street" class="form-label">Street, apartment, suite, etc. (optional)</label>
+                                <input type="text" class="form-control" id="edit_street" name="street">
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-group">
+                                <label for="edit_city" class="form-label">City</label>
+                                <input type="text" class="form-control" id="edit_city" name="city">
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-group">
+                                <label for="edit_state" class="form-label">State</label>
+                                <input type="text" class="form-control" id="edit_state" name="state">
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label for="edit_postal_code" class="form-label">Postal Code</label>
+                                <input type="text" class="form-control" id="edit_postal_code" name="postal_code">
                             </div>
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-md-12 mb-3">
-                            <span style="font-size: 15px; font-weight: 600;">Delivery Address</span>
-                        </div>
-                    </div>
-                    <div class="row m-0">
-                        <div class="col-md-12 p-0">
-                            <div class="form-group">
-                                <label for="edit_address" class="form-label" style="font-size: 13px;">Address</label>
-                                <input type="text" class="form-control" id="edit_address" name="address" style="font-size: 12px;">
-                            </div>
-                        </div>
-                        <div class="col-md-12 p-0">
-                            <div class="form-group">
-                                <label for="edit_street" class="form-label" style="font-size: 13px;">Street, apartment, suite, etc. (optional)</label>
-                                <input type="text" class="form-control" id="edit_street" name="street" style="font-size: 12px;">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row m-0">
-                        <div class="col-md-6 ps-0">
-                            <div class="form-group">
-                                <label for="edit_city" class="form-label" style="font-size: 13px;">City</label>
-                                <input type="text" class="form-control" id="edit_city" name="city" style="font-size: 12px;">
-                            </div>
-                        </div>
-                        <div class="col-md-6 pe-0">
-                            <div class="form-group">
-                                <label for="edit_state" class="form-label" style="font-size: 13px;">State</label>
-                                <input type="text" class="form-control" id="edit_state" name="state" style="font-size: 12px;">
-                            </div>
-                        </div>
-                        <div class="col-md-6 ps-0">
-                            <div class="form-group">
-                                <label for="edit_postal_code" class="form-label" style="font-size: 13px;">Postal Code</label>
-                                <input type="text" class="form-control" id="edit_postal_code" name="postal_code" style="font-size: 12px;">
-                            </div>
-                        </div>
-                    </div>
-
                 </div>
-                <div class="modal-footer justify-content-center">
-                    <button type="submit" class="btn btn-primary">Update Customer</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <div class="modal-footer">
+                    <button type="button" class="gray_button" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="green_button">Update Customer</button>
                 </div>
             </form>
         </div>

@@ -86,11 +86,58 @@
         border-radius: 4px !important;
         padding: 4px 10px !important;
     }
+    /* ===== Sub Products  ===== */
+    .op-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
+    .rp-list { display: flex; flex-direction: column; min-height: calc(100vh - 150px); }
+    .rp-toolbar { padding-bottom: 10px; border-bottom: 1px solid #ECEDEE; }
+    .rp-count { font-size: 13px; color: #5C656D; }
+    .op-search { position: relative; width: 100%; max-width: 320px; margin: 0 auto; }
+    .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 14px; }
+    .op-search input { width: 100%; padding: 6px 6px 6px 22px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 13px; color: #14191D; }
+    .op-search input:focus { border-bottom-color: #47D6B6; }
+    .rp-table { margin: 0; }
+    .rp-table thead th { white-space: nowrap; vertical-align: middle; }
+    .rp-table tbody tr:hover { background: #FAFBFB; }
+    body .rp-table .table_header_text { font-size: 12px !important; padding: 10px 8px !important; }
+    body .rp-table .table_body_text_2 { font-size: 13px !important; padding: 9px 8px !important; }
+    /* Actions: gray pencil | red bin */
+    .ug-actions { display: inline-flex; align-items: center; }
+    .ug-actions .btn { padding: 0 6px !important; line-height: 1; background: none !important; border: 0 !important; box-shadow: none !important; }
+    .ug-actions .edit { color: #8A9198 !important; }
+    .ug-actions .edit:hover { color: #14191D !important; }
+    .ug-actions .delete { color: #E5484D !important; }
+    .ug-actions .edit + .delete { border-left: 1px solid #E1E3E5 !important; }
+    .rp-footer { margin-top: auto; padding-top: 14px; }
+    .rp-showing { font-size: 12px; color: #8A9198; }
+
+    .sp-sep { color: #D0D3D6; margin: 0 10px; }
+    .sp-channel { color: #5C656D; font-size: 0.8em; }
+
+    /* ===== Popups (corner radius unchanged) ===== */
+    #addSubProductModal .modal-dialog, #editSubProductModal .modal-dialog { max-width: 420px; }
+    #addSubProductModal .modal-header, #editSubProductModal .modal-header { padding: 14px 20px; border-bottom: 1px solid #ECEDEE; }
+    #addSubProductModal .modal-title, #editSubProductModal .modal-title { font-size: 18px !important; color: #14191D; }
+    #addSubProductModal .btn-close, #editSubProductModal .btn-close { font-size: 11px !important; }
+    #addSubProductModal .modal-body, #editSubProductModal .modal-body { padding: 14px 20px 4px; }
+    #addSubProductModal .form-group, #editSubProductModal .form-group { margin-bottom: 12px; }
+    #addSubProductModal .form-label, #editSubProductModal .form-label { margin-bottom: 4px; font-size: 12px !important; color: #333F48; }
+    #addSubProductModal .form-control, #editSubProductModal .form-control { padding: 5px 10px; font-size: 13px !important; color: #14191D; border: 1px solid #D6D8DA; border-radius: 4px; box-shadow: none; }
+    #addSubProductModal input.form-control, #editSubProductModal input.form-control { height: 30px; }
+    #addSubProductModal textarea.form-control, #editSubProductModal textarea.form-control { min-height: 64px; }
+    #addSubProductModal .form-control:focus, #editSubProductModal .form-control:focus { border-color: #47D6B6; }
+    #addSubProductModal .select2-container .select2-selection--single, #editSubProductModal .select2-container .select2-selection--single { height: 30px; border: 1px solid #D6D8DA; border-radius: 4px; }
+    #addSubProductModal .select2-container .select2-selection--single .select2-selection__rendered, #editSubProductModal .select2-container .select2-selection--single .select2-selection__rendered { line-height: 28px; font-size: 13px; padding-left: 10px; }
+    #addSubProductModal .select2-container .select2-selection--single .select2-selection__arrow, #editSubProductModal .select2-container .select2-selection--single .select2-selection__arrow { height: 28px; }
+    #addSubProductModal .modal-footer, #editSubProductModal .modal-footer { padding: 8px 20px 16px; border-top: 0; gap: 8px; justify-content: flex-end !important; }
+    #addSubProductModal .modal-footer > *, #editSubProductModal .modal-footer > * { margin: 0; }
+    #addSubProductModal .modal-footer .gray_button, #editSubProductModal .modal-footer .gray_button, #addSubProductModal .modal-footer .green_button, #editSubProductModal .modal-footer .green_button { padding: 7px 18px !important; }
+    .sp-help { margin-bottom: 10px; font-size: 13px; color: #5C656D; }
+    #addSubProductModal .modal-body { min-height: 200px; }
 </style>
 
 @section('topic')
     <div>
-        <span class="top_topic_text">Sub Products - {{ $salesChannel->name }}</span>
+        <span class="top_topic_text">Sub Products<span class="sp-sep">|</span><span class="sp-channel">{{ $salesChannel->name }}</span></span>
         {{-- <a href="{{ route('sales_channel.index') }}" class="btn btn-sm btn-secondary" style="margin-left: 10px;">
             <i class="fas fa-arrow-left"></i> Back to Sales Channels
         </a> --}}
@@ -103,56 +150,52 @@
   </a>
 @endsection
 
-<div class="col-lg-12" style="">
-    <div class="card main_filter_card" style="padding: 10px;" >
-        <div class="row" style="display: flex; align-items: center; gap: 6px; margin: unset; padding-bottom: 10px; border-bottom: 1px solid #D6D8DA;">
-            {{-- <div class="col-auto">
-                <span class="font_13_gray">{{ count($subProducts) }} Sub Product(s)</span>
-            </div> --}}
-            {{-- <div class="col-auto" style="padding: unset;">
-                    <div class="row" style="margin: unset;">
-                        <div class="col-auto">
-                            <a href="{{ route('sales_channel.index') }}" class="gray_button" style="text-decoration: none;">Back to Sales Channels</a>
-                        </div>
-                    </div>
-                </div> --}}
-            <div class="col-auto ml-auto" style="padding: unset;">
-                @can('create sales channel sub product')
-                <div class="row" style="margin: unset;">
-                    <div class="col-auto">
-                        <button type="button" class="green_button add_btn" data-bs-toggle="modal" data-bs-target="#addSubProductModal">
-                            Add Sub Product
-                        </button>
-                    </div>
-                </div>
-                @endcan
-            </div>
-
+<div class="op-card rp-list">
+    <div class="row g-2 align-items-center rp-toolbar">
+        <div class="col-6 col-md-3">
+            <span class="rp-count">{{ count($subProducts) }} Total Sub Products</span>
         </div>
+        <div class="col-12 col-md-6 order-3 order-md-2">
+            <div class="op-search">
+                <i class="fa fa-search"></i>
+                <input type="text" id="sub_product_search" placeholder="Product Search">
+            </div>
+        </div>
+        <div class="col-6 col-md-3 order-2 order-md-3 text-end">
+            @can('create sales channel sub product')
+                <button type="button" class="green_button add_btn" data-bs-toggle="modal" data-bs-target="#addSubProductModal">
+                    <i class="fa fa-plus"></i> Add Sub Product
+                </button>
+            @endcan
+        </div>
+    </div>
 
-        <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-            <table class="table align-items-center" id="recent_pending_table" style="min-width: 100%;">
-                <thead style="background-color: #717070;">
-                    <th scope="col" class="table_header_text">Sub Product No</th>
+    <div class="recent_order" style="padding-top: 14px; overflow-x: auto; width: 100%;">
+        <table class="table align-items-center rp-table" id="recent_pending_table" style="min-width: 100%;">
+            <thead>
+                <tr>
+                    <th scope="col" class="table_header_text" style="width: 25%;">Sub Product No</th>
                     <th scope="col" class="table_header_text">Product Name</th>
                     @if (Gate::check('edit sales channel sub product') || Gate::check('delete sales channel sub product'))
-                    <th scope="col" class="table_header_text">Action</th>
+                    <th scope="col" class="table_header_text" style="width: 110px; text-align: center;">Actions</th>
                     @endif
-                </thead>
+                </tr>
+            </thead>
 
-                <tbody id="pending_orders">
-                    @foreach ($subProducts as $subProductItem)
-                        @php
-                            $subProduct = \App\Models\SubProduct::find($subProductItem->sub_product_id);
-                        @endphp
-                        <tr style="border-bottom: 1px solid #DEDEDE;">
-                            <td scope="col" class="table_body_text_2">{{ $subProduct ? $subProduct->sub_product_no : 'N/A' }}</td>
-                            <td scope="col" class="table_body_text_2">{{ $subProduct ? ($subProduct->product_name ?? 'N/A') : 'N/A' }}</td>
-                            {{-- <td scope="col" class="table_body_text_2">
-                                <input type="checkbox" class="togelcheck changeStatus" data-id="{{ $subProductItem->id }}"{{ $subProductItem->is_active == 1 ? 'checked' : '' }} />
-                            </td> --}}
-                            @if (Gate::check('edit sales channel sub product') || Gate::check('delete sales channel sub product'))
-                            <td scope="col" class="table_body_text_2">
+            <tbody id="pending_orders">
+                @foreach ($subProducts as $subProductItem)
+                    @php
+                        $subProduct = \App\Models\SubProduct::find($subProductItem->sub_product_id);
+                    @endphp
+                    <tr class="ug-row" style="border-bottom: 1px solid #ECEDEE;">
+                        <td scope="col" class="table_body_text_2">{{ $subProduct ? $subProduct->sub_product_no : 'N/A' }}</td>
+                        <td scope="col" class="table_body_text_2">{{ $subProduct ? ($subProduct->product_name ?? 'N/A') : 'N/A' }}</td>
+                        {{-- <td scope="col" class="table_body_text_2">
+                            <input type="checkbox" class="togelcheck changeStatus" data-id="{{ $subProductItem->id }}"{{ $subProductItem->is_active == 1 ? 'checked' : '' }} />
+                        </td> --}}
+                        @if (Gate::check('edit sales channel sub product') || Gate::check('delete sales channel sub product'))
+                        <td scope="col" class="table_body_text_2" style="text-align: center;">
+                            <span class="ug-actions">
                                 {{-- <button type="button" class="btn btn-sm btn-info edit" title="Edit" value="{{ $subProductItem->id }}">
                                     <i class="fas fa-pencil-alt"></i>
                                 </button> --}}
@@ -161,14 +204,20 @@
                                     <i class="fas fa-trash-alt"></i>
                                 </button>
                                 @endcan
-                            </td>
-                            @endif
-                        </tr>
-                    @endforeach
-                </tbody>
+                            </span>
+                        </td>
+                        @endif
+                    </tr>
+                @endforeach
+                <tr id="sub_products_no_match" style="display: none;">
+                    <td colspan="3" class="table_body_text_2 text-center p-3">No sub products found</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
 
-            </table>
-        </div>
+    <div class="rp-footer">
+        <span class="rp-showing" id="sub_products_showing">Showing {{ count($subProducts) ? 1 : 0 }} - {{ count($subProducts) }} of {{ count($subProducts) }} results</span>
     </div>
 </div>
 
@@ -181,6 +230,22 @@
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <script>
+
+    // Product Search: filters the rows on this page
+    $('#sub_product_search').on('input', function () {
+        const term = $(this).val().toLowerCase().trim();
+        const rows = $('#pending_orders .ug-row');
+        let shown = 0;
+        rows.each(function () {
+            const match = !term || $(this).text().toLowerCase().indexOf(term) !== -1;
+            $(this).toggle(match);
+            if (match) shown++;
+        });
+        $('#sub_products_no_match').toggle(rows.length > 0 && shown === 0);
+        $('#sub_products_showing').text(term
+            ? 'Showing ' + shown + ' of ' + rows.length + ' results'
+            : 'Showing ' + (rows.length ? 1 : 0) + ' - ' + rows.length + ' of ' + rows.length + ' results');
+    });
     // Initialize Select2 for sub product
     $('#sub_product_id').select2({
         dropdownParent: $('#addSubProductModal'),

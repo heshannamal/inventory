@@ -1375,7 +1375,7 @@
                 <input
                     type="hidden"
                     name="discount_class"
-                    value="{{ $salesReceiptData['discount_class'] ?? 'Encore Clothing:Team Sales' }}"
+                    value="{{ $salesReceiptData['discount_class'] ?? 'Encore Clothing' }}"
                 >
 
                 <div class="qb-receipt-header">
@@ -2677,7 +2677,7 @@
                         type="text"
                         name="items[${index}][class]"
                         class="qb-grid-input"
-                        value="Encore Clothing:Team Sales"
+                        value="Encore Clothing"
                     >
                 </td>
 

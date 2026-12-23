@@ -3,332 +3,117 @@
 @section('content')
 
     <style>
-        .filter_text {
-            font-size: 11px;
-            color: gray;
-        }
+        /* ===== Sales Tax Report  ===== */
+        .op-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
+        .or-gap { margin-top: 12px; }
+        .rp-list { display: flex; flex-direction: column; min-height: calc(100vh - 330px); }
 
-        .filter_card {
-            padding: 3px 17px;
-            border: 1px solid rgb(228, 228, 228);
-            border-radius: 23px;
-            background: #FFFFFF;
-        }
+        /* Summary cards */
+        .or-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .or-stat { background: #fff; border-radius: 6px; padding: 10px 12px; }
+        .or-stat-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .or-stat-title { font-size: 12px; font-weight: 400; color: #14191D; text-transform: uppercase; white-space: nowrap; }
+        .or-tag { width: 14px; height: 6px; border-radius: 2px; }
+        .or-tag-green { background: #3BAA6B; } .or-tag-yellow { background: #F2B300; } .or-tag-red { background: #D91F26; }
+        .or-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .or-box { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 4px; background: #F4F5F6; min-width: 0; }
+        .or-box-year { background: #E6F6F1; }
+        .or-box-label { font-size: 11px; color: #5C656D; white-space: nowrap; }
+        .or-box-value { font-size: 18px; font-weight: 600; color: #14191D; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .main_filter_card {
-            padding: 5px;
-            border: unset;
+        /* Filter chips: "Label | Value v" */
+        .op-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .op-chip {
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");
+            display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 4px 12px;
+            background: #F4F5F6; border: 1px solid #E1E3E5; border-radius: 20px;
+            font-size: 13px; color: #8A9198; white-space: nowrap; cursor: pointer;
         }
+        .op-chip:focus-within { border-color: #47D6B6; }
+        .or-range { display: inline-flex; gap: 8px; cursor: pointer; }
+        .or-date { color: #333F48; padding-right: 14px; background: var(--chev) right center / 9px no-repeat; }
+        .rp-clear { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 0; border: 0; background: none; color: #14191D; font-size: 12px; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+        .rp-clear:hover { color: #E5484D; }
 
-        .font_13_gray {
-            color: #5C656D;
-            font-size: 13px;
+        /* Toolbar: selected | search | export */
+        .rp-toolbar { padding-bottom: 10px; border-bottom: 1px solid #ECEDEE; }
+        .rp-count { font-size: 13px; color: #5C656D; }
+        .op-search { position: relative; width: 100%; max-width: 320px; margin: 0 auto; }
+        .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 14px; }
+        .op-search input { width: 100%; padding: 6px 6px 6px 22px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 13px; color: #14191D; }
+        .op-search input:focus { border-bottom-color: #47D6B6; }
+        .cm-btn-outline {
+            display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; font-size: 12px; text-transform: uppercase;
+            color: #8A9198; background: #F4F5F6; border: 1px solid #D6D8DA; border-radius: 4px; cursor: pointer; white-space: nowrap;
         }
+        .cm-btn-outline:hover { color: #14191D; border-color: #B3B3B3; }
+        .cm-btn-outline:disabled { opacity: .6; cursor: default; }
 
-        .gray_button {
-            background-color: #EFF1F4;
-            border: 1px solid #D6D8DA;
-            padding: 4px 10px;
-            box-shadow: 0px 3px 8px 0px #9CA7A729;
-            border-radius: 5px;
-            color: #5C656D;
-            font-size: 12px;
-            cursor: pointer;
-        }
+        /* Table */
+        .rp-table { margin: 0; }
+        .rp-table thead th { white-space: nowrap; vertical-align: middle; }
+        .rp-table td { white-space: nowrap; }
+        .rp-table input[type="checkbox"] { accent-color: #47D6B6; }
+        .rp-table .order-row:hover { background: #FAFBFB; }
+        .or-id { color: #14191D; font-weight: 500; }
+        body .rp-table .table_header_text { font-size: 12px !important; padding: 10px 8px !important; }
+        body .rp-table .table_body_text_2 { font-size: 13px !important; padding: 9px 8px !important; }
+        @media (max-width: 1440px) { body .rp-table .table_body_text_2 { font-size: 12px !important; } }
 
-        .gray_button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
+        /* Footer: "Showing 1 - 15 of 40 results" + pages */
+        #pagination-container { margin-top: auto; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+        .rp-showing { font-size: 12px; color: #8A9198; }
+        #pagination-controls { display: flex; align-items: center; gap: 6px; }
+        #pagination-controls .or-page {
+            min-width: 28px; height: 28px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+            border: 1px solid transparent; border-radius: 4px; background: none; color: #8A9198; font-size: 12px; cursor: pointer;
         }
+        #pagination-controls .or-page:hover:not(:disabled) { background: #F4F5F6; }
+        #pagination-controls .or-page.active { border-color: #D6D8DA; background: #F4F5F6; color: #14191D; }
+        #pagination-controls .or-page:disabled { color: #D0D3D6; cursor: default; }
+        #pagination-controls .or-dots { color: #8A9198; font-size: 12px; padding: 0 2px; }
 
-        .green_button {
-            background-color: #47D6B6;
-            padding: 4px 10px;
-            box-shadow: 0px 3px 16px 0px #196F6F29;
-            border-radius: 5px;
-            color: #FFFFFF;
-            border: unset;
-            font-size: 12px;
-            font-weight: 500;
-        }
+        .daterangepicker { border-radius: 8px !important; font-size: 13px; }
 
-        .table_header_text {
-            border: unset;
-            background-color: rgba(50, 50, 50, 1) !important;
-            color: white !important;
-            font-size: 11px;
-            font-weight: 400;
-        }
+        @media (max-width: 1199.98px) { .or-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 767.98px)  { .or-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 479.98px)  { .or-stats { grid-template-columns: 1fr; } }
 
-        .table_body_text_2 {
-            color: #14191D !important;
-            font-size: 12px;
-            font-weight: 300;
-            border: unset !important;
-            vertical-align: middle !important;
+        /* Payment Method logo (Visa / MasterCard / Amex): bigger, in a small white card like Figma */
+        .rp-table td img[alt] {
+            width: 30px !important; height: 20px; object-fit: contain; vertical-align: middle;
+            margin-right: 6px !important; padding: 2px; background: #fff; border: 1px solid #E1E3E5; border-radius: 3px;
         }
+        .rp-table .text_link { color: #14191D; font-weight: 500; text-decoration: none; }
+        .rp-table .text_link:hover { color: #47D6B6; }
+        .rp-sep { color: #D0D3D6; margin: 0 6px; }
 
-        .table_body_text {
-            border: unset !important;
-            vertical-align: middle;
+        /* Footer */
+        .rp-footer { margin-top: auto; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+        #pagination_container .pagination { gap: 6px; margin: 0; }
+        #pagination_container .page-link {
+            min-width: 28px; height: 28px; padding: 0 8px !important; display: inline-flex; align-items: center; justify-content: center;
+            border: 1px solid transparent; border-radius: 4px !important; background: none !important; color: #8A9198 !important; font-size: 12px; box-shadow: none;
         }
+        #pagination_container .page-item.active .page-link { border-color: #D6D8DA; background: #F4F5F6 !important; color: #14191D !important; }
+        #pagination_container .page-item.disabled .page-link { color: #D0D3D6 !important; }
+        #pagination_container .page-link:hover { background: #F4F5F6 !important; }
+        .op-chip select { appearance: none; border: 0; outline: 0; padding: 0 14px 0 0; background: var(--chev) right center / 9px no-repeat; font-size: 13px; color: #333F48; cursor: pointer; }
+        /* 14 columns: headers may use 2 lines so the whole table fits on a laptop screen */
+        .rp-table thead th.table_header_text { white-space: normal !important; line-height: 1.25; vertical-align: middle; }
+        .rp-table td small { font-size: 11px; }
+        body .rp-table .table_header_text { font-size: 11px !important; padding: 10px 6px !important; }
+        body .rp-table .table_body_text_2 { padding: 9px 6px !important; }
 
-        .details_card {
-            background: #FFFFFF;
-            border: .1px solid #ebebeb;
-            border-radius: 8px;
-            padding: 5px;
-            height: 100%;
-        }
-
-        .main_card_topic {
-            font-weight: 200;
-            font-size: 14px;
-        }
-
-        .card_per {
-            color: #03AF28;
-            font-size: 12px;
-        }
-
-        .card_per_red {
-            color: #FF0004;
-            font-size: 12px;
-        }
-
-        .pending_color_box {
-            border-radius: 2px;
-            background-color: #47D6B6;
-            width: 7px;
-            height: 7px;
-        }
-
-        .order_color_box {
-            border-radius: 2px;
-            background-color: #ABFF7D;
-            width: 7px;
-            height: 7px;
-        }
-
-        .out_stock_color_box {
-            border-radius: 2px;
-            background-color: #FF2D6F;
-            width: 7px;
-            height: 7px;
-        }
-
-        .gray_box {
-            border-radius: 2px;
-            background-color: #9291A5;
-            width: 7px;
-            height: 7px;
-        }
-
-        .card_padding {
-            padding: 0px 5px;
-        }
-
-        .padding_5px_lr {
-            padding: 0px 5px;
-            display: flex;
-        }
-
-        .text_link {
-            color: black;
-            font-weight: 500;
-            text-decoration: unset;
-        }
-
-        .text_link:hover {
-            color: #0066cc;
-            text-decoration: underline;
-        }
-
-        .calendar_div {
-            padding: 6px 10px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 11px;
-        }
-
-        .calendar_div:hover {
-            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
-        }
-
-        .daterangepicker {
-            border-radius: 8px !important;
-            font-size: 13px;
-        }
-
-        .select2-container {
-            width: 100% !important;
-        }
-
-        .select2-container--default .select2-selection--single {
-            border: unset !important;
-            background: transparent !important;
-            font-size: 11px;
-            height: auto !important;
-        }
-
-        .select2-container--default .select2-selection--single .select2-selection__rendered {
-            color: gray !important;
-            line-height: inherit !important;
-            padding-left: 0 !important;
-        }
-
-        .select2-container--default .select2-selection--single .select2-selection__arrow {
-            height: 100% !important;
-        }
-
-        /* Outer (full) card */
-        .stat-strip > .row {
-            margin: 0 !important;
-            padding: 5px 5px;
-            background: #fff;
-            /* border: 1px solid #e6eaf0; */
-            border-radius: 7px;
-            box-shadow: 0 2px 10px rgba(20, 25, 29, 0.03);
-        }
-        .main-content {
-            margin-top: 35px;
-        }
-        .sales-filters .filter_card {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            min-height: 34px;
-        }
-
-        .sales-filters .filter_card > .filter_text:first-child {
-            flex: 0 0 auto;
-            white-space: nowrap;
-        }
-
-        .sales-filters .filter_card > select,
-        .sales-filters .filter_card > .calendar_div {
-            flex: 1 1 0;
-            min-width: 0;
-            padding: 0;
-            border: 0;
-            outline: none;
-            background: transparent;
-            text-overflow: ellipsis;
-        }
-
-        .sales-filters .calendar_div {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        /* Select2 container: label ekata samanawa vertically center */
-        .filter_card .select2-container {
-            display: flex !important;
-            align-items: center;
-            flex: 1 1 0;
-            min-width: 0;
-            width: auto !important;   /* kalin `width: 100% !important` override */
-            margin: 0;
-            vertical-align: middle;
-        }
-
-        .filter_card .select2-container .selection {
-            display: flex;
-            align-items: center;
-            width: 100%;
-        }
-
-        .filter_card .select2-container--default .select2-selection--single {
-            display: flex !important;
-            align-items: center;
-            width: 100%;
-            height: 16px !important;
-            margin: 0;
-            padding: 0;
-            border: 0 !important;
-            background: transparent !important;
-        }
-
-        /* Select karapu value eka */
-        .filter_card .select2-container--default .select2-selection--single .select2-selection__rendered {
-            flex: 1 1 auto;
-            min-width: 0;
-            margin: 0;
-            padding: 0 16px 0 0 !important;
-            line-height: 1.2 !important;
-            font-size: 11px;
-            color: gray !important;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        /* Dropdown arrow eka madata */
-        .filter_card .select2-container--default .select2-selection--single .select2-selection__arrow {
-            position: absolute;
-            top: 50% !important;
-            right: 0;
-            height: auto !important;
-            transform: translateY(-50%);
-        }
-
-        /* Label ekath same line-height */
-        .filter_card > .filter_text {
-            line-height: 1.2;
-        }
-        /* Clear (x) button: right konen */
-        .filter_card .select2-container--default .select2-selection--single .select2-selection__clear {
-            position: absolute;
-            top: 50%;
-            right: 16px;              /* arrow ekata thawa thaena dila */
-            left: auto !important;
-            float: none !important;   /* default float: right override */
-            margin: 0;
-            padding: 0;
-            height: auto;
-            line-height: 1;
-            font-size: 14px;
-            font-weight: 400;
-            color: #9aa1a9;
-            transform: translateY(-50%);
-            cursor: pointer;
-            z-index: 2;
-        }
-
-        .filter_card .select2-container--default .select2-selection--single .select2-selection__clear:hover {
-            color: #dc3545;
-        }
-
-        /* Value eka x ekata yata wetenna epa */
-        .filter_card .select2-container--default .select2-selection--single .select2-selection__rendered {
-            padding-right: 34px !important;   /* x + arrow walata thaena */
-        }
-
-        /* Select2 selection eka positioning context eka */
-        .filter_card .select2-container--default .select2-selection--single {
-            position: relative;
-        }
-        .select2-container--default .select2-selection--single .select2-selection__arrow {
-            height: 18px !important;
-            position: absolute;
-            top: 1px;
-            right: 1px;
-            width: 16px;
-        }
-        .select2-container--default .select2-selection--single .select2-selection__rendered {
-            line-height: 18px !important;
-        }
-        .select2-container .select2-selection--single {
-            height: 18px !important;
-            user-select: none;
-            -webkit-user-select: none;
-            font-size: 12px;
-        }
-        .select2-container .select2-selection--single {
-            height: 20px !important;
-        }
-
-    </style>
+        /* modal Css (Order View popup) - unchanged */
+        .modal_gray_card { margin-top: 5px; padding: 5px; background-color: #858585; }
+        .font_12_white { color: white; font-size: 12px; }
+        .modal_width { min-width: 70%; }
+        .modal_details_1 { color: #555555; font-size: 12px; padding: 10px 0px; }
+        .modal_details_2 { font-size: 12px; padding: 10px 0px; }
+        .modal_table_header_text { border: unset; background-color: #D6D8DA !important; color: #0A0A0A !important; font-size: 13px; font-weight: 400; }
+        address { margin-bottom: 0; }
+</style>
 
     @section('topic')
         <div>
@@ -342,118 +127,132 @@
     @endsection
 
     <!-- Top Summary Cards -->
-    <div class="col-lg-12 padding_tleftu_top25 stat-strip" style="padding-top: 5px; padding-bottom: 10px;">
-        <div class="row" style="margin: unset;">
-
-            <!-- Card 1: Total Sales Tax -->
-            <div class="col-sm-12 col-md mt-1 mb-1 card_padding">
-                <div class="details_card">
-                    <div class="d-flex flex-wrap" style="margin: unset;">
-                        <div class="col-auto" style="padding: unset;">
-                            <div class="pending_color_box"></div>
-                        </div>
-                        <div class="col-md-12">
-                            <span class="main_card_topic">Total Sales Tax</span>
-                        </div>
-                        <div class="col-6 text-center" style="padding: unset;">
-                            <span class="card_per">This Month</span>
-                            <div style="border-right: 2px solid #00000029;">
-                                <span id="card-total-tax-month" style="font-size: 25px;">$0.00</span>
-                            </div>
-                        </div>
-                        <div class="col-6 text-center" style="padding: unset;">
-                            <span class="card_per_red">This Year</span>
-                            <div>
-                                <span id="card-total-tax-year" style="font-size: 25px;">$0.00</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+    {{-- ===== Summary cards ===== --}}
+    <div class="or-stats">
+        <div class="or-stat">
+            <div class="or-stat-head"><span class="or-stat-title">Total Sales Tax</span></div>
+            <div class="or-boxes">
+                <div class="or-box"><span class="or-box-label">This Month</span><span class="or-box-value" id="card-total-tax-month">$0.00</span></div>
+                <div class="or-box or-box-year"><span class="or-box-label">This Year</span><span class="or-box-value" id="card-total-tax-year">$0.00</span></div>
             </div>
-
-            <!-- Card 2: Taxed Payments -->
-            <div class="col-sm-12 col-md mt-1 mb-1 card_padding">
-                <div class="details_card">
-                    <div class="d-flex flex-wrap" style="margin: unset;">
-                        <div class="col-auto" style="padding: unset;">
-                            <div class="order_color_box"></div>
-                        </div>
-                        <div class="col-md-12">
-                            <span class="main_card_topic">Taxed Payments</span>
-                        </div>
-                        <div class="col-6 text-center" style="padding: unset;">
-                            <span class="card_per">This Month</span>
-                            <div style="border-right: 2px solid #00000029;">
-                                <span id="card-taxed-count-month" style="font-size: 25px;">0</span>
-                            </div>
-                        </div>
-                        <div class="col-6 text-center" style="padding: unset;">
-                            <span class="card_per_red">This Year</span>
-                            <div>
-                                <span id="card-taxed-count-year" style="font-size: 25px;">0</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        </div>
+        <div class="or-stat">
+            <div class="or-stat-head"><span class="or-stat-title">Taxed Payments</span></div>
+            <div class="or-boxes">
+                <div class="or-box"><span class="or-box-label">This Month</span><span class="or-box-value" id="card-taxed-count-month">0</span></div>
+                <div class="or-box or-box-year"><span class="or-box-label">This Year</span><span class="or-box-value" id="card-taxed-count-year">0</span></div>
             </div>
-
-            <!-- Card 3: Average Sales Tax -->
-            <div class="col-sm-12 col-md mt-1 mb-1 card_padding">
-                <div class="details_card">
-                    <div class="d-flex flex-wrap" style="margin: unset;">
-                        <div class="col-auto" style="padding: unset;">
-                            <div class="gray_box"></div>
-                        </div>
-                        <div class="col-md-12">
-                            <span class="main_card_topic">Average Sales Tax</span>
-                        </div>
-                        <div class="col-6 text-center" style="padding: unset;">
-                            <span class="card_per">This Month</span>
-                            <div style="border-right: 2px solid #00000029;">
-                                <span id="card-avg-tax-month" style="font-size: 25px;">$0.00</span>
-                            </div>
-                        </div>
-                        <div class="col-6 text-center" style="padding: unset;">
-                            <span class="card_per_red">This Year</span>
-                            <div>
-                                <span id="card-avg-tax-year" style="font-size: 25px;">$0.00</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        </div>
+        <div class="or-stat">
+            <div class="or-stat-head"><span class="or-stat-title">Average Sales Tax</span></div>
+            <div class="or-boxes">
+                <div class="or-box"><span class="or-box-label">This Month</span><span class="or-box-value" id="card-avg-tax-month">$0.00</span></div>
+                <div class="or-box or-box-year"><span class="or-box-label">This Year</span><span class="or-box-value" id="card-avg-tax-year">$0.00</span></div>
             </div>
-
-            <!-- Card 4: Total Payments -->
-            <div class="col-sm-12 col-md mt-1 mb-1 card_padding">
-                <div class="details_card">
-                    <div class="d-flex flex-wrap" style="margin: unset;">
-                        <div class="col-auto" style="padding: unset;">
-                            <div class="out_stock_color_box"></div>
-                        </div>
-                        <div class="col-md-12">
-                            <span class="main_card_topic">Total Payments</span>
-                        </div>
-                        <div class="col-6 text-center" style="padding: unset;">
-                            <span class="card_per">This Month</span>
-                            <div style="border-right: 2px solid #00000029;">
-                                <span id="card-total-count-month" style="font-size: 25px;">0</span>
-                            </div>
-                        </div>
-                        <div class="col-6 text-center" style="padding: unset;">
-                            <span class="card_per_red">This Year</span>
-                            <div>
-                                <span id="card-total-count-year" style="font-size: 25px;">0</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        </div>
+        <div class="or-stat">
+            <div class="or-stat-head"><span class="or-stat-title">Total Payments</span></div>
+            <div class="or-boxes">
+                <div class="or-box"><span class="or-box-label">This Month</span><span class="or-box-value" id="card-total-count-month">0</span></div>
+                <div class="or-box or-box-year"><span class="or-box-label">This Year</span><span class="or-box-value" id="card-total-count-year">0</span></div>
             </div>
-
         </div>
     </div>
 
-    <!-- Filters Section -->
-    {{-- <div class="col-lg-12">
+    {{-- ===== Filters ===== --}}
+    <div class="op-card op-filters or-gap">
+        {{-- one date-range picker, shown as two chips: From | To --}}
+        <div class="or-range" id="selected-range" title="Select date range">
+            <span class="op-chip">From | <span class="or-date" id="range-from">mm/dd/yyyy</span></span>
+            <span class="op-chip">To | <span class="or-date" id="range-to">mm/dd/yyyy</span></span>
+        </div>
+
+        <label class="op-chip" for="inventory_type_id">
+            Inventory Type |
+            <select name="inventory_type_id" id="inventory_type_id">
+                <option value="">All</option>
+                @foreach($inventoryTypes as $inventoryType)
+                    <option value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
+                @endforeach
+            </select>
+        </label>
+
+        <label class="op-chip" for="sales_channel_id">
+            Sales Channel |
+            <select name="sales_channel_id" id="sales_channel_id">
+                <option value="">All</option>
+                @foreach($salesChannels as $salesChannel)
+                    <option value="{{ $salesChannel->id }}">{{ $salesChannel->name }}</option>
+                @endforeach
+            </select>
+        </label>
+
+        <label class="op-chip" for="tax_filter">
+            Tax Filter |
+            <select name="tax_filter" id="tax_filter">
+                <option value="">All</option>
+                <option value="with_tax">With Tax Only (> $0.00)</option>
+                <option value="zero_tax">Zero Tax ($0.00)</option>
+            </select>
+        </label>
+
+        <button type="button" id="st_clear_filters" class="rp-clear" title="Clear Filters">
+            <i class="fa fa-times"></i> Clear Filters
+        </button>
+    </div>
+
+    {{-- ===== Records list ===== --}}
+    <div class="op-card rp-list or-gap">
+        <div class="row g-2 align-items-center rp-toolbar">
+            <div class="col-6 col-md-3">
+                <span class="rp-count"><span id="st_records_count">0 Records</span><span class="rp-sep">|</span><span id="st_selected_count">0</span> Selected</span>
+            </div>
+            <div class="col-12 col-md-6 order-3 order-md-2">
+                <div class="op-search">
+                    <i class="fa fa-search"></i>
+                    <input type="text" name="search" id="search" placeholder="Order Search">
+                </div>
+            </div>
+            <div class="col-6 col-md-3 order-2 order-md-3 text-end">
+                <button type="button" class="cm-btn-outline export-btn" onclick="exportSalesTax()"><i class="fa fa-download"></i> <span class="export-text">Export</span></button>
+            </div>
+        </div>
+
+        <div class="recent_order" style="padding-top: 14px; overflow-x: auto; width: 100%;">
+            <table class="table align-items-center rp-table" id="recent_pending_table" style="min-width: 100%;">
+                <thead>
+                    <tr>
+                        <th scope="col" class="table_header_text" style="width: 40px; text-align: center;">
+                            <input type="checkbox" id="selectAll" />
+                        </th>
+                        <th scope="col" class="table_header_text">Payout Date</th>
+                        <th scope="col" class="table_header_text">Order ID</th>
+                        <th scope="col" class="table_header_text">Inventory Type</th>
+                        <th scope="col" class="table_header_text">Sales Channel</th>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Tax Amount ($)</th>
+                    </tr>
+                </thead>
+
+                <tbody id="sales_tax_tbody">
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 20px;" class="table_body_text_2">
+                            <span>Loading sales tax reports...</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div id="pagination-container">
+            <span class="rp-showing" id="pagination-info">Showing 0 - 0 of 0 results</span>
+            <div id="pagination-controls">
+                <!-- Pagination buttons will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+{{-- <div class="col-lg-12">
         <div class="card main_filter_card" style="padding: 10px;">
             <div class="row" style="margin: unset">
 
@@ -543,11 +342,8 @@
             </div>
         </div>
     </div> --}}
-    <div class="col-lg-12">
-    <div class="card main_filter_card sales-filters" style="padding: 10px;">
 
-        <!-- Row 1: Search + Export -->
-        {{-- <div class="row" style="margin: unset">
+{{-- <div class="row" style="margin: unset">
             <div class="col-md-9 col-sm-12 d-flex align-items-center mb-1 mt-1 padding_5px_lr">
                 <div class="search-container" style="position: relative; width: 100%;">
                     <i class="fa fa-search"
@@ -562,123 +358,6 @@
                 <button class="gray_button export-btn" onclick="exportSalesTax()">Export</button>
             </div>
         </div> --}}
-
-        <!-- Row 2: Date range + dropdown filters -->
-        <div class="row mt-2" style="margin: unset">
-
-            <!-- Date Range -->
-            <div class="col-lg-3 col-md-6 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                <div class="filter_card w-100">
-                    <span class="filter_text">Date Range |</span>
-                    <div class="calendar_div">
-                        <i class="fa fa-calendar" style="color: #47D6B6;"></i>
-                        <span id="selected-range" style="cursor: pointer;"></span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Inventory Type -->
-            <div class="col-lg-3 col-md-6 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                <div class="filter_card w-100">
-                    <span class="filter_text">Inventory Type |</span>
-                    <select class="filter_text" name="inventory_type_id" id="inventory_type_id">
-                        <option class="filter_text" value="">All</option>
-                        @foreach($inventoryTypes as $inventoryType)
-                            <option class="filter_text" value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
-
-            <!-- Sales Channel -->
-            <div class="col-lg-3 col-md-6 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                <div class="filter_card w-100">
-                    <span class="filter_text">Sales Channel |</span>
-                    <select class="filter_text" name="sales_channel_id" id="sales_channel_id">
-                        <option class="filter_text" value="">All</option>
-                        @foreach($salesChannels as $salesChannel)
-                            <option class="filter_text" value="{{ $salesChannel->id }}">{{ $salesChannel->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
-
-            <!-- Tax Filter -->
-            <div class="col-lg-3 col-md-6 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                <div class="filter_card w-100">
-                    <span class="filter_text">Tax Filter |</span>
-                    <select class="filter_text" name="tax_filter" id="tax_filter">
-                        <option class="filter_text" value="">All</option>
-                        <option class="filter_text" value="with_tax">With Tax Only (> $0.00)</option>
-                        <option class="filter_text" value="zero_tax">Zero Tax ($0.00)</option>
-                    </select>
-                </div>
-            </div>
-
-        </div>
-    </div>
-</div>
-
-    <!-- Table Section -->
-    <div class="col-lg-12" style="margin-top: 10px;">
-        <div class="card main_filter_card" style="padding: 10px;">
-
-            <div class="row" style="margin: unset">
-                {{-- <div class="col-md-3"></div> --}}
-                <div class="col-md-9 col-sm-12 d-flex align-items-center mb-1 mt-1 padding_5px_lr">
-                    <div class="search-container" style="position: relative; width: 100%;">
-                        <i class="fa fa-search"
-                            style="font-size: 19px; color: #B3B3B3; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 2;">
-                        </i>
-                        <input type="text" name="search" id="search" class="form-control" placeholder="Search items..."
-                            style="font-size: 12px; padding-left: 50px; position: relative; z-index: 1; color: #B3B3B3;">
-                    </div>
-                </div>
-
-                <div class="col-md-3 col-sm-12 d-flex align-items-center justify-content-end mb-1 mt-1 padding_5px_lr">
-                    <button class="gray_button export-btn" onclick="exportSalesTax()">Export</button>
-                </div>
-            </div>
-
-            <div class="recent_order" style="padding: 5px 13px; overflow-x: auto; width: 100%;">
-                <table class="table align-items-center" id="recent_pending_table" style="min-width: 100%;">
-                    <thead style="background-color: #717070;">
-                        <tr>
-                            <th scope="col" class="table_header_text" style="width: 40px; text-align:center;">
-                                <input type="checkbox" id="selectAll" />
-                            </th>
-                            <th scope="col" class="table_header_text">Payout Date</th>
-                            <th scope="col" class="table_header_text">Order ID</th>
-                            <th scope="col" class="table_header_text">Inventory Type</th>
-                            <th scope="col" class="table_header_text">Sales Channel</th>
-                            <th scope="col" class="table_header_text" style="text-align: right; padding-right: 20px;">Tax Amount</th>
-                        </tr>
-                    </thead>
-
-                    <tbody id="sales_tax_tbody">
-                        <tr>
-                            <td colspan="6" style="text-align: center; padding: 20px;" class="table_body_text_2">
-                                <span>Loading sales tax reports...</span>
-                            </td>
-                        </tr>
-                    </tbody>
-
-                </table>
-            </div>
-
-            <!-- Pagination Bar matching order_reports -->
-            <div id="pagination-container"
-                style="padding: 15px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #D6D8DA;">
-                <div>
-                    <span class="font_13_gray" id="pagination-info">Showing 0 to 0 of 0 entries</span>
-                </div>
-                <div id="pagination-controls" style="display: flex; gap: 5px;">
-                    <!-- Pagination buttons will be inserted here -->
-                </div>
-            </div>
-
-        </div>
-    </div>
 
     @include('pages.orders.view')
 
@@ -711,7 +390,8 @@
             currentEndDate = end.format('YYYY-MM-DD');
 
             function updateDisplay(startDate, endDate) {
-                $('#selected-range').html(startDate.format('DD MMM YY') + ' – ' + endDate.format('DD MMM YY'));
+                $('#range-from').text(startDate.format('MM/DD/YYYY'));
+                $('#range-to').text(endDate.format('MM/DD/YYYY'));
                 currentStartDate = startDate.format('YYYY-MM-DD');
                 currentEndDate = endDate.format('YYYY-MM-DD');
                 currentPage = 1;
@@ -757,8 +437,20 @@
                 }, 350);
             });
 
+            // Clear Filters: search, dropdowns and date range back to the default (last 30 days)
+            $('#st_clear_filters').on('click', function () {
+                $('#search').val('');
+                $('#inventory_type_id, #sales_channel_id, #tax_filter').val('').trigger('change.select2');
+                const s = moment().subtract(29, 'days');
+                const e = moment();
+                const picker = $('#selected-range').data('daterangepicker');
+                if (picker) { picker.setStartDate(s); picker.setEndDate(e); }
+                updateDisplay(s, e);
+            });
+
             // Initial display and load
-            $('#selected-range').html(start.format('DD MMM YY') + ' – ' + end.format('DD MMM YY'));
+            $('#range-from').text(start.format('MM/DD/YYYY'));
+            $('#range-to').text(end.format('MM/DD/YYYY'));
             loadSalesTaxReports();
         });
 
@@ -792,6 +484,7 @@
                 success: function (response) {
                     renderTable(response.data);
                     updatePagination(response);
+                    $('#st_records_count').text((response.total || 0) + ' Records');
 
                     // Update Top Cards
                     if (response.cards) {
@@ -835,11 +528,18 @@
                 html += '</td>';
                 html += '<td scope="col" class="table_body_text_2">' + item.inventory_type + '</td>';
                 html += '<td scope="col" class="table_body_text_2">' + item.sales_channel + '</td>';
-                html += '<td scope="col" class="table_body_text_2" style="text-align: right; padding-right: 20px; font-weight: 500;">' + item.tax_amount + '</td>';
+                html += '<td scope="col" class="table_body_text_2" style="text-align: right; font-weight: 500;">' + String(item.tax_amount).replace(/\$/g, '') + '</td>';
                 html += '</tr>';
             });
 
             tbody.html(html);
+            $('#selectAll').prop('checked', false);
+            updateSelectedCount();
+        }
+
+        // "0 Selected" in the toolbar
+        function updateSelectedCount() {
+            $('#st_selected_count').text($('.rowCheckbox:checked').length);
         }
 
         // Update pagination controls (matching order_reports)
@@ -849,25 +549,25 @@
 
             // Update pagination info
             if (response.total > 0) {
-                info.text('Showing ' + response.from + ' to ' + response.to + ' of ' + response.total + ' entries');
+                info.text('Showing ' + response.from + ' - ' + response.to + ' of ' + response.total + ' results');
             } else {
-                info.text('No entries found');
+                info.text('No results found');
             }
 
             let html = '';
             const current = response.current_page;
             const lastPage = response.last_page;
 
-            if (lastPage <= 1) {
+            if (!response.total) {
                 container.html('');
                 return;
             }
 
             // Previous button
             if (current > 1) {
-                html += '<button class="gray_button" onclick="goToPage(' + (current - 1) + ')">Previous</button>';
+                html += '<button class="or-page" onclick="goToPage(' + (current - 1) + ')">&lsaquo;</button>';
             } else {
-                html += '<button class="gray_button" disabled>Previous</button>';
+                html += '<button class="or-page" disabled>&lsaquo;</button>';
             }
 
             // Page numbers
@@ -875,32 +575,32 @@
             let endPage = Math.min(lastPage, current + 2);
 
             if (startPage > 1) {
-                html += '<button class="gray_button" onclick="goToPage(1)">1</button>';
+                html += '<button class="or-page" onclick="goToPage(1)">1</button>';
                 if (startPage > 2) {
-                    html += '<span class="font_13_gray" style="padding: 0 5px;">...</span>';
+                    html += '<span class="or-dots">...</span>';
                 }
             }
 
             for (let i = startPage; i <= endPage; i++) {
                 if (i === current) {
-                    html += '<button class="green_button" style="min-width: 35px;">' + i + '</button>';
+                    html += '<button class="or-page active">' + i + '</button>';
                 } else {
-                    html += '<button class="gray_button" onclick="goToPage(' + i + ')">' + i + '</button>';
+                    html += '<button class="or-page" onclick="goToPage(' + i + ')">' + i + '</button>';
                 }
             }
 
             if (endPage < lastPage) {
                 if (endPage < lastPage - 1) {
-                    html += '<span class="font_13_gray" style="padding: 0 5px;">...</span>';
+                    html += '<span class="or-dots">...</span>';
                 }
-                html += '<button class="gray_button" onclick="goToPage(' + lastPage + ')">' + lastPage + '</button>';
+                html += '<button class="or-page" onclick="goToPage(' + lastPage + ')">' + lastPage + '</button>';
             }
 
             // Next button
             if (current < lastPage) {
-                html += '<button class="gray_button" onclick="goToPage(' + (current + 1) + ')">Next</button>';
+                html += '<button class="or-page" onclick="goToPage(' + (current + 1) + ')">&rsaquo;</button>';
             } else {
-                html += '<button class="gray_button" disabled>Next</button>';
+                html += '<button class="or-page" disabled>&rsaquo;</button>';
             }
 
             container.html(html);
@@ -921,6 +621,7 @@
         $(document).on('change', '#selectAll', function () {
             const isChecked = this.checked;
             $('.rowCheckbox').prop('checked', isChecked);
+            updateSelectedCount();
         });
 
         // If any single row checkbox changes -> update header checkbox state
@@ -928,6 +629,7 @@
             const all = $('.rowCheckbox').length;
             const checked = $('.rowCheckbox:checked').length;
             $('#selectAll').prop('checked', all > 0 && all === checked);
+            updateSelectedCount();
         });
 
         // Export sales tax report to Excel for current filters
@@ -938,8 +640,10 @@
             }
 
             const exportBtn = $('.export-btn');
-            const originalText = exportBtn.text();
-            exportBtn.prop('disabled', true).text('Exporting...');
+            const exportText = exportBtn.find('.export-text');
+            const originalText = exportText.text();
+            exportBtn.prop('disabled', true);
+            exportText.text('Exporting...');
 
             const params = new URLSearchParams();
             params.append('start_date', currentStartDate);
@@ -965,7 +669,8 @@
             document.body.removeChild(link);
 
             setTimeout(function () {
-                exportBtn.prop('disabled', false).text(originalText);
+                exportBtn.prop('disabled', false);
+                exportText.text(originalText);
             }, 1000);
         }
     </script>

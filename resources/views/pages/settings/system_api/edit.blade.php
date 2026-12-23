@@ -35,7 +35,7 @@
                         <div class="col-md-12 mb-3">
                             <div class="form-group">
                                 <label for="description" class="form-label" style="font-size: 13px; font-weight: 500;">Description</label>
-                                <input type="text" class="form-control" id="edit_description" name="description" style="font-size: 11px;">
+                                <textarea class="form-control" id="edit_description" name="description" rows="3" style="font-size: 11px;"></textarea>
                             </div>
                         </div>
                         <div class="col-md-12 mb-3">
@@ -49,9 +49,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer justify-content-center">
-                    <button type="submit" class="btn btn-primary text-white">Update API</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <div class="modal-footer">
+                    <button type="button" class="gray_button" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="green_button">Update API</button>
                 </div>
             </form>
         </div>

@@ -25,6 +25,51 @@
 #stock-sync-modal .select2-container .select2-selection--single .select2-selection__rendered{line-height:29px}
 #stock-sync-modal .select2-container .select2-selection--single .select2-selection__arrow{height:29px}
 @media(max-width:767px){.shopify-sync{margin:0;padding:12px!important}.shopify-sync .filter-bar{align-items:stretch!important}#stock-sync-modal .modal-dialog{width:calc(100% - 16px)}}
+
+/* ===== Shopify Products  ===== */
+.shopify-sync{border-radius:6px!important;padding:12px 16px!important}
+.shopify-sync .filter-bar{border-bottom:1px solid #ECEDEE;padding-bottom:10px;margin-bottom:14px!important;gap:8px}
+.shopify-sync .sh-chip{--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");display:inline-flex;align-items:center;gap:4px;margin:0;padding:4px 12px;background:#F4F5F6;border:1px solid #E1E3E5;border-radius:20px;font-size:13px;color:#8A9198;white-space:nowrap;cursor:pointer}
+.shopify-sync .sh-chip:focus-within{border-color:#47D6B6}
+.shopify-sync .sh-chip select{appearance:none;border:0;outline:0;padding:0 14px 0 0;background:var(--chev) right center/9px no-repeat;font-size:13px;color:#333F48;cursor:pointer;max-width:200px}
+.shopify-sync .sh-active{display:inline-flex;align-items:center;padding:4px 12px;font-size:12px;color:#3BAA6B;background:#E8F8EE;border:1px solid #CDEFD9;border-radius:20px;white-space:nowrap}
+.shopify-sync .sh-search{position:relative;flex:1 1 220px;max-width:320px;margin:0 auto}
+.shopify-sync .sh-search i{position:absolute;left:2px;top:50%;transform:translateY(-50%);color:#B3B3B3;font-size:14px}
+.shopify-sync .sh-search input{width:100%;padding:6px 6px 6px 22px;border:0;border-bottom:1px solid #D6D8DA;outline:0;background:none;font-size:13px;color:#14191D}
+.shopify-sync .sh-search input:focus{border-bottom-color:#47D6B6}
+.shopify-sync .sh-filter-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;font-size:12px;text-transform:uppercase;color:#47D6B6;background:#fff;border:1px solid #47D6B6;border-radius:4px;cursor:pointer;white-space:nowrap}
+.shopify-sync .sh-filter-btn:hover{background:#E6F6F1}
+.shopify-sync .sh-table{margin:0}
+.shopify-sync .sh-table thead th{background:#6F6F6F!important;color:#fff!important;font-size:12px!important;font-weight:600;text-transform:uppercase;padding:10px 8px!important;white-space:nowrap;border:0}
+.shopify-sync .sh-table td{font-size:13px!important;padding:8px!important;border-top:0!important;border-bottom:1px solid #ECEDEE}
+.shopify-sync .sh-table tbody tr:hover{background:#FAFBFB}
+.shopify-sync .sh-table .product-link{display:inline-flex;align-items:center}
+.shopify-sync .sh-table .sync-badge{padding:2px 10px;border:1px solid transparent}
+.shopify-sync .sh-table .sync-badge.ok{background:#E8F8EE;color:#3BAA6B;border-color:#CDEFD9}
+.shopify-sync .sh-view{color:#8A9198;font-size:14px;text-decoration:none;padding:0 6px}
+.shopify-sync .sh-view:hover{color:#14191D}
+/* page numbers: small boxes like the other pages (this page only) */
+.shopify-sync #pagination-container{border-top:0!important;padding:14px 0 0!important}
+.shopify-sync #pagination-info{font-size:12px!important;color:#8A9198!important}
+.shopify-sync #pagination-controls{gap:6px!important}
+.shopify-sync #pagination-controls .gray_button,.shopify-sync #pagination-controls .green_button{min-width:28px!important;height:28px;padding:0 8px!important;display:inline-flex!important;align-items:center;justify-content:center;border-radius:4px!important;box-shadow:none!important;font-size:12px!important;text-transform:none}
+.shopify-sync #pagination-controls .gray_button{background:none!important;border:1px solid transparent!important;color:#8A9198!important}
+.shopify-sync #pagination-controls .green_button{background:#F4F5F6!important;border:1px solid #D6D8DA!important;color:#14191D!important}
+.shopify-sync #pagination-controls .gray_button:disabled{color:#D0D3D6!important}
+
+/* ===== Shopify Inventory  ===== */
+.shopify-sync .sh-divider{width:1px;height:24px;background:#E1E3E5}
+.shopify-sync .sh-sync-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;text-transform:uppercase;color:#fff;background:#47D6B6;border:1px solid #47D6B6;border-radius:4px;white-space:nowrap}
+.shopify-sync .sh-sync-btn::before{content:"\f021";font-family:"Font Awesome 6 Free","Font Awesome 5 Free";font-weight:900}
+.shopify-sync .sh-sync-btn:disabled{opacity:.45;cursor:default}
+.shopify-sync .sh-inv .expand-stock{padding:0 8px 0 0;color:#14191D}
+.shopify-sync .sh-inv .sh-sub{font-size:11px;color:#8A9198}
+.shopify-sync .sh-inv input[type="checkbox"]{accent-color:#47D6B6}
+.shopify-sync .sh-inv .variant-head td{background:#6F6F6F!important;color:#fff;font-size:11px!important;font-weight:600;text-transform:uppercase;padding:8px!important;border:0}
+.shopify-sync .sh-inv .variant-head td:first-child{background:#fff!important}
+.shopify-sync .sh-inv .color-head td{background:#E6E7E8!important;border-bottom:1px solid #fff}
+.shopify-sync .sh-inv .color-head td:first-child,.shopify-sync .sh-inv .variant-row td:first-child{background:#fff!important}
+.shopify-sync .sh-inv .variant-row td{background:#F7F7F7!important;border-bottom:1px solid #ECEDEE!important}
 </style>
 <div class="shopify-sync p-3">
 
@@ -50,32 +95,40 @@
 </form>
 </div>
 @endif
-<form method="GET" class="d-flex flex-wrap mb-3 align-items-center filter-bar" style="gap:8px">
-<select name="location" class="form-control filter" style="width:auto"><option value="">{{ $mode==='products'?'All locations':'Select location' }}</option>@foreach($locations as $loc)<option value="{{ $loc['id'] }}" @if($loc['id']===$location) selected @endif>{{ $loc['name'] }}</option>@endforeach</select>
-@if(!$product)<span class="sync-badge ok">Active only</span>@endif
-@if(!$product)<input name="search" class="form-control filter" style="width:auto;flex:1" value="{{ $search }}" placeholder="Search items...">@endif<button class="btn btn-outline-secondary btn-sm">Filter</button>
+<form method="GET" class="d-flex flex-wrap mb-3 align-items-center filter-bar">
+<label class="sh-chip">Locations | <select name="location"><option value="">{{ $mode==='products'?'All':'Select location' }}</option>@foreach($locations as $loc)<option value="{{ $loc['id'] }}" @if($loc['id']===$location) selected @endif>{{ $loc['name'] }}</option>@endforeach</select></label>
+@if(!$product)<span class="sh-active">{{ $mode==='products'?'Active products only':'Active only' }}</span>@endif
+@if(!$product)<div class="sh-search"><i class="fa fa-search"></i><input name="search" value="{{ $search }}" placeholder="Search by product name"></div>@endif
+<button class="sh-filter-btn {{ $product ? 'ml-auto' : '' }}"><i class="fas fa-filter"></i> Filter</button>
+@if($listing && $mode!=='products') @can('manage stock adjustment')<span class="sh-divider"></span><button id="open-stock-modal" type="button" class="sh-sync-btn" disabled>Sync selected stock</button>@endcan @endif
 </form>
 @if($listing)
 @if($mode==='products')
 @php
     $products=collect($listing['nodes']);
 @endphp
-<div class="table-responsive"><table class="table table-hover table-sm"><thead><tr><th>Product</th><th>Status</th><th>Price</th><th>Match / Channel</th><th></th></tr></thead><tbody>
+@php
+    $priceCurrency=$products->first()['priceRangeV2']['minVariantPrice']['currencyCode']??null;
+@endphp
+<div class="table-responsive"><table class="table table-sm sh-table"><thead><tr><th>Product</th><th>Status</th><th class="text-right">Price{{ $priceCurrency ? ' ('.$priceCurrency.')' : '' }}</th><th>Match / Channel</th><th class="text-center" style="width:90px">Action</th></tr></thead><tbody>
 @if($products->isEmpty())
-<tr><td colspan="5">No products found.</td></tr>
+<tr><td colspan="5" class="text-center p-3">No products found.</td></tr>
 @else
 @foreach($products as $p)
 @php
     $m=$matches->get($p['id']);
 @endphp
-<tr><td><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb mr-2" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td><span class="sync-badge {{ $p['status']==='ACTIVE'?'ok':'' }}">{{ ucfirst(strtolower($p['status'])) }}</span></td><td>{{ $p['priceRangeV2']['minVariantPrice']['amount'] }} {{ $p['priceRangeV2']['minVariantPrice']['currencyCode'] }}</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td><td><a class="btn btn-sm btn-outline-secondary" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">Details</a></td></tr>
+<tr><td><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb mr-2" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td><span class="sync-badge {{ $p['status']==='ACTIVE'?'ok':'' }}">{{ ucfirst(strtolower($p['status'])) }}</span></td><td class="text-right">{{ number_format((float)$p['priceRangeV2']['minVariantPrice']['amount'],2) }}@if($priceCurrency && $p['priceRangeV2']['minVariantPrice']['currencyCode']!==$priceCurrency) {{ $p['priceRangeV2']['minVariantPrice']['currencyCode'] }}@endif</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td><td class="text-center"><a class="sh-view" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}" title="Details"><i class="far fa-eye"></i></a></td></tr>
 @endforeach
 @endif
 </tbody></table></div>
 @else
-<div class="d-flex justify-content-end mb-2">@can('manage stock adjustment')<button id="open-stock-modal" type="button" class="btn btn-sync btn-sm" disabled>Sync selected stock</button>@endcan</div>
 
-<div class="table-responsive"><table class="table table-sm"><thead><tr><th style="width:70px"><input type="checkbox" id="select-all" @cannot('manage stock adjustment') disabled @endcannot aria-label="Select all eligible stocks"></th><th>Product / Variants</th><th>Size / SKU</th><th>Inventory</th><th>Price</th><th>Sync status</th></tr></thead><tbody>
+@php
+    $invFirst=collect($listing['nodes'])->first();
+    $invCurrency=$invFirst['product']['priceRangeV2']['minVariantPrice']['currencyCode']??null;
+@endphp
+<div class="table-responsive"><table class="table table-sm sh-table sh-inv"><thead><tr><th style="width:44px"><input type="checkbox" id="select-all" @cannot('manage stock adjustment') disabled @endcannot aria-label="Select all eligible stocks"></th><th>Product</th><th>Size / SKU</th><th>Inventory</th><th class="text-right">Price{{ $invCurrency ? ' ('.$invCurrency.')' : '' }}</th><th>Sync Status</th></tr></thead><tbody>
 @php
     $productGroups = collect($listing['nodes'])->groupBy('product.id');
 @endphp
@@ -88,14 +141,14 @@ $p=$group->first()['product']; $m=$matches->get($p['id']); $groupId='p'.basename
 $available=$group->pluck('inventoryItem.inventoryLevel.quantities.0.quantity')->filter(fn($q)=>$q!==null);
 $colorGroups=$group->groupBy(fn($variant)=>collect($variant['selectedOptions'])->first(fn($option)=>in_array(strtolower($option['name']),['color','colour']))['value']??'Common');
 @endphp
-<tr class="group-head"><td><button type="button" class="expand-stock" data-expand="{{ $groupId }}" aria-expanded="{{ $product?'true':'false' }}" aria-label="Toggle variants"><i class="fas fa-chevron-{{ $product?'down':'right' }}"></i></button><input type="checkbox" class="group-choice" @cannot('manage stock adjustment') disabled @endcannot data-group="{{ $groupId }}" aria-label="Select product stock"></td>
-<td colspan="2"><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td>{{ $available->isNotEmpty()?$available->sum().' in stock':'—' }}<br><small class="text-muted">{{ $group->count() }} {{ $group->count()===1?'variant':'variants' }}</small></td><td>{{ $p['priceRangeV2']['minVariantPrice']['amount'] }}</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td></tr>
-<tr class="variant-head" data-parent="{{ $groupId }}" @unless($product) hidden @endunless><td></td><td>Variants</td><td>Size / SKU</td><td>Stock</td><td>Prices</td><td>Sync status</td></tr>
+<tr class="group-head"><td><input type="checkbox" class="group-choice" @cannot('manage stock adjustment') disabled @endcannot data-group="{{ $groupId }}" aria-label="Select product stock"></td>
+<td><button type="button" class="expand-stock" data-expand="{{ $groupId }}" aria-expanded="{{ $product?'true':'false' }}" aria-label="Toggle variants"><i class="fas fa-chevron-{{ $product?'down':'right' }}"></i></button><a class="product-link" href="{{ route('shopify.product',['id'=>basename($p['id']),'location'=>$location]) }}">@if(!empty($p['featuredImage']['url']))<img class="product-thumb" src="{{ $p['featuredImage']['url'] }}" alt="">@endif{{ $p['title'] }}</a></td><td></td><td>{{ $available->isNotEmpty()?$available->sum().' in stock':'—' }}<br><small class="sh-sub">{{ $group->count() }} {{ $group->count()===1?'Variant':'Variants' }}</small></td><td class="text-right">{{ number_format((float)$p['priceRangeV2']['minVariantPrice']['amount'],2) }}</td><td>@include('pages.shopify.status',['label'=>$completion[$p['id']]??'Not synced'])</td></tr>
+<tr class="variant-head" data-parent="{{ $groupId }}" @unless($product) hidden @endunless><td></td><td>Variants</td><td>Size / SKU</td><td>Stock</td><td class="text-right">Price{{ $invCurrency ? ' ('.$invCurrency.')' : '' }}</td><td>Sync Status</td></tr>
 @foreach($colorGroups as $colorName=>$colorGroup)
 @php
     $colorId=$groupId.'c'.$loop->index;
 @endphp
-<tr class="color-head" data-parent="{{ $groupId }}" @unless($product) hidden @endunless><td><button type="button" class="expand-stock" data-expand="{{ $colorId }}" aria-expanded="true" aria-label="Toggle color sizes"><i class="fas fa-chevron-down"></i></button><input type="checkbox" class="group-choice" @cannot('manage stock adjustment') disabled @endcannot data-group="{{ $colorId }}" aria-label="Select color stock"></td><td colspan="2">{{ $colorName }}</td><td>{{ $colorGroup->sum(fn($v)=>$v['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??0) }} in stock</td><td></td><td></td></tr>
+<tr class="color-head" data-parent="{{ $groupId }}" @unless($product) hidden @endunless><td><input type="checkbox" class="group-choice" @cannot('manage stock adjustment') disabled @endcannot data-group="{{ $colorId }}" aria-label="Select color stock"></td><td colspan="2"><button type="button" class="expand-stock" data-expand="{{ $colorId }}" aria-expanded="true" aria-label="Toggle color sizes"><i class="fas fa-chevron-down"></i></button>{{ $colorName }}</td><td>{{ $colorGroup->sum(fn($v)=>$v['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??0) }} in stock</td><td></td><td></td></tr>
 @foreach($colorGroup as $v)
 @php
 $qty=$v['inventoryItem']['inventoryLevel']['quantities'][0]['quantity']??null;
@@ -111,7 +164,7 @@ $shopifySize=\App\Services\ShopifySizeMappingService::label($v);
 $sizeName=$shopifySize??$v['title'];
 $defaultSize=$shopifySize!==null?($sizeMappings->get(\App\Services\ShopifySizeMappingService::normalize($shopifySize))->size_id??null):null;
 @endphp
-<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td class="text-right">@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-mapped="{{ $mapping?1:0 }}" data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??$m->default_inventory_type_id??'' }}" data-size="{{ $mapping->size_id??$defaultSize??'' }}" data-color="{{ $mapping ? ($mapping->color_master_id??'') : ($m->default_color_master_id??'') }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td>{{ $v['price'] }}</td><td><span class="sync-badge {{ $equal?'ok':($eligible?'ready':'pending') }}">{{ $stockStatus }} @if($validMapping && !$equal && $stockRows->count()===1)<small class="d-block">Encore: {{ $stockRows->first()->stock_qty }}</small>@endif</span></td></tr>
+<tr class="variant-row" data-parent="{{ $groupId }}" data-color-parent="{{ $colorId }}" @unless($product) hidden @endunless><td>@can('manage stock adjustment')<input type="checkbox" class="stock-choice" @unless($eligible) disabled @endunless data-mapped="{{ $mapping?1:0 }}" data-group="{{ $groupId }}" data-color-group="{{ $colorId }}" data-product="{{ $p['id'] }}" data-variant="{{ $v['id'] }}" data-label="{{ $p['title'].' / '.$v['title'] }}" data-qty="{{ $qty }}" data-type="{{ $mapping->inventory_type_id??$m->default_inventory_type_id??'' }}" data-size="{{ $mapping->size_id??$defaultSize??'' }}" data-color="{{ $mapping ? ($mapping->color_master_id??'') : ($m->default_color_master_id??'') }}">@endcan</td><td></td><td>{{ $sizeName }} @if($v['sku'])<small class="text-muted d-block">{{ $v['sku'] }}</small>@endif</td><td>{{ $qty!==null?$qty.' in stock':'—' }}</td><td class="text-right">{{ number_format((float)$v['price'],2) }}</td><td><span class="sync-badge {{ $equal?'ok':($eligible?'ready':'pending') }}">{{ $stockStatus }} @if($validMapping && !$equal && $stockRows->count()===1)<small class="d-block">Encore: {{ $stockRows->first()->stock_qty }}</small>@endif</span></td></tr>
 @endforeach
 @endforeach
 @endforeach

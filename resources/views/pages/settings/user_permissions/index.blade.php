@@ -108,6 +108,38 @@
         color: #999 !important;
         background-color: #ffffff !important;
     }
+    /* ===== User Permissions  ===== */
+    .op-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
+    .rp-list { display: flex; flex-direction: column; min-height: calc(100vh - 150px); }
+    .rp-toolbar { padding-bottom: 10px; border-bottom: 1px solid #ECEDEE; }
+    .rp-count { font-size: 13px; color: #5C656D; }
+    .op-search { position: relative; width: 100%; max-width: 320px; margin: 0 auto; }
+    .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 14px; }
+    .op-search input { width: 100%; padding: 6px 6px 6px 22px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 13px; color: #14191D; }
+    .op-search input:focus { border-bottom-color: #47D6B6; }
+    .rp-table { margin: 0; }
+    .rp-table thead th { white-space: nowrap; vertical-align: middle; }
+    .rp-table tbody tr:hover { background: #FAFBFB; }
+    body .rp-table .table_header_text { font-size: 12px !important; padding: 10px 8px !important; }
+    body .rp-table .table_body_text_2 { font-size: 13px !important; padding: 9px 8px !important; }
+    /* Actions: gray pencil | red bin */
+    .ug-actions { display: inline-flex; align-items: center; }
+    .ug-actions .btn { padding: 0 6px !important; line-height: 1; background: none !important; border: 0 !important; box-shadow: none !important; }
+    .ug-actions .edit { color: #8A9198 !important; }
+    .ug-actions .edit:hover { color: #14191D !important; }
+    .ug-actions .delete { color: #E5484D !important; }
+    .ug-actions .edit + .delete { border-left: 1px solid #E1E3E5 !important; }
+    .rp-footer { margin-top: auto; padding-top: 14px; }
+    .rp-showing { font-size: 12px; color: #8A9198; }
+    #pagination_container .pagination { gap: 6px; margin: 0; }
+    #pagination_container .page-link {
+        min-width: 28px; height: 28px; padding: 0 8px !important; display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid transparent !important; border-radius: 4px !important; background: none !important; color: #8A9198 !important; font-size: 12px; box-shadow: none;
+    }
+    #pagination_container .page-item.active .page-link { border-color: #D6D8DA !important; background: #F4F5F6 !important; color: #14191D !important; }
+    #pagination_container .page-item.disabled .page-link { color: #D0D3D6 !important; }
+    #pagination_container .page-link:hover { background: #F4F5F6 !important; }
+    .rp-footer { display: flex; align-items: center; justify-content: space-between; }
 </style>
 
 @section('topic')
@@ -121,64 +153,48 @@
   </a>
 @endsection
 
-<div class="col-lg-12" style="">
-    <div class="card main_filter_card" style="padding: 10px;" >
-        <div class="row" style="display: flex; align-items: center; margin: unset; padding-bottom: 10px; border-bottom: 1px solid #D6D8DA;">
+<div class="op-card rp-list">
+    <div class="row g-2 align-items-center rp-toolbar">
+        <div class="col-6 col-md-3">
+            <span class="rp-count permission_count">0 Total User Permissions</span>
+        </div>
+        <div class="col-12 col-md-6 order-3 order-md-2">
+            <div class="op-search">
+                <i class="fa fa-search"></i>
+                <input type="text" id="search_input" placeholder="Permission Search">
+            </div>
+        </div>
+        <div class="col-6 col-md-3 order-2 order-md-3 text-end">
             @can('create user permissions')
-                <div class="col-md-3 col-sm-8 d-block d-md-none mb-3">
-                    <div class="d-flex align-items-center justify-content-end">
-                        <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addPermissionModal">
-                            Add User Permission
-                        </button>
-                    </div>
-                </div>
-            @endcan
-            <div class="col-md-3 col-sm-12 d-none d-md-block">
-                <span class="font_13_gray permission_count">0 Total Permissions</span>
-            </div>
-            <div class="col-md-6 col-sm-12 d-flex align-items-center">
-                <div class="search-container" style="position: relative; width: 100%;">
-                    <i class="fa fa-search"
-                        style="font-size: 19px;color: #B3B3B3;position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 2;">
-                    </i>
-                    <input type="text" id="search_input" class="form-control" placeholder="Search permissions..."
-                        style="font-size: 12px; padding-left: 50px; position: relative; z-index: 1; color: #B3B3B3;">
-                </div>
-            </div>
-            <div class="col-md-3 col-sm-12 d-block d-md-none mt-2">
-                <span class="font_13_gray permission_count">0 Total Permissions</span>
-            </div>
-            @can('create user permissions')
-                <div class="col-md-3 col-sm-8 d-none d-md-block">
-                    <div class="d-flex align-items-center justify-content-end">
-                        <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addPermissionModal">
-                            Add User Permission
-                        </button>
-                    </div>
-                </div>
+                <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addPermissionModal">
+                    <i class="fa fa-plus"></i> Add User Permission
+                </button>
             @endcan
         </div>
+    </div>
 
-        <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-            <table class="table align-items-center" id="recent_pending_table" style="min-width: 100%;">
-                <thead style="background-color: #717070;">
-                    <th scope="col" class="table_header_text">Name</th>
+    <div class="recent_order" style="padding-top: 14px; overflow-x: auto; width: 100%;">
+        <table class="table align-items-center rp-table" id="recent_pending_table" style="min-width: 100%;">
+            <thead>
+                <tr>
+                    <th scope="col" class="table_header_text" style="width: 25%;">Permission</th>
                     <th scope="col" class="table_header_text">Guard Name</th>
-                    <th scope="col" class="table_header_text">Status</th>
+                    <th scope="col" class="table_header_text" style="width: 110px; text-align: center;">Status</th>
                     @if (Gate::check('edit user permissions') || Gate::check('delete user permissions'))
-                    <th scope="col" class="table_header_text">Action</th>
+                    <th scope="col" class="table_header_text" style="width: 110px; text-align: center;">Actions</th>
                     @endif
-                </thead>
+                </tr>
+            </thead>
 
-                <tbody id="permissions_body">
-                    <tr>
-                        <td colspan="4" class="text-center table_body_text_2 p-3">
-                            <span class="spinner-border spinner-border-sm" role="status"></span> Loading...
-                        </td>
-                    </tr>
-                </tbody>
+            <tbody id="permissions_body">
+                <tr>
+                    <td colspan="4" class="text-center table_body_text_2 p-3">
+                        <span class="spinner-border spinner-border-sm" role="status"></span> Loading...
+                    </td>
+                </tr>
+            </tbody>
 
-                {{-- <tbody id="permissions_body">
+            {{-- <tbody id="permissions_body">
                     @foreach ($permissions as $permission)
                         <tr style="border-bottom: 1px solid #DEDEDE;">
                             <td scope="col" class="table_body_text_2">{{ $permission->name }}</td>
@@ -203,13 +219,16 @@
                         </tr>
                     @endforeach
                 </tbody> --}}
-            </table>
-        </div>
-        <div id="pagination_container" style="display: flex; justify-content: flex-end; margin-top: 15px; padding-right: 13px;"></div>
-        {{-- <div class="col-12 text-center">
+        </table>
+    </div>
+
+    <div class="rp-footer">
+        <span class="rp-showing" id="permissions_showing"></span>
+        <div id="pagination_container"></div>
+    </div>
+    {{-- <div class="col-12 text-center">
                 {{ $permissions->links('includes.pagination') }}
             </div> --}}
-    </div>
 </div>
 
 @include('pages.settings.user_permissions.create')
@@ -246,7 +265,7 @@
                     `);
                 },
                 success: function(response) {
-                    $('.permission_count').text(response.total + ' Total Permissions');
+                    $('.permission_count').text(response.total + ' Total User Permissions');
                     let tbody = $('#permissions_body');
                     tbody.empty();
 
@@ -257,14 +276,14 @@
                             let tr = `<tr style="border-bottom: 1px solid #DEDEDE;">
                                 <td scope="col" class="table_body_text_2">${item.name}</td>
                                 <td scope="col" class="table_body_text_2">${item.guard_name}</td>
-                                <td scope="col" class="table_body_text_2">
+                                <td scope="col" class="table_body_text_2" style="text-align: center;">
                                     <input type="checkbox" class="togelcheck changeStatus" data-id="${item.id}" ${item.is_active == 1 ? 'checked' : ''} ${canEditUserPermissions ? '' : 'disabled'} />
                                 </td>`;
 
                             if (canEditUserPermissions || canDeleteUserPermissions) {
-                                tr += `<td scope="col" class="table_body_text_2">`;
+                                tr += `<td scope="col" class="table_body_text_2" style="text-align: center;"><span class="ug-actions">`;
                                 if (canEditUserPermissions) {
-                                    tr += `<button type="button" class="btn btn-sm btn-info edit" title="Edit" value="${item.id}" style="margin-right: 5px;">
+                                    tr += `<button type="button" class="btn btn-sm btn-info edit" title="Edit" value="${item.id}">
                                         <i class="fas fa-pencil-alt"></i>
                                     </button>`;
                                 }
@@ -273,13 +292,20 @@
                                         <i class="fas fa-trash-alt"></i>
                                     </button>`;
                                 }
-                                tr += `</td>`;
+                                tr += `</span></td>`;
                             }
 
                             tr += `</tr>`;
                             tbody.append(tr);
                         });
                     }
+
+                    // "Showing 1 - 10 of 34 results" (every page is full except the last one)
+                    let shown = response.data.length;
+                    let from = response.current_page < response.last_page
+                        ? (response.current_page - 1) * shown + 1
+                        : response.total - shown + 1;
+                    $('#permissions_showing').text(shown ? `Showing ${from} - ${from + shown - 1} of ${response.total} results` : '');
 
                     renderPagination(response);
                 },
@@ -293,15 +319,15 @@
             let container = $('#pagination_container');
             container.empty();
 
-            if (response.last_page <= 1) return;
+            if (!response.total) return;   // show the page box even when there is only 1 page
 
             let html = '<ul class="pagination pagination-sm">';
 
             // Prev button
             if (response.current_page > 1) {
-                html += `<li class="page-item"><a class="page-link" href="#" data-page="${response.current_page - 1}">&laquo;</a></li>`;
+                html += `<li class="page-item"><a class="page-link" href="#" data-page="${response.current_page - 1}">&lsaquo;</a></li>`;
             } else {
-                html += `<li class="page-item disabled"><a class="page-link" href="#">&laquo;</a></li>`;
+                html += `<li class="page-item disabled"><a class="page-link" href="#">&lsaquo;</a></li>`;
             }
 
             // Pages
@@ -315,9 +341,9 @@
 
             // Next button
             if (response.current_page < response.last_page) {
-                html += `<li class="page-item"><a class="page-link" href="#" data-page="${response.current_page + 1}">&raquo;</a></li>`;
+                html += `<li class="page-item"><a class="page-link" href="#" data-page="${response.current_page + 1}">&rsaquo;</a></li>`;
             } else {
-                html += `<li class="page-item disabled"><a class="page-link" href="#">&raquo;</a></li>`;
+                html += `<li class="page-item disabled"><a class="page-link" href="#">&rsaquo;</a></li>`;
             }
 
             html += '</ul>';

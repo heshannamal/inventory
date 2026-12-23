@@ -91,6 +91,48 @@
             border-radius: 4px !important;
             padding: 4px 10px !important;
         }
+    /* ===== Inventory Types  ===== */
+    .op-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
+    .rp-list { display: flex; flex-direction: column; min-height: calc(100vh - 150px); }
+    .rp-toolbar { padding-bottom: 10px; border-bottom: 1px solid #ECEDEE; }
+    .rp-count { font-size: 13px; color: #5C656D; }
+    .op-search { position: relative; width: 100%; max-width: 320px; margin: 0 auto; }
+    .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 14px; }
+    .op-search input { width: 100%; padding: 6px 6px 6px 22px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 13px; color: #14191D; }
+    .op-search input:focus { border-bottom-color: #47D6B6; }
+    .rp-table { margin: 0; }
+    .rp-table thead th { white-space: nowrap; vertical-align: middle; }
+    .rp-table tbody tr:hover { background: #FAFBFB; }
+    body .rp-table .table_header_text { font-size: 12px !important; padding: 10px 8px !important; }
+    body .rp-table .table_body_text_2 { font-size: 13px !important; padding: 9px 8px !important; }
+    /* Actions: gray pencil | red bin */
+    .ug-actions { display: inline-flex; align-items: center; }
+    .ug-actions .btn { padding: 0 6px !important; line-height: 1; background: none !important; border: 0 !important; box-shadow: none !important; }
+    .ug-actions .edit { color: #8A9198 !important; }
+    .ug-actions .edit:hover { color: #14191D !important; }
+    .ug-actions .delete { color: #E5484D !important; }
+    .ug-actions .edit + .delete { border-left: 1px solid #E1E3E5 !important; }
+    .rp-footer { margin-top: auto; padding-top: 14px; }
+    .rp-showing { font-size: 12px; color: #8A9198; }
+
+    /* ===== Add / Edit Inventory Type popups (corner radius unchanged) ===== */
+    #addInventoryTypeModal .modal-dialog, #editInventoryTypeModal .modal-dialog { max-width: 400px; }
+    #addInventoryTypeModal .modal-header, #editInventoryTypeModal .modal-header { padding: 14px 20px; border-bottom: 1px solid #ECEDEE; }
+    #addInventoryTypeModal .modal-title, #editInventoryTypeModal .modal-title { font-size: 18px !important; color: #14191D; }
+    #addInventoryTypeModal .btn-close, #editInventoryTypeModal .btn-close { font-size: 11px !important; }
+    #addInventoryTypeModal .modal-body, #editInventoryTypeModal .modal-body { padding: 14px 20px 4px; }
+    #addInventoryTypeModal .form-group, #editInventoryTypeModal .form-group { margin-bottom: 12px; }
+    #addInventoryTypeModal .form-label, #editInventoryTypeModal .form-label { margin-bottom: 4px; font-size: 12px !important; color: #333F48; }
+    #addInventoryTypeModal .form-control, #editInventoryTypeModal .form-control {
+        padding: 5px 10px; font-size: 13px !important; color: #14191D; border: 1px solid #D6D8DA; border-radius: 4px; box-shadow: none;
+    }
+    #addInventoryTypeModal input.form-control, #editInventoryTypeModal input.form-control { height: 30px; }
+    #addInventoryTypeModal textarea.form-control, #editInventoryTypeModal textarea.form-control { min-height: 64px; }
+    #addInventoryTypeModal .form-control:focus, #editInventoryTypeModal .form-control:focus { border-color: #47D6B6; }
+    #addInventoryTypeModal .modal-footer, #editInventoryTypeModal .modal-footer { padding: 8px 20px 16px; border-top: 0; gap: 8px; justify-content: flex-end !important; }
+    #addInventoryTypeModal .modal-footer > *, #editInventoryTypeModal .modal-footer > * { margin: 0; }
+    #addInventoryTypeModal .modal-footer .gray_button, #addInventoryTypeModal .modal-footer .green_button,
+    #editInventoryTypeModal .modal-footer .gray_button, #editInventoryTypeModal .modal-footer .green_button { padding: 7px 18px !important; }
 </style>
 
 @section('topic')
@@ -137,53 +179,50 @@
     </div>
 </div> --}}
 
-<div class="col-lg-12" style="">
-    <div class="card main_filter_card" style="padding: 10px;" >
-        <div class="row" style="display: flex; align-items: center; gap: 6px; margin: unset; padding-bottom: 10px; border-bottom: 1px solid #D6D8DA;">
-            <div class="col-auto">
-                {{-- <span class="font_13_gray">931 Total Customers</span> --}}
-            </div>
-            <div class="col-auto ml-auto" style="padding: unset;">
-                <div class="row" style="margin: unset;">
-                    {{-- <div class="col-auto">
-                        <button class="gray_button">Export</button>
-                    </div>
-                    <div class="col-auto">
-                        <button class="gray_button">Import</button>
-                    </div> --}}
-                    @can('create inventory type')
-                    <div class="col-auto">
-                        <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addInventoryTypeModal">
-                            Add Inventory type
-                        </button>
-                    </div>
-                    @endcan
-                </div>
-            </div>
-
+<div class="op-card rp-list">
+    <div class="row g-2 align-items-center rp-toolbar">
+        <div class="col-6 col-md-3">
+            <span class="rp-count">{{ count($inventoryTypes) }} Total Inventory Types</span>
         </div>
+        <div class="col-12 col-md-6 order-3 order-md-2">
+            <div class="op-search">
+                <i class="fa fa-search"></i>
+                <input type="text" id="inventory_type_search" placeholder="Inventory Type Search">
+            </div>
+        </div>
+        <div class="col-6 col-md-3 order-2 order-md-3 text-end">
+            @can('create inventory type')
+                <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addInventoryTypeModal">
+                    <i class="fa fa-plus"></i> Add Inventory Type
+                </button>
+            @endcan
+        </div>
+    </div>
 
-        <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-            <table class="table align-items-center" id="recent_pending_table" style="min-width: 100%;">
-                <thead style="background-color: #717070;">
-                    <th scope="col" class="table_header_text">Name</th>
+    <div class="recent_order" style="padding-top: 14px; overflow-x: auto; width: 100%;">
+        <table class="table align-items-center rp-table" id="recent_pending_table" style="min-width: 100%;">
+            <thead>
+                <tr>
+                    <th scope="col" class="table_header_text" style="width: 25%;">Inventory Type</th>
                     <th scope="col" class="table_header_text">Description</th>
-                    <th scope="col" class="table_header_text">Status</th>
+                    <th scope="col" class="table_header_text" style="width: 110px; text-align: center;">Status</th>
                     @if (Gate::check('edit inventory type') || Gate::check('delete inventory type'))
-                    <th scope="col" class="table_header_text td-action">Action</th>
+                    <th scope="col" class="table_header_text" style="width: 110px; text-align: center;">Actions</th>
                     @endif
-                </thead>
+                </tr>
+            </thead>
 
-                <tbody id="pending_orders">
-                    @foreach ($inventoryTypes as $inventoryType)
-                        <tr style="border-bottom: 1px solid #DEDEDE;">
-                            <td scope="col" class="table_body_text_2">{{ $inventoryType->name }}</td>
-                            <td scope="col" class="table_body_text_2">{{ $inventoryType->description }}</td>
-                            <td scope="col" class="table_body_text_2">
-                                <input type="checkbox" class="togelcheck changeStatus" data-id="{{ $inventoryType->id }}"{{ $inventoryType->is_active == 1 ? 'checked' : '' }} />
-                            </td>
-                            @if (Gate::check('edit inventory type') || Gate::check('delete inventory type'))
-                            <td scope="col" class="table_body_text_2 td-action">
+            <tbody id="pending_orders">
+                @foreach ($inventoryTypes as $inventoryType)
+                    <tr class="ug-row" style="border-bottom: 1px solid #ECEDEE;">
+                        <td scope="col" class="table_body_text_2">{{ $inventoryType->name }}</td>
+                        <td scope="col" class="table_body_text_2">{{ $inventoryType->description }}</td>
+                        <td scope="col" class="table_body_text_2" style="text-align: center;">
+                            <input type="checkbox" class="togelcheck changeStatus" data-id="{{ $inventoryType->id }}" {{ $inventoryType->is_active == 1 ? 'checked' : '' }} />
+                        </td>
+                        @if (Gate::check('edit inventory type') || Gate::check('delete inventory type'))
+                        <td scope="col" class="table_body_text_2" style="text-align: center;">
+                            <span class="ug-actions">
                                 @can('edit inventory type')
                                 <button type="button" class="btn btn-sm btn-info edit" title="Edit" value="{{ $inventoryType->id }}">
                                     <i class="fas fa-pencil-alt"></i>
@@ -194,14 +233,20 @@
                                     <i class="fas fa-trash-alt"></i>
                                 </button>
                                 @endcan
-                            </td>
-                            @endif
-                        </tr>
-                    @endforeach
-                </tbody>
+                            </span>
+                        </td>
+                        @endif
+                    </tr>
+                @endforeach
+                <tr id="types_no_match" style="display: none;">
+                    <td colspan="4" class="table_body_text_2 text-center p-3">No inventory types found</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
 
-            </table>
-        </div>
+    <div class="rp-footer">
+        <span class="rp-showing" id="types_showing">Showing {{ count($inventoryTypes) ? 1 : 0 }} - {{ count($inventoryTypes) }} of {{ count($inventoryTypes) }} results</span>
     </div>
 </div>
 
@@ -215,6 +260,23 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.19/js/utils.js"></script>
 
 <script>
+    // Inventory Type Search: filters the rows on this page (by name or description)
+    $('#inventory_type_search').on('input', function () {
+        const term = $(this).val().toLowerCase().trim();
+        const rows = $('#pending_orders .ug-row');
+        let shown = 0;
+        rows.each(function () {
+            const match = !term || $(this).text().toLowerCase().indexOf(term) !== -1;
+            $(this).toggle(match);
+            if (match) shown++;
+        });
+        $('#types_no_match').toggle(rows.length > 0 && shown === 0);
+        $('#types_showing').text(term
+            ? 'Showing ' + shown + ' of ' + rows.length + ' results'
+            : 'Showing ' + (rows.length ? 1 : 0) + ' - ' + rows.length + ' of ' + rows.length + ' results');
+    });
+
+
     $('body').on('change', '.changeStatus', function(){
         var typeId = $(this).data('id');
         var isChecked = $(this).is(':checked') ? 1 : 0;

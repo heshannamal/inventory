@@ -86,6 +86,29 @@
         border-radius: 4px !important;
         padding: 4px 10px !important;
     }
+    /* ===== User Roles  ===== */
+    .op-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
+    .rp-list { display: flex; flex-direction: column; min-height: calc(100vh - 150px); }
+    .rp-toolbar { padding-bottom: 10px; border-bottom: 1px solid #ECEDEE; }
+    .rp-count { font-size: 13px; color: #5C656D; }
+    .op-search { position: relative; width: 100%; max-width: 320px; margin: 0 auto; }
+    .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 14px; }
+    .op-search input { width: 100%; padding: 6px 6px 6px 22px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 13px; color: #14191D; }
+    .op-search input:focus { border-bottom-color: #47D6B6; }
+    .rp-table { margin: 0; }
+    .rp-table thead th { white-space: nowrap; vertical-align: middle; }
+    .rp-table tbody tr:hover { background: #FAFBFB; }
+    body .rp-table .table_header_text { font-size: 12px !important; padding: 10px 8px !important; }
+    body .rp-table .table_body_text_2 { font-size: 13px !important; padding: 9px 8px !important; }
+    /* Actions: gray pencil | red bin */
+    .ug-actions { display: inline-flex; align-items: center; }
+    .ug-actions .btn { padding: 0 6px !important; line-height: 1; background: none !important; border: 0 !important; box-shadow: none !important; }
+    .ug-actions .edit { color: #8A9198 !important; }
+    .ug-actions .edit:hover { color: #14191D !important; }
+    .ug-actions .delete { color: #E5484D !important; }
+    .ug-actions .edit + .delete { border-left: 1px solid #E1E3E5 !important; }
+    .rp-footer { margin-top: auto; padding-top: 14px; }
+    .rp-showing { font-size: 12px; color: #8A9198; }
 </style>
 
 @section('topic')
@@ -99,46 +122,50 @@
   </a>
 @endsection
 
-<div class="col-lg-12" style="">
-    <div class="card main_filter_card" style="padding: 10px;" >
-        <div class="row" style="display: flex; align-items: center; gap: 6px; margin: unset; padding-bottom: 10px; border-bottom: 1px solid #D6D8DA;">
-            <div class="col-auto">
-                <span class="font_13_gray">{{ count($roles) }} Total Roles</span>
-            </div>
-            <div class="col-auto ml-auto" style="padding: unset;">
-                <div class="row" style="margin: unset;">
-                    @can('create user roles')
-                    <div class="col-auto">
-                        <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addRoleModal">
-                            Add User Role
-                        </button>
-                    </div>
-                    @endcan
-                </div>
+<div class="op-card rp-list">
+    <div class="row g-2 align-items-center rp-toolbar">
+        <div class="col-6 col-md-3">
+            <span class="rp-count">{{ count($roles) }} Total User Roles</span>
+        </div>
+        <div class="col-12 col-md-6 order-3 order-md-2">
+            <div class="op-search">
+                <i class="fa fa-search"></i>
+                <input type="text" id="role_search" placeholder="User Role Search">
             </div>
         </div>
+        <div class="col-6 col-md-3 order-2 order-md-3 text-end">
+            @can('create user roles')
+                <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addRoleModal">
+                    <i class="fa fa-plus"></i> Add New Role
+                </button>
+            @endcan
+        </div>
+    </div>
 
-        <div class="recent_order" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-            <table class="table align-items-center" id="recent_pending_table" style="min-width: 100%;">
-                <thead style="background-color: #717070;">
-                    <th scope="col" class="table_header_text">Name</th>
+    <div class="recent_order" style="padding-top: 14px; overflow-x: auto; width: 100%;">
+        <table class="table align-items-center rp-table" id="recent_pending_table" style="min-width: 100%;">
+            <thead>
+                <tr>
+                    <th scope="col" class="table_header_text" style="width: 25%;">User Role</th>
                     <th scope="col" class="table_header_text">Guard Name</th>
-                    <th scope="col" class="table_header_text">Status</th>
+                    <th scope="col" class="table_header_text" style="width: 110px; text-align: center;">Status</th>
                     @if (Gate::check('edit user roles') || Gate::check('delete user roles'))
-                    <th scope="col" class="table_header_text">Action</th>
+                    <th scope="col" class="table_header_text" style="width: 110px; text-align: center;">Actions</th>
                     @endif
-                </thead>
+                </tr>
+            </thead>
 
-                <tbody id="roles_body">
-                    @foreach ($roles as $role)
-                        <tr style="border-bottom: 1px solid #DEDEDE;">
-                            <td scope="col" class="table_body_text_2">{{ $role->name }}</td>
-                            <td scope="col" class="table_body_text_2">{{ $role->guard_name }}</td>
-                            <td scope="col" class="table_body_text_2">
-                                <input type="checkbox" class="togelcheck changeStatus" data-id="{{ $role->id }}" {{ $role->is_active == 1 ? 'checked' : '' }} />
-                            </td>
-                            @if (Gate::check('edit user roles') || Gate::check('delete user roles'))
-                            <td scope="col" class="table_body_text_2">
+            <tbody id="roles_body">
+                @foreach ($roles as $role)
+                    <tr class="ug-row" style="border-bottom: 1px solid #ECEDEE;">
+                        <td scope="col" class="table_body_text_2">{{ $role->name }}</td>
+                        <td scope="col" class="table_body_text_2">{{ $role->guard_name }}</td>
+                        <td scope="col" class="table_body_text_2" style="text-align: center;">
+                            <input type="checkbox" class="togelcheck changeStatus" data-id="{{ $role->id }}" {{ $role->is_active == 1 ? 'checked' : '' }} />
+                        </td>
+                        @if (Gate::check('edit user roles') || Gate::check('delete user roles'))
+                        <td scope="col" class="table_body_text_2" style="text-align: center;">
+                            <span class="ug-actions">
                                 @can('edit user roles')
                                 <button type="button" class="btn btn-sm btn-info edit" title="Edit" value="{{ $role->id }}">
                                     <i class="fas fa-pencil-alt"></i>
@@ -149,13 +176,20 @@
                                     <i class="fas fa-trash-alt"></i>
                                 </button>
                                 @endcan
-                            </td>
-                            @endif
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+                            </span>
+                        </td>
+                        @endif
+                    </tr>
+                @endforeach
+                <tr id="roles_no_match" style="display: none;">
+                    <td colspan="4" class="table_body_text_2 text-center p-3">No user roles found</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="rp-footer">
+        <span class="rp-showing" id="roles_showing">Showing {{ count($roles) ? 1 : 0 }} - {{ count($roles) }} of {{ count($roles) }} results</span>
     </div>
 </div>
 
@@ -166,6 +200,22 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
+    // User Role Search: filters the rows on this page (by role or guard name)
+    $('#role_search').on('input', function () {
+        const term = $(this).val().toLowerCase().trim();
+        const rows = $('#roles_body .ug-row');
+        let shown = 0;
+        rows.each(function () {
+            const match = !term || $(this).text().toLowerCase().indexOf(term) !== -1;
+            $(this).toggle(match);
+            if (match) shown++;
+        });
+        $('#roles_no_match').toggle(rows.length > 0 && shown === 0);
+        $('#roles_showing').text(term
+            ? 'Showing ' + shown + ' of ' + rows.length + ' results'
+            : 'Showing ' + (rows.length ? 1 : 0) + ' - ' + rows.length + ' of ' + rows.length + ' results');
+    });
+
     $('body').on('change', '.changeStatus', function(){
         var roleId = $(this).data('id');
         var isChecked = $(this).is(':checked') ? 1 : 0;

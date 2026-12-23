@@ -18,14 +18,14 @@
                         <div class="col-md-12">
                             <div class="form-group">
                                 <label for="sales_channel_description" class="form-label" style="font-size: 13px;">Description</label>
-                                <textarea type="text" class="form-control" id="sales_channel_description" name="description" style="font-size: 11px;"></textarea>
+                                <textarea rows="3" class="form-control" id="sales_channel_description" name="description" style="font-size: 11px;"></textarea>
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer justify-content-center">
-                    <button type="submit" class="btn btn-primary">Save Channel</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <div class="modal-footer">
+                    <button type="button" class="gray_button" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="green_button">Save Channel</button>
                 </div>
             </form>
         </div>

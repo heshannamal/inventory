@@ -2,7 +2,7 @@
 
 @section('topic')
     <div>
-        <span class="top_topic_text">Notification Settings</span>
+        <span class="top_topic_text">Notification Configuration</span>
     </div>
 @endsection
 
@@ -568,6 +568,28 @@
             word-break: break-word;
             margin: 0;
         }
+
+        /* ===== Notification Configuration  ===== */
+        .ns-card { display: flex; flex-direction: column; min-height: calc(100vh - 150px); }
+        .ns-toolbar { border-bottom-color: #ECEDEE !important; }
+        .ns-search-wrap .ns-search-input { border: 0 !important; border-bottom: 1px solid #D6D8DA !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+        .ns-search-wrap .ns-search-input:focus { border-bottom-color: #47D6B6 !important; }
+        .rp-table thead th { white-space: nowrap; vertical-align: middle; }
+        .rp-table td { white-space: nowrap; }
+        .rp-table tbody tr:hover { background: #FAFBFB; }
+        body .rp-table .table_header_text { font-size: 12px !important; padding: 10px 8px !important; }
+        body .rp-table .table_body_text_2 { font-size: 13px !important; padding: 9px 8px !important; }
+        .ns-key { display: inline-block; padding: 2px 10px; font-size: 11px; color: #5C656D; background: #F4F5F6; border: 1px solid #ECEDEE; border-radius: 12px; white-space: nowrap; }
+        .ns-users { display: inline-flex; align-items: center; gap: 5px; color: #8A9198; cursor: pointer; font-size: 12px; }
+        .ns-users:hover { color: #14191D; }
+        .ns-actions { display: inline-flex; align-items: center; }
+        .ns-actions .btn { padding: 0 6px !important; margin: 0 !important; line-height: 1; background: none !important; border: 0 !important; box-shadow: none !important; }
+        .ns-actions > * + * { border-left: 1px solid #E1E3E5 !important; }
+        .ns-actions .view_template, .ns-actions .edit_template { color: #8A9198 !important; }
+        .ns-actions .view_template:hover, .ns-actions .edit_template:hover { color: #14191D !important; }
+        .ns-actions .delete_template { color: #E5484D !important; }
+        .rp-footer { margin-top: auto; padding-top: 14px; }
+        .rp-showing { font-size: 12px; color: #8A9198; }
     </style>
 
 @section('back')
@@ -577,7 +599,7 @@
 @endsection
 
     <div class="col-lg-12" style="">
-        <div class="card main_filter_card">
+        <div class="card main_filter_card ns-card">
             <div class="ns-toolbar">
                 <div>
                     <span class="font_13_gray"><strong id="templatesTotalCount">0</strong> Total Notification Templates</span>
@@ -585,7 +607,7 @@
                 <div class="ns-toolbar-right">
                     <div class="ns-search-wrap">
                         <i class="fas fa-search"></i>
-                        <input type="search" id="templateSearchInput" class="ns-search-input" placeholder="Search by name, key, controller..." autocomplete="off">
+                        <input type="search" id="templateSearchInput" class="ns-search-input" placeholder="Search by name, key or controller" autocomplete="off">
                     </div>
                     @can('create notification templates')
                         <button type="button" class="green_button" id="openAddTemplateModalBtn">
@@ -596,12 +618,12 @@
             </div>
 
             <div style="padding: 16px 4px; overflow-x: auto; width: 100%;">
-                <table class="table align-items-center mb-0" id="notification_templates_table" style="min-width: 100%;">
+                <table class="table align-items-center mb-0 rp-table" id="notification_templates_table" style="min-width: 100%;">
                     <thead>
                         <tr>
                             <th class="table_header_text text-center">Status</th>
                             <th class="table_header_text">Name</th>
-                            <th class="table_header_text text-center">Users</th>
+                            <th class="table_header_text text-center">View Users</th>
                             <th class="table_header_text">Key</th>
                             <th class="table_header_text">Function Name</th>
                             <th class="table_header_text">Controller</th>
@@ -609,7 +631,7 @@
                             <th class="table_header_text">Modal Title</th>
                             <th class="table_header_text">Notification Body</th>
                             <th class="table_header_text">Description</th>
-                            <th class="table_header_text ns-td-action">Actions</th>
+                            <th class="table_header_text ns-td-action text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="notification_templates_tbody">
@@ -620,6 +642,10 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <div class="rp-footer">
+                <span class="rp-showing" id="templates_showing"></span>
             </div>
         </div>
     </div>
@@ -1004,6 +1030,10 @@
             function renderTemplatesTable(templates) {
                 const tbody = $('#notification_templates_tbody');
                 $('#templatesTotalCount').text(templates.length);
+                const total = (typeof allTemplates !== 'undefined' && allTemplates) ? allTemplates.length : templates.length;
+                $('#templates_showing').text(templates.length === total
+                    ? 'Showing ' + (total ? 1 : 0) + ' - ' + total + ' of ' + total + ' results'
+                    : 'Showing ' + templates.length + ' of ' + total + ' results');
 
                 if (!templates.length) {
                     tbody.html('<tr><td colspan="11" class="text-center text-muted py-4">No notification templates found.</td></tr>');
@@ -1019,7 +1049,7 @@
                     const titlePreview = stripAndLimit(tpl.title, 34);
                     const modalTitlePreview = stripAndLimit(tpl.modal_title, 30);
 
-                    let actionsCol = `<td class="table_body_text_2 ns-td-action">`;
+                    let actionsCol = `<td class="table_body_text_2 ns-td-action text-center"><span class="ns-actions">`;
                     actionsCol += `<button type="button" class="btn btn-sm btn-primary view_template me-1" data-id="${tpl.id}" title="View Template"><i class="fas fa-eye"></i></button>`;
                     if (canEdit) {
                         actionsCol += `<button type="button" class="btn btn-sm btn-info text-white edit_template me-1" data-id="${tpl.id}" title="Edit"><i class="fas fa-pencil-alt"></i></button>`;
@@ -1027,7 +1057,7 @@
                     if (canDelete) {
                         actionsCol += `<button type="button" class="btn btn-sm btn-danger delete_template" data-id="${tpl.id}" title="Delete"><i class="fas fa-trash-alt"></i></button>`;
                     }
-                    actionsCol += `</td>`;
+                    actionsCol += `</span></td>`;
 
                     html += `
                         <tr>
@@ -1036,12 +1066,12 @@
                             </td>
                             <td class="table_body_text_2" style="font-weight:600;">${escapeHtml(tpl.name)}</td>
                             <td class="table_body_text_2 text-center">
-                                <span class="ns-link-blue view_users" data-id="${tpl.id}">
+                                <span class="ns-users view_users" data-id="${tpl.id}" title="View users (${usersCount})">
                                     <i class="fa-solid fa-users"></i>
-                                    <span>View (${usersCount})</span>
+                                    <span>${usersCount}</span>
                                 </span>
                             </td>
-                            <td class="table_body_text_2"><code>${escapeHtml(tpl.template_key)}</code></td>
+                            <td class="table_body_text_2"><span class="ns-key">${escapeHtml(tpl.template_key)}</span></td>
                             <td class="table_body_text_2">${escapeHtml(tpl.function_name)}</td>
                             <td class="table_body_text_2">${escapeHtml(tpl.controller)}</td>
                             <td class="table_body_text_2" title="${escapeHtml(tpl.title)}">${escapeHtml(titlePreview)}</td>

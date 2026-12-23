@@ -24,9 +24,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer justify-content-center">
-                    <button type="submit" class="btn btn-primary">Update Type</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <div class="modal-footer">
+                    <button type="button" class="gray_button" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="green_button">Update Inventory</button>
                 </div>
             </form>
         </div>

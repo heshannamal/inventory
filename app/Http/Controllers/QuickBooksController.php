@@ -23,6 +23,19 @@ use App\Models\QuickbooksToken;
 
 class QuickBooksController extends Controller
 {
+    protected $shopSalesChannelId;
+    protected $qbCustomerNamePos;
+    protected $qbCustomerNameEcomerce;
+    protected $qbEncoreClothingLocationName;
+
+    public function __construct()
+    {
+      $this->shopSalesChannelId = config('app.pos_sales_channel_id', 4); // shop channel is 4
+      $this->qbCustomerNamePos = 'encore shop';
+      $this->qbCustomerNameEcomerce = 'encore customer';
+      $this->qbEncoreClothingLocationName = 'encore clothing';
+    }
+
     /* ======================================
        CONNECT TO QUICKBOOKS
     ====================================== */
@@ -166,18 +179,17 @@ class QuickBooksController extends Controller
     //     }
     // }
 
-    private function findQuickBooksCustomerId($customers, ?string $name, $fallback = null)
+    private function findQuickBooksCustomerId($customers, ?string $sales_channel_id, $fallback = null)
     {
-        $sales_channel_name = strtolower(trim((string) $name));
 
-        if ($sales_channel_name === '') {
+        if ($sales_channel_id === '') {
             return $fallback;
         }
 
-        if($sales_channel_name == 'shop'){
-            $needle = 'encore shop';
+        if($sales_channel_id == $this->shopSalesChannelId){
+            $needle = $this->qbCustomerNamePos;
         } else {
-            $needle = 'encore custom';
+            $needle = $this->qbCustomerNameEcomerce;
         }
 
         $customer = collect($customers)->first(function ($item) use ($needle) {
@@ -206,6 +218,21 @@ class QuickBooksController extends Controller
         });
 
         return data_get($account, 'id', data_get($account, 'Id', $fallback));
+    }
+
+    private function findQuickBooksLocationId($locations, ?string $name, $fallback = null)
+    {
+        $needle = strtolower(trim((string) $name));
+
+        if ($needle === '') {
+            return $fallback;
+        }
+
+        $location = collect($locations)->first(function ($item) use ($needle) {
+            return strtolower(trim((string) data_get($item, 'name', data_get($item, 'Name', '')))) === $needle;
+        });
+
+        return data_get($location, 'id', data_get($location, 'Id', $fallback));
     }
 
     /**
@@ -1065,12 +1092,13 @@ class QuickBooksController extends Controller
         $depositAccounts,
         ?QuickbookRecord $existingRecord = null,
         $defaultCustomerId = null,
-        $defaultDepositAccountId = null
+        $defaultDepositAccountId = null,
+        $locations = []
     ): array {
         $customerId = $this->findQuickBooksCustomerId(
             $customers,
             // $order->organizationDetails->organization_name ?? '',
-            $order->salesChannel->name ?? '',
+            $order->sales_channel_id ?? '',
             $defaultCustomerId
         );
 
@@ -1084,6 +1112,12 @@ class QuickBooksController extends Controller
             $depositAccounts,
             '12000 Undiposited Funds',
             $defaultDepositAccountId
+        );
+
+        $locationId = $this->findQuickBooksLocationId(
+            $locations,
+            $this->qbEncoreClothingLocationName,
+            null
         );
 
         /*
@@ -1176,7 +1210,7 @@ class QuickBooksController extends Controller
             'ship_via' => '',
             'shipping_date' => null,
             'tracking_no' => '',
-            'location' => '',
+            'location' => $locationId,
             'po_number' => '',
             'sales_rep' => '',
             'shipping_from' => '891 4th St, San Rafael, CA 94901-3242',
@@ -1195,7 +1229,7 @@ class QuickBooksController extends Controller
             'discount_percent' => $discountPercent,
             'discount_label' => $discountLabel,
             'discount_taxable' => 1,
-            'discount_class' => 'Encore Clothing:Team Sales',
+            'discount_class' => 'Encore Clothing',
 
             // Source payment's allocated sales tax. This is authoritative.
             'tax_amount' => $taxAmount,
@@ -1254,27 +1288,32 @@ class QuickBooksController extends Controller
 
         $lineItems = [];
 
+        $lineProductName = 'E-Commerce';
+        if($order->sales_channel_id == $this->shopSalesChannelId){
+            $lineProductName = 'POS Sales';
+        }
+
         if ($subTotal > 0 && abs(($subTotal + $taxAmount) - $grossRefundAmount) < 0.01) {
             $lineItems[] = [
-                'product' => 'Team Sales Item',
+                'product' => $lineProductName,
                 'sku' => '',
                 'description' => 'Order #' . $order->id . $returnSuffix . ' - REFUND',
                 'qty' => 1,
                 'rate' => $subTotal,
                 'amount' => $subTotal,
                 'tax' => $taxAmount > 0 ? 1 : 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
         } elseif ($subTotal > 0 && $shippingFee > 0 && abs(($subTotal + $taxAmount - $shippingFee) - $grossRefundAmount) < 0.01) {
             $lineItems[] = [
-                'product' => 'Team Sales Item',
+                'product' => $lineProductName,
                 'sku' => '',
                 'description' => 'Order #' . $order->id . $returnSuffix . ' - REFUND',
                 'qty' => 1,
                 'rate' => $subTotal,
                 'amount' => $subTotal,
                 'tax' => $taxAmount > 0 ? 1 : 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
 
             $lineItems[] = [
@@ -1285,18 +1324,18 @@ class QuickBooksController extends Controller
                 'rate' => -$shippingFee,
                 'amount' => -$shippingFee,
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
         } elseif ($subTotal > 0 && $shippingFee > 0 && abs(($subTotal + $taxAmount + $shippingFee) - $grossRefundAmount) < 0.01) {
             $lineItems[] = [
-                'product' => 'Team Sales Item',
+                'product' => $lineProductName,
                 'sku' => '',
                 'description' => 'Order #' . $order->id . $returnSuffix . ' - REFUND',
                 'qty' => 1,
                 'rate' => $subTotal,
                 'amount' => $subTotal,
                 'tax' => $taxAmount > 0 ? 1 : 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
 
             $lineItems[] = [
@@ -1307,21 +1346,21 @@ class QuickBooksController extends Controller
                 'rate' => $shippingFee,
                 'amount' => $shippingFee,
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
         } else {
             $merchandiseRefund = round(max(0, $grossRefundAmount - $taxAmount), 2);
 
             if ($merchandiseRefund > 0) {
                 $lineItems[] = [
-                    'product' => 'Team Sales Item',
+                    'product' => $lineProductName,
                     'sku' => '',
                     'description' => 'Order #' . $order->id . $returnSuffix . ' - REFUND',
                     'qty' => 1,
                     'rate' => $merchandiseRefund,
                     'amount' => $merchandiseRefund,
                     'tax' => $taxAmount > 0 ? 1 : 0,
-                    'class' => 'Encore Clothing:Team Sales',
+                    'class' => 'Encore Clothing',
                 ];
             }
         }
@@ -1338,11 +1377,12 @@ class QuickBooksController extends Controller
         $refundFromAccounts,
         ?QuickbookRecord $existingRecord = null,
         $defaultCustomerId = null,
-        $defaultRefundAccountId = null
+        $defaultRefundAccountId = null,
+        $locations = []
     ): array {
         $customerId = $this->findQuickBooksCustomerId(
             $customers,
-            $order->salesChannel->name ?? '',
+            $order->sales_channel_id ?? '',
             $defaultCustomerId
         );
 
@@ -1356,6 +1396,12 @@ class QuickBooksController extends Controller
             $refundFromAccounts,
             '12000 Undiposited Funds',
             $defaultRefundAccountId
+        );
+
+        $locationId = $this->findQuickBooksLocationId(
+            $locations,
+            $this->qbEncoreClothingLocationName,
+            null
         );
 
         $grossRefundAmount = round(
@@ -1383,7 +1429,7 @@ class QuickBooksController extends Controller
             'ship_via' => '',
             'shipping_date' => null,
             'tracking_no' => '',
-            'location' => '',
+            'location' => $locationId,
             'po_number' => '',
             'sales_rep' => $order->userDetails->name ?? '',
             'shipping_from' => '891 4th St, San Rafael, CA 94901-3242',
@@ -1399,7 +1445,7 @@ class QuickBooksController extends Controller
             'discount_percent' => null,
             'discount_label' => 'Order Discount',
             'discount_taxable' => 0,
-            'discount_class' => 'Encore Clothing:Team Sales',
+            'discount_class' => 'Encore Clothing',
             'tax_amount' => $taxAmount,
 
             'line_items' => $this->generateNormalRefundDefaultLineItems(
@@ -1429,7 +1475,8 @@ class QuickBooksController extends Controller
         $refundFromAccounts,
         ?QuickbookRecord $existingRecord = null,
         $defaultCustomerId = null,
-        $defaultAccountId = null
+        $defaultAccountId = null,
+        $locations = []
     ): array {
         $isRefund = (int) ($storeCardPayment->is_refund ?? 0);
 
@@ -1443,6 +1490,12 @@ class QuickBooksController extends Controller
             $paymentMethods,
             'Card',
             43
+        );
+
+        $locationId = $this->findQuickBooksLocationId(
+            $locations,
+            $this->qbEncoreClothingLocationName,
+            null
         );
 
         $depositAccountId = null;
@@ -1515,7 +1568,7 @@ class QuickBooksController extends Controller
             'ship_via' => '',
             'shipping_date' => null,
             'tracking_no' => '',
-            'location' => '',
+            'location' => $locationId,
             'po_number' => '',
             'sales_rep' => $storeOrder->storeDetails->userDetails->name ?? '',
             'shipping_from' => '891 4th St, San Rafael, CA 94901-3242',
@@ -1532,7 +1585,7 @@ class QuickBooksController extends Controller
             'discount_percent' => null,
             'discount_label' => 'Order Discount',
             'discount_taxable' => 1,
-            'discount_class' => 'Encore Clothing:Team Sales',
+            'discount_class' => 'Encore Clothing',
 
             // Source StoreOrder payment's allocated sales tax.
             'tax_amount' => $storeTaxAmount,
@@ -1710,7 +1763,8 @@ class QuickBooksController extends Controller
                     $refundFromAccounts,
                     $existingRecord,
                     $defaultCustomerId,
-                    $defaultRefundAccountId
+                    $defaultRefundAccountId,
+                    $locations
                 );
             } else {
                 $salesReceiptData = $this->buildNormalReceiptData(
@@ -1722,7 +1776,8 @@ class QuickBooksController extends Controller
                     $depositAccounts,
                     $existingRecord,
                     $defaultCustomerId,
-                    $defaultDepositAccountId
+                    $defaultDepositAccountId,
+                    $locations
                 );
             }
 
@@ -1777,16 +1832,21 @@ class QuickBooksController extends Controller
 
         $returnArray = [];
 
+        $lineProductName = 'E-Commerce';
+        if($order->sales_channel_id == $this->shopSalesChannelId){
+            $lineProductName = 'POS Sales';
+        }
+
         if (abs($merchandiseShare) >= 0.005) {
             $returnArray[] = [
-                'product' => 'Team Sales Item',
+                'product' => $lineProductName,
                 'sku' => '',
                 'description' => 'Order #' . $order->id . ' - payment allocation',
                 'qty' => 1,
                 'rate' => $merchandiseShare,
                 'amount' => $merchandiseShare,
                 'tax' => $taxShare > 0 ? 1 : 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
         }
 
@@ -1802,7 +1862,7 @@ class QuickBooksController extends Controller
                 'rate' => $shippingShare,
                 'amount' => $shippingShare,
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
         }
 
@@ -1817,7 +1877,7 @@ class QuickBooksController extends Controller
                 'rate' => $processingFee,
                 'amount' => $processingFee,
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
 
             $returnArray[] = [
@@ -1828,7 +1888,7 @@ class QuickBooksController extends Controller
                 'rate' => -$processingFee,
                 'amount' => -$processingFee,
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
         } elseif ($processingFee > 0 && $type === 'Paypal') {
             $returnArray[] = [
@@ -1839,7 +1899,7 @@ class QuickBooksController extends Controller
                 'rate' => $processingFee,
                 'amount' => $processingFee,
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
 
             $returnArray[] = [
@@ -1850,7 +1910,7 @@ class QuickBooksController extends Controller
                 'rate' => -$processingFee,
                 'amount' => -$processingFee,
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
         }
 
@@ -1889,7 +1949,7 @@ class QuickBooksController extends Controller
                 'rate' => $merchandiseShare,
                 'amount' => $merchandiseShare,
                 'tax' => $taxShare > 0 ? 1 : 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
         }
 
@@ -1905,7 +1965,7 @@ class QuickBooksController extends Controller
                 'rate' => $shippingShare,
                 'amount' => $shippingShare,
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
         }
 
@@ -1920,7 +1980,7 @@ class QuickBooksController extends Controller
                 'rate' => $processingFee,
                 'amount' => $processingFee,
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
 
             $returnArray[] = [
@@ -1931,7 +1991,7 @@ class QuickBooksController extends Controller
                 'rate' => -$processingFee,
                 'amount' => -$processingFee,
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ];
         }
 
@@ -1949,7 +2009,7 @@ class QuickBooksController extends Controller
                 'rate' => $transaction->payment_amount,
                 'amount' => $transaction->payment_amount,
                 'tax' => 1,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ],
             [
                 'product' => 'Authorize.Net Fee',
@@ -1959,7 +2019,7 @@ class QuickBooksController extends Controller
                 'rate' => ($transaction->processing_fee),
                 'amount' => ($transaction->processing_fee),
                 'tax' => 0,
-                'class' => 'Encore Clothing:Team Sales',
+                'class' => 'Encore Clothing',
             ]
         ];
     }
@@ -2160,7 +2220,7 @@ class QuickBooksController extends Controller
                                 : 0,
                         'discount_class' =>
                             $data['discount_class']
-                            ?? 'Encore Clothing:Team Sales',
+                            ?? 'Encore Clothing',
 
                         'tax_amount' => round(
                             max(
@@ -2976,6 +3036,7 @@ class QuickBooksController extends Controller
         $paymentMethods = collect(QuickBooksService::getPaymentMethods());
         $depositAccounts = collect(QuickBooksService::getDepositAccounts());
         $refundFromAccounts = collect(QuickBooksService::getRefundAccounts());
+        $locations = collect(QuickBooksService::getLocations());
 
         /*
         |--------------------------------------------------------------------------
@@ -3036,7 +3097,8 @@ class QuickBooksController extends Controller
                         config(
                             'services.qbo.default_refund_account_id',
                             config('services.qbo.default_deposit_account_id', 148)
-                        )
+                        ),
+                        $locations
                     );
                 } else {
                     $data = $this->buildNormalReceiptData(
@@ -3048,7 +3110,8 @@ class QuickBooksController extends Controller
                         $depositAccounts,
                         $existingRecord,
                         config('services.qbo.default_customer_id', 100000681),
-                        config('services.qbo.default_deposit_account_id', 148)
+                        config('services.qbo.default_deposit_account_id', 148),
+                        $locations
                     );
                 }
 

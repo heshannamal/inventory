@@ -262,6 +262,120 @@
         background-color: #ffffff !important;
     }
 
+        /* ===== Inventory Report  ===== */
+        .op-card { background: #fff; border-radius: 6px; padding: 12px 16px; }
+        .or-gap { margin-top: 12px; }
+        .rp-list { display: flex; flex-direction: column; min-height: calc(100vh - 330px); }
+
+        /* Summary cards */
+        .or-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .or-stat { background: #fff; border-radius: 6px; padding: 10px 12px; }
+        .or-stat-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .or-stat-title { font-size: 12px; font-weight: 400; color: #14191D; text-transform: uppercase; white-space: nowrap; }
+        .or-tag { width: 14px; height: 6px; border-radius: 2px; }
+        .or-tag-green { background: #3BAA6B; } .or-tag-yellow { background: #F2B300; } .or-tag-red { background: #D91F26; }
+        .or-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .or-box { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 4px; background: #F4F5F6; min-width: 0; }
+        .or-box-year { background: #E6F6F1; }
+        .or-box-label { font-size: 11px; color: #5C656D; white-space: nowrap; }
+        .or-box-value { font-size: 18px; font-weight: 600; color: #14191D; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Filter chips: "Label | Value v" */
+        .op-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .op-chip {
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E");
+            display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 4px 12px;
+            background: #F4F5F6; border: 1px solid #E1E3E5; border-radius: 20px;
+            font-size: 13px; color: #8A9198; white-space: nowrap; cursor: pointer;
+        }
+        .op-chip:focus-within { border-color: #47D6B6; }
+        .or-range { display: inline-flex; gap: 8px; cursor: pointer; }
+        .or-date { color: #333F48; padding-right: 14px; background: var(--chev) right center / 9px no-repeat; }
+        .rp-clear { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 0; border: 0; background: none; color: #14191D; font-size: 12px; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+        .rp-clear:hover { color: #E5484D; }
+
+        /* Toolbar: selected | search | export */
+        .rp-toolbar { padding-bottom: 10px; border-bottom: 1px solid #ECEDEE; }
+        .rp-count { font-size: 13px; color: #5C656D; }
+        .op-search { position: relative; width: 100%; max-width: 320px; margin: 0 auto; }
+        .op-search i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: #B3B3B3; font-size: 14px; }
+        .op-search input { width: 100%; padding: 6px 6px 6px 22px; border: 0; border-bottom: 1px solid #D6D8DA; outline: 0; background: none; font-size: 13px; color: #14191D; }
+        .op-search input:focus { border-bottom-color: #47D6B6; }
+        .cm-btn-outline {
+            display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; font-size: 12px; text-transform: uppercase;
+            color: #8A9198; background: #F4F5F6; border: 1px solid #D6D8DA; border-radius: 4px; cursor: pointer; white-space: nowrap;
+        }
+        .cm-btn-outline:hover { color: #14191D; border-color: #B3B3B3; }
+        .cm-btn-outline:disabled { opacity: .6; cursor: default; }
+
+        /* Table */
+        .rp-table { margin: 0; }
+        .rp-table thead th { white-space: nowrap; vertical-align: middle; }
+        .rp-table td { white-space: nowrap; }
+        .rp-table input[type="checkbox"] { accent-color: #47D6B6; }
+        .rp-table .order-row:hover { background: #FAFBFB; }
+        .or-id { color: #14191D; font-weight: 500; }
+        body .rp-table .table_header_text { font-size: 12px !important; padding: 10px 8px !important; }
+        body .rp-table .table_body_text_2 { font-size: 13px !important; padding: 9px 8px !important; }
+        @media (max-width: 1440px) { body .rp-table .table_body_text_2 { font-size: 12px !important; } }
+
+        /* Footer: "Showing 1 - 15 of 40 results" + pages */
+        #pagination-container { margin-top: auto; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+        .rp-showing { font-size: 12px; color: #8A9198; }
+        #pagination-controls { display: flex; align-items: center; gap: 6px; }
+        #pagination-controls .or-page {
+            min-width: 28px; height: 28px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+            border: 1px solid transparent; border-radius: 4px; background: none; color: #8A9198; font-size: 12px; cursor: pointer;
+        }
+        #pagination-controls .or-page:hover:not(:disabled) { background: #F4F5F6; }
+        #pagination-controls .or-page.active { border-color: #D6D8DA; background: #F4F5F6; color: #14191D; }
+        #pagination-controls .or-page:disabled { color: #D0D3D6; cursor: default; }
+        #pagination-controls .or-dots { color: #8A9198; font-size: 12px; padding: 0 2px; }
+
+        .daterangepicker { border-radius: 8px !important; font-size: 13px; }
+
+        @media (max-width: 1199.98px) { .or-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 767.98px)  { .or-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 479.98px)  { .or-stats { grid-template-columns: 1fr; } }
+
+        /* Payment Method logo (Visa / MasterCard / Amex): bigger, in a small white card like Figma */
+        .rp-table td img[alt] {
+            width: 30px !important; height: 20px; object-fit: contain; vertical-align: middle;
+            margin-right: 6px !important; padding: 2px; background: #fff; border: 1px solid #E1E3E5; border-radius: 3px;
+        }
+        .rp-table .text_link { color: #14191D; font-weight: 500; text-decoration: none; }
+        .rp-table .text_link:hover { color: #47D6B6; }
+        .rp-sep { color: #D0D3D6; margin: 0 6px; }
+
+        /* Footer */
+        .rp-footer { margin-top: auto; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+        #pagination_container .pagination { gap: 6px; margin: 0; }
+        #pagination_container .page-link {
+            min-width: 28px; height: 28px; padding: 0 8px !important; display: inline-flex; align-items: center; justify-content: center;
+            border: 1px solid transparent; border-radius: 4px !important; background: none !important; color: #8A9198 !important; font-size: 12px; box-shadow: none;
+        }
+        #pagination_container .page-item.active .page-link { border-color: #D6D8DA; background: #F4F5F6 !important; color: #14191D !important; }
+        #pagination_container .page-item.disabled .page-link { color: #D0D3D6 !important; }
+        #pagination_container .page-link:hover { background: #F4F5F6 !important; }
+        .op-chip select { appearance: none; border: 0; outline: 0; padding: 0 14px 0 0; background: var(--chev) right center / 9px no-repeat; font-size: 13px; color: #333F48; cursor: pointer; }
+        /* 14 columns: headers may use 2 lines so the whole table fits on a laptop screen */
+        .rp-table thead th.table_header_text { white-space: normal !important; line-height: 1.25; vertical-align: middle; }
+        .rp-table td small { font-size: 11px; }
+        body .rp-table .table_header_text { font-size: 11px !important; padding: 10px 6px !important; }
+        body .rp-table .table_body_text_2 { padding: 9px 6px !important; }
+
+        /* modal Css (Order View popup) - unchanged */
+        .modal_gray_card { margin-top: 5px; padding: 5px; background-color: #858585; }
+        .font_12_white { color: white; font-size: 12px; }
+        .modal_width { min-width: 70%; }
+        .modal_details_1 { color: #555555; font-size: 12px; padding: 10px 0px; }
+        .modal_details_2 { font-size: 12px; padding: 10px 0px; }
+        .modal_table_header_text { border: unset; background-color: #D6D8DA !important; color: #0A0A0A !important; font-size: 13px; font-weight: 400; }
+        address { margin-bottom: 0; }
+
+        /* this table has its own cell widths (ellipsis) - keep them, only restyle */
+        #inventory_note_table thead th { white-space: nowrap !important; }
+        .rp-table .ir-qty-plus { color: #03AF28; } .rp-table .ir-qty-minus { color: #FF0004; }
 </style>
 
     @section('topic')
@@ -363,135 +477,102 @@
             </div>
         </div>
     </div> --}}
-    <div class="col-lg-12">
-        <div class="card main_filter_card inv-filters" style="padding: 10px;">
-
-            {{-- All filters on one line --}}
-            <div class="row" style="margin: unset; row-gap: 6px;">
-                <div class="col-md-4 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text p-0" style="white-space: nowrap;">Date Range |</span>
-                        <div class="calendar_div" style="display: flex; align-items: center; gap: 6px; padding: 0;">
-                            <i class="fa fa-calendar" style="color: #47D6B6;"></i>
-                            <span id="selected-range" style="cursor: pointer;"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-4 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text p-0 text-end" style="white-space: nowrap;">Transaction Type |</span>
-                        <select class="filter_text p-0" name="transaction_type_id" id="transaction_type_id" style="flex: 1 1 0; min-width: 0;">
-                            <option class="filter_text" value="">All</option>
-                            @foreach($transactionTypes as $type)
-                                <option class="filter_text" value="{{ $type->id }}">{{ $type->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="col-md-4 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text p-0 text-end" style="white-space: nowrap;">Inventory Type |</span>
-                        <select class="filter_text p-0" name="inventory_type_id" id="inventory_type_id" style="flex: 1 1 0; min-width: 0;">
-                            <option class="filter_text" value="">All</option>
-                            @foreach($inventoryTypes as $inventoryType)
-                                <option class="filter_text" value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-            {{-- (was Row 2: now on the same line) --}}
-                <div class="col-md-4 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text p-0 text-end" style="white-space: nowrap;">Performed By |</span>
-                        <select class="filter_text p-0" name="performed_by_id" id="performed_by_id" style="flex: 1 1 0; min-width: 0;">
-                            <option class="filter_text" value="">All</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="col-md-4 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text p-0 text-end" style="white-space: nowrap;">Product |</span>
-                        <select class="filter_text p-0" name="product_id" id="product_id" style="flex: 1 1 0; min-width: 0;">
-                            <option class="filter_text" value="">All</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="col-md-4 col-sm-12 mb-1 mt-1 d-flex align-items-center padding_5px_lr">
-                    <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
-                        <span class="filter_text p-0 text-end" style="white-space: nowrap;">Sub Product |</span>
-                        <select class="filter_text p-0" name="sub_product_id" id="sub_product_id" style="flex: 1 1 0; min-width: 0;">
-                            <option class="filter_text" value="">All</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
+    {{-- ===== Filters ===== --}}
+    <div class="op-card op-filters">
+        {{-- one date-range picker, shown as two chips: From | To --}}
+        <div class="or-range" id="selected-range" title="Select date range">
+            <span class="op-chip">From | <span class="or-date" id="range-from">mm/dd/yyyy</span></span>
+            <span class="op-chip">To | <span class="or-date" id="range-to">mm/dd/yyyy</span></span>
         </div>
+
+        <label class="op-chip" for="transaction_type_id">
+            Transaction Type |
+            <select name="transaction_type_id" id="transaction_type_id">
+                <option value="">All</option>
+                @foreach($transactionTypes as $type)
+                    <option value="{{ $type->id }}">{{ $type->name }}</option>
+                @endforeach
+            </select>
+        </label>
+
+        <label class="op-chip" for="inventory_type_id">
+            Inventory Type |
+            <select name="inventory_type_id" id="inventory_type_id">
+                <option value="">All</option>
+                @foreach($inventoryTypes as $inventoryType)
+                    <option value="{{ $inventoryType->id }}">{{ $inventoryType->name }}</option>
+                @endforeach
+            </select>
+        </label>
+
+        <label class="op-chip" for="performed_by_id">
+            Performed By |
+            <select name="performed_by_id" id="performed_by_id">
+                <option value="">All</option>
+            </select>
+        </label>
+
+        <label class="op-chip" for="product_id">
+            Product |
+            <select name="product_id" id="product_id">
+                <option value="">All</option>
+            </select>
+        </label>
+
+        <label class="op-chip" for="sub_product_id">
+            Sub Product |
+            <select name="sub_product_id" id="sub_product_id">
+                <option value="">All</option>
+            </select>
+        </label>
+
+        <button type="button" id="ir_clear_filters" class="rp-clear" title="Clear Filters">
+            <i class="fa fa-times"></i> Clear Filters
+        </button>
     </div>
 
-    <div class="col-lg-12" style="margin-top: 10px;">
-        <div class="card main_filter_card" style="padding: 10px;" >
-            <div class="row" style="display: flex; align-items: center; gap: 6px; margin: unset; padding-bottom: 10px; border-bottom: 1px solid #D6D8DA;">
-                <div class="col-auto">
-                     <span class="font_13_gray" id="transaction-count">0 Transactions</span>
-                </div>
-                <div class="col-auto ml-auto" style="padding: unset;">
-                    <div class="row" style="margin: unset;">
-                        <div class="col-auto">
-                            <button class="gray_button" id="export-btn" onclick="exportTransactions()">Export</button>
-                        </div>
+    {{-- ===== Transactions list ===== --}}
+    <div class="op-card rp-list or-gap">
+        <div class="d-flex align-items-center justify-content-between rp-toolbar">
+            <span class="rp-count" id="transaction-count">0 Transactions</span>
+            <button type="button" class="cm-btn-outline" id="export-btn" onclick="exportTransactions()"><i class="fa fa-download"></i> <span class="export-text">Export</span></button>
+        </div>
 
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="inventory_note" style="padding: 20px 13px; overflow-x: auto; width: 100%;">
-                <table class="table align-items-center" id="inventory_note_table" style="min-width: 100%;">
-                    <thead style="background-color: #717070;">
-                        {{-- <th scope="col" class="table_header_text" style="width: 40px; text-align:center;">
-                            <input type="checkbox" id="selectAll" />
-                        </th> --}}
+        <div class="inventory_note" style="padding-top: 14px; overflow-x: auto; width: 100%;">
+            <table class="table align-items-center rp-table" id="inventory_note_table" style="min-width: 100%;">
+                <thead>
+                    <tr>
                         <th scope="col" class="table_header_text">Transaction Date</th>
                         <th scope="col" class="table_header_text">Transaction Type</th>
                         <th scope="col" class="table_header_text">Ref Type</th>
                         <th scope="col" class="table_header_text">Ref ID</th>
-                        <th scope="col" class="table_header_text">Product</th>
+                        <th scope="col" class="table_header_text">Product Name</th>
                         <th scope="col" class="table_header_text">Sub Product</th>
                         <th scope="col" class="table_header_text">Inventory Type</th>
                         <th scope="col" class="table_header_text">Color Master</th>
                         <th scope="col" class="table_header_text">Size</th>
-                        <th scope="col" class="table_header_text">Stock Before</th>
-                        <th scope="col" class="table_header_text">Stock After</th>
-                        <th scope="col" class="table_header_text">Quantity Change</th>
-                        <th scope="col" class="table_header_text" style="text-align: right;">Price</th>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Stock Before</th>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Stock After</th>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Quantity Change</th>
+                        <th scope="col" class="table_header_text" style="text-align: right;">Price ($)</th>
                         <th scope="col" class="table_header_text" style="text-align: right;">Performed By</th>
-                    </thead>
+                    </tr>
+                </thead>
+                <tbody id="inventory_note_table_body">
+                    <tr>
+                        <td colspan="14" style="text-align: center; padding: 20px;" class="table_body_text_2">
+                            <span>Loading transactions...</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
-                    <tbody id="inventory_note_table_body">
-                        <tr>
-                            <td colspan="14" style="text-align: center; padding: 20px;" class="table_body_text_2">
-                                <span>Loading transactions...</span>
-                            </td>
-                        </tr>
-                    </tbody>
-
-                </table>
-            </div>
-
-            <!-- Pagination -->
-            <div id="pagination-container" style="padding: 15px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #D6D8DA;">
-                <div>
-                    <span class="font_13_gray" id="pagination-info">Showing 0 to 0 of 0 entries</span>
-                </div>
-                <div id="pagination-controls" style="display: flex; gap: 5px;">
-                    <!-- Pagination buttons will be inserted here -->
-                </div>
+        <!-- Pagination -->
+        <div id="pagination-container">
+            <span class="rp-showing" id="pagination-info">Showing 0 - 0 of 0 results</span>
+            <div id="pagination-controls">
+                <!-- Pagination buttons will be inserted here -->
             </div>
         </div>
     </div>
@@ -614,7 +695,8 @@
         currentEndDate = end.format('YYYY-MM-DD');
 
         function updateDisplay(start, end) {
-            $('#selected-range').html(start.format('DD MMM YY') + ' – ' + end.format('DD MMM YY'));
+            $('#range-from').text(start.format('MM/DD/YYYY'));
+            $('#range-to').text(end.format('MM/DD/YYYY'));
             currentStartDate = start.format('YYYY-MM-DD');
             currentEndDate = end.format('YYYY-MM-DD');
             currentPage = 1; // Reset to first page when date changes
@@ -635,6 +717,17 @@
             }
         }, function(start, end) {
             updateDisplay(start, end);
+        });
+
+        // Clear Filters: all 5 dropdowns empty + date range back to the default (last 30 days), then reload once
+        $('#ir_clear_filters').on('click', function () {
+            $('#transaction_type_id, #inventory_type_id, #performed_by_id, #product_id, #sub_product_id')
+                .val(null).trigger('change.select2');   // clears the boxes without reloading 5 times
+            const s = moment().subtract(30, 'days');
+            const e = moment();
+            const picker = $('#selected-range').data('daterangepicker');
+            if (picker) { picker.setStartDate(s); picker.setEndDate(e); }
+            updateDisplay(s, e);                          // reloads the table once
         });
 
         // Set initial range display
@@ -728,10 +821,10 @@
             html += '<td class="table_body_text_2">' + inventoryType + '</td>';
             html += '<td class="table_body_text_2">' + colorMaster + '</td>';
             html += '<td class="table_body_text_2">' + size + '</td>';
-            html += '<td class="table_body_text_2">' + stockBefore + '</td>';
-            html += '<td class="table_body_text_2">' + stockAfter + '</td>';
-            html += '<td class="table_body_text_2">' + qtyChangeHtml + '</td>';
-            html += '<td class="table_body_text_2" style="text-align: right;">$' + price + '</td>';
+            html += '<td class="table_body_text_2" style="text-align: right;">' + stockBefore + '</td>';
+            html += '<td class="table_body_text_2" style="text-align: right;">' + stockAfter + '</td>';
+            html += '<td class="table_body_text_2" style="text-align: right;">' + qtyChangeHtml + '</td>';
+            html += '<td class="table_body_text_2" style="text-align: right;">' + price + '</td>';
             html += '<td class="table_body_text_2" style="text-align: right;">' + performedBy + '</td>';
             html += '</tr>';
         });
@@ -746,9 +839,9 @@
 
         // Update pagination info
         if (response.total > 0) {
-            info.text('Showing ' + response.from + ' to ' + response.to + ' of ' + response.total + ' entries');
+            info.text('Showing ' + response.from + ' - ' + response.to + ' of ' + response.total + ' results');
         } else {
-            info.text('No entries found');
+            info.text('No results found');
         }
 
         // Build pagination buttons
@@ -756,16 +849,16 @@
         const currentPage = response.current_page;
         const lastPage = response.last_page;
 
-        if (lastPage <= 1) {
+        if (!response.total) {
             container.html('');
             return;
         }
 
         // Previous button
         if (currentPage > 1) {
-            html += '<button class="gray_button" onclick="goToPage(' + (currentPage - 1) + ')">&laquo;</button>';
+            html += '<button class="or-page" onclick="goToPage(' + (currentPage - 1) + ')">&lsaquo;</button>';
         } else {
-            html += '<button class="gray_button" disabled>&laquo;</button>';
+            html += '<button class="or-page" disabled>&lsaquo;</button>';
         }
 
         // Page numbers
@@ -773,32 +866,32 @@
         let endPage = Math.min(lastPage, currentPage + 2);
 
         if (startPage > 1) {
-            html += '<button class="gray_button" onclick="goToPage(1)">1</button>';
+            html += '<button class="or-page" onclick="goToPage(1)">1</button>';
             if (startPage > 2) {
-                html += '<span class="font_13_gray" style="padding: 0 5px;">...</span>';
+                html += '<span class="or-dots">...</span>';
             }
         }
 
         for (let i = startPage; i <= endPage; i++) {
             if (i === currentPage) {
-                html += '<button class="green_button" style="">' + i + '</button>';
+                html += '<button class="or-page active">' + i + '</button>';
             } else {
-                html += '<button class="gray_button" onclick="goToPage(' + i + ')">' + i + '</button>';
+                html += '<button class="or-page" onclick="goToPage(' + i + ')">' + i + '</button>';
             }
         }
 
         if (endPage < lastPage) {
             if (endPage < lastPage - 1) {
-                html += '<span class="font_13_gray" style="padding: 0 5px;">...</span>';
+                html += '<span class="or-dots">...</span>';
             }
-            html += '<button class="gray_button" onclick="goToPage(' + lastPage + ')">' + lastPage + '</button>';
+            html += '<button class="or-page" onclick="goToPage(' + lastPage + ')">' + lastPage + '</button>';
         }
 
         // Next button
         if (currentPage < lastPage) {
-            html += '<button class="gray_button" onclick="goToPage(' + (currentPage + 1) + ')">&raquo;</button>';
+            html += '<button class="or-page" onclick="goToPage(' + (currentPage + 1) + ')">&rsaquo;</button>';
         } else {
-            html += '<button class="gray_button" disabled>&raquo;</button>';
+            html += '<button class="or-page" disabled>&rsaquo;</button>';
         }
 
         container.html(html);
@@ -828,8 +921,10 @@
 
         // Disable button during export
         const exportBtn = $('#export-btn');
-        const originalText = exportBtn.text();
-        exportBtn.prop('disabled', true).text('Exporting...');
+        const exportText = exportBtn.find('.export-text');
+        const originalText = exportText.text();
+        exportBtn.prop('disabled', true);
+        exportText.text('Exporting...');
 
         // Build export URL with date range and filters
         const params = new URLSearchParams();
@@ -860,7 +955,8 @@
 
         // Re-enable button after a short delay
         setTimeout(function() {
-            exportBtn.prop('disabled', false).text(originalText);
+            exportBtn.prop('disabled', false);
+            exportText.text(originalText);
         }, 1000);
     }
 </script>
