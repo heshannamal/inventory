@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Cart;
 use App\Models\SalesChannel;
+use App\Models\ShopifyOrderMatch;
+use Illuminate\Support\Facades\Schema;
 use App\Traits\OrderHelper;
 use App\Traits\UserHelper;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +73,17 @@ class OrderController extends Controller
             try {
                 $orders = OrderFacade::getOrdersForApi($request);
 
+                // Shopify order matches are created only for imported POS orders.
+                // Look up the current page in one query, not once per order.
+                $shopifyPosOrderIds = [];
+                if (Schema::hasTable('shopify_order_matches')) {
+                    $shopifyPosOrderIds = array_fill_keys(
+                        ShopifyOrderMatch::whereIn('order_id', $orders->getCollection()->pluck('id')->all())
+                            ->pluck('order_id')->all(),
+                        true
+                    );
+                }
+
                 $data = [];
                 foreach ($orders as $order) {
                     // Payment status HTML
@@ -104,6 +117,10 @@ class OrderController extends Controller
                         $returnBadgeHtml = ' <span class="badge bg-info text-dark ms-1" style="font-size:10px;">Exchanged</span>';
                     }
 
+                    $shopifyPosBadgeHtml = isset($shopifyPosOrderIds[$order->id])
+                        ? ' <span class="badge bg-success ms-1" style="font-size:10px;">Shopify POS</span>'
+                        : '';
+
                     $subTotalHtml = $hasReturns
                         ? '<strong>' . number_format($order->net_invoice_total, 2) . '</strong>'
                             . '<br><small class="text-muted">Sale: ' . number_format((float) $order->invoice_total, 2)
@@ -117,7 +134,7 @@ class OrderController extends Controller
 
                     $data[] = [
                         'id'                  => $order->id,
-                        'order_number'        => '#' . $this->order_number($order->id) . $returnBadgeHtml,
+                        'order_number'        => '#' . $this->order_number($order->id) . $shopifyPosBadgeHtml . $returnBadgeHtml,
                         'date'                => $this->order_date($order->created_at, 'd M, Y'),
                         'sales_channel'       => $order->salesChannel->name ?? '',
                         'customer'            => $order->userDetails->email ?? '',
