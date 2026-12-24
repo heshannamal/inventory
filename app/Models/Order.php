@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Schema;
 use App\Models\InventoryType;
 
 class Order extends Model
@@ -70,6 +71,19 @@ class Order extends Model
     public function shopifyOrderMatch()
     {
         return $this->hasOne(ShopifyOrderMatch::class, 'order_id');
+    }
+
+    public function isShopifyPosOrder(): bool
+    {
+        return Schema::hasTable('shopify_order_matches')
+            && $this->shopifyOrderMatch()->exists();
+    }
+
+    public function scopeWithoutShopifyPosOrders($query)
+    {
+        return Schema::hasTable('shopify_order_matches')
+            ? $query->whereDoesntHave('shopifyOrderMatch')
+            : $query;
     }
 
     public function orderItems()

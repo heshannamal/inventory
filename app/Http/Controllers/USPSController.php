@@ -186,6 +186,10 @@ class USPSController extends Controller
             throw new \RuntimeException('Order not found.');
         }
 
+        if ($order->isShopifyPosOrder()) {
+            throw new \RuntimeException('Shopify POS orders do not require a shipment.');
+        }
+
         if (ShippingLabel::where('order_id', $order->id)->where('direction', 'outbound')->exists()) {
             throw new \RuntimeException('Shipment already exists for this order.');
         }

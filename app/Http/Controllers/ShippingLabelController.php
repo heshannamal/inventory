@@ -27,7 +27,7 @@ class ShippingLabelController extends Controller
             }
 
             $shippingLabels = ShippingLabel::with($relations)->latest()->get();
-            $orders = Order::whereDoesntHave('shippingLabel')->with('userDetails')->latest()->get();
+            $orders = Order::withoutShopifyPosOrders()->whereDoesntHave('shippingLabel')->with('userDetails')->latest()->get();
 
             $uspsLabelProfiles = collect();
             if (Schema::hasTable('usps_shipment_profiles') && $shippingLabels->isNotEmpty()) {
@@ -65,6 +65,10 @@ class ShippingLabelController extends Controller
             ]);
 
             try {
+                $order = Order::findOrFail($request->order_id);
+                if ($order->isShopifyPosOrder()) {
+                    return redirect()->back()->with('error', 'Shopify POS orders do not require a shipment.');
+                }
                 $shippingLabel = USPShippingFacade::create_shipping_label($request->order_id);
 
                 try {
@@ -303,7 +307,11 @@ class ShippingLabelController extends Controller
             'customerDetails',
             'orderBillingDetail',
             'userDetails',
-        ])->whereIn('id', $orderIds)->get();
+        ])->withoutShopifyPosOrders()->whereIn('id', $orderIds)->get();
+
+        if ($orders->isEmpty()) {
+            return response()->json(['error' => 'No selected orders require shipping.'], 422);
+        }
 
         foreach ($orders as $order) {
             $totalWeightOz = 0.0;

@@ -40,7 +40,10 @@
                 <span class="od-label">Shipping Method:</span>
                 <span class="od-value">{{ $order->shippingMethodDetail->name ?? '' }}</span>
 
-                @if ($order->shipping_method_id == 2)
+                @if ($order->isShopifyPosOrder())
+                    <span class="od-label">Shipping Status:</span>
+                    <span class="od-status"><span class="od-pill od-pill-done">Not Required</span></span>
+                @elseif ($order->shipping_method_id == 2)
                     <span class="od-label">Shipping Status:</span>
                     <div>
                         <span class="od-status">

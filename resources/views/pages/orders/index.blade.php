@@ -281,8 +281,11 @@
                             );
                         } else {
                             $.each(response.data, function (index, item) {
-                                var disabledAttr = item.has_shipment ? ' disabled title="Shipment already created"' : '';
-                                var cursorStyle = item.has_shipment ? 'not-allowed' : 'pointer';
+                                var shipmentUnavailable = item.can_create_shipment === false || item.has_shipment || item.is_shopify_pos;
+                                var disabledAttr = shipmentUnavailable
+                                    ? (item.is_shopify_pos ? ' disabled title="Shopify POS: no shipment required"' : ' disabled title="Shipment already created"')
+                                    : '';
+                                var cursorStyle = shipmentUnavailable ? 'not-allowed' : 'pointer';
                                 var tr =
                                     '<tr style="border-bottom: 1px solid #DEDEDE;">' +
                                         '<td scope="col" class="table_body_text_2 text-center" style="vertical-align: middle; text-align: center; width: 40px;">' +
@@ -397,7 +400,7 @@
                     Swal.fire({
                         icon: 'warning',
                         title: 'No Orders Selected',
-                        text: 'Please select at least one order without an existing shipment.',
+                        text: 'Please select at least one order that requires a shipment.',
                         confirmButtonText: 'OK'
                     });
                     return;

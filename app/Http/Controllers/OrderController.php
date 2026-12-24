@@ -102,10 +102,13 @@ class OrderController extends Controller
                     ];
                     $fs = $fulfillmentStatusMap[$order->fulfillment_status] ?? ['label' => 'Unknown', 'class' => 'pending_card'];
 
+                    $isShopifyPos = isset($shopifyPosOrderIds[$order->id]);
                     $hasShipment = !empty($order->shippingLabel);
-                    $shipmentStatusHtml = $hasShipment
-                        ? '<span class="paid_card"><i class="fa fa-check-circle me-1"></i>Created</span>'
-                        : '<span class="withdrawn_card"><i class="fa fa-times-circle me-1"></i>Not Created</span>';
+                    $shipmentStatusHtml = $isShopifyPos
+                        ? '<span class="paid_card" title="Shopify POS pickup"><i class="fa fa-check-circle me-1"></i>Not Required</span>'
+                        : ($hasShipment
+                            ? '<span class="paid_card"><i class="fa fa-check-circle me-1"></i>Created</span>'
+                            : '<span class="withdrawn_card"><i class="fa fa-times-circle me-1"></i>Not Created</span>');
 
                     $hasReturns = $order->has_returns;
                     $returnBadgeHtml = '';
@@ -117,7 +120,7 @@ class OrderController extends Controller
                         $returnBadgeHtml = ' <span class="badge bg-info text-dark ms-1" style="font-size:10px;">Exchanged</span>';
                     }
 
-                    $shopifyPosBadgeHtml = isset($shopifyPosOrderIds[$order->id])
+                    $shopifyPosBadgeHtml = $isShopifyPos
                         ? ' <span class="badge bg-success ms-1" style="font-size:10px;">Shopify POS</span>'
                         : '';
 
@@ -144,6 +147,8 @@ class OrderController extends Controller
                         'fulfillment_status_html' => '<span class="' . $fs['class'] . '">' . $fs['label'] . '</span>',
                         'delivery_method'     => $order->shippingMethodDetail->name ?? '',
                         'has_shipment'        => $hasShipment,
+                        'is_shopify_pos'      => $isShopifyPos,
+                        'can_create_shipment' => !$isShopifyPos && !$hasShipment,
                         'shipping_label_id'   => $order->shippingLabel->id ?? null,
                         'shipment_status_html'=> $shipmentStatusHtml,
                     ];
