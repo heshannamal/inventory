@@ -547,29 +547,33 @@
         });
 
         const inventorySelection = {
-            setParentState(subProductId) {
-                const parentCb = document.querySelector(`.parent_checkbox[data-sub-product-id="${subProductId}"]`);
+            children(rowKey) {
+                return Array.from(document.querySelectorAll(`.child_checkbox[data-row-key="${rowKey}"]`));
+            },
+            setParentState(rowKey) {
+                const parentCb = document.querySelector(`.parent_checkbox[data-row-key="${rowKey}"]`);
                 if (!parentCb) return;
-
-                const children = document.querySelectorAll(`.child_checkbox[data-sub-product-id="${subProductId}"]`);
-                // If children aren't loaded yet, don't force state based on "no children"
-                if (!children || children.length === 0) {
-                    parentCb.indeterminate = false;
-                    return;
+                const children = this.children(rowKey).filter(cb => cb.dataset.selectionLevel === 'color');
+                if (!children.length) return;
+                parentCb.checked = children.every(cb => cb.checked && !cb.indeterminate);
+                parentCb.indeterminate = !parentCb.checked && children.some(cb => cb.checked || cb.indeterminate);
+            },
+            setChildrenState(rowKey, checked) {
+                this.children(rowKey).forEach(cb => { cb.checked = checked; cb.indeterminate = false; });
+            },
+            updateColorState(cb) {
+                const siblings = this.children(cb.dataset.rowKey).filter(child => child.dataset.colorMasterId === cb.dataset.colorMasterId);
+                const color = siblings.find(child => child.dataset.selectionLevel === 'color');
+                const sizes = siblings.filter(child => child.dataset.selectionLevel === 'size');
+                if (!color) return;
+                if (cb.dataset.selectionLevel === 'color') {
+                    color.indeterminate = false;
+                    sizes.forEach(size => { size.checked = cb.checked; });
+                } else if (sizes.length) {
+                    color.checked = sizes.every(size => size.checked);
+                    color.indeterminate = !color.checked && sizes.some(size => size.checked);
                 }
-
-                const checkedCount = Array.from(children).filter(c => c.checked).length;
-                parentCb.indeterminate = checkedCount > 0 && checkedCount < children.length;
-                parentCb.checked = checkedCount === children.length;
             },
-
-            setChildrenState(subProductId, checked) {
-                const children = document.querySelectorAll(`.child_checkbox[data-sub-product-id="${subProductId}"]`);
-                children.forEach(cb => {
-                    cb.checked = checked;
-                });
-            },
-
             updateSelectAllState() {
                 const selectAll = document.getElementById('select_all');
                 if (!selectAll) return;
@@ -591,9 +595,7 @@
             const checkboxes = document.querySelectorAll('.row_checkbox');
             checkboxes.forEach(cb => {
                 cb.checked = this.checked;
-                if (cb.classList.contains('parent_checkbox')) {
-                    cb.indeterminate = false;
-                }
+                cb.indeterminate = false;
             });
             this.indeterminate = false;
         });
@@ -604,21 +606,14 @@
             if (!(cb instanceof HTMLInputElement) || cb.type !== 'checkbox') return;
             if (!cb.classList.contains('row_checkbox')) return;
 
-            // Parent checkbox toggles its children
+            const rowKey = cb.dataset.rowKey;
+            if (!rowKey) return;
             if (cb.classList.contains('parent_checkbox')) {
-                const subProductId = cb.getAttribute('data-sub-product-id');
-                if (subProductId) {
-                    inventorySelection.setChildrenState(subProductId, cb.checked);
-                    cb.indeterminate = false;
-                }
-            }
-
-            // Child checkbox updates its parent
-            if (cb.classList.contains('child_checkbox')) {
-                const subProductId = cb.getAttribute('data-sub-product-id');
-                if (subProductId) {
-                    inventorySelection.setParentState(subProductId);
-                }
+                inventorySelection.setChildrenState(rowKey, cb.checked);
+                cb.indeterminate = false;
+            } else if (cb.classList.contains('child_checkbox')) {
+                inventorySelection.updateColorState(cb);
+                inventorySelection.setParentState(rowKey);
             }
 
             inventorySelection.updateSelectAllState();
@@ -638,9 +633,13 @@
                 if (!subProductId) return;
                 const colorMasterId = cb.getAttribute('data-color-master-id');
                 const sizeId = cb.getAttribute('data-size-id');
+                const inventoryTypeId = parseInt(cb.dataset.inventoryType, 10);
+                if (!inventoryTypeId) return;
 
                 selections.push({
                     sub_product_id: parseInt(subProductId, 10),
+                    inventory_type_id: inventoryTypeId,
+                    selection_level: cb.dataset.selectionLevel,
                     color_master_id: (colorMasterId === null || colorMasterId === '' || colorMasterId === 'null') ? null : parseInt(colorMasterId, 10),
                     size_id: (sizeId === null || sizeId === '' || sizeId === 'null') ? null : parseInt(sizeId, 10),
                 });
@@ -649,7 +648,7 @@
             // de-dup exact triples
             const seen = new Set();
             return selections.filter(s => {
-                const key = `${s.sub_product_id}|${s.color_master_id ?? 'null'}|${s.size_id ?? 'null'}`;
+                const key = `${s.inventory_type_id}|${s.sub_product_id}|${s.selection_level}|${s.color_master_id ?? 'null'}|${s.size_id ?? 'null'}`;
                 if (seen.has(key)) return false;
                 seen.add(key);
                 return true;
@@ -713,21 +712,6 @@
 
         async function loadTransferDetails() {
             setTransferMessage(null, null);
-            const fromInventoryTypeId = $('#inventory_type').val();
-            if (fromInventoryTypeId == '') {
-                setTransferMessage('error', 'Please select an inventory type to transfer from.');
-                Swal.fire({
-                    title: 'Error!',
-                    text: 'Please select an inventory type to transfer from.',
-                    icon: 'error',
-                    showCancelButton: false,
-                    confirmButtonColor: '#47D6B6',
-                    confirmButtonText: 'Ok',
-                });
-                renderTransferItems([]);
-                return false;
-            }
-
             const selections = getSelectedTransferSelections();
             if (selections.length === 0) {
                 setTransferMessage('error', 'Please select at least one item using the checkboxes.');
@@ -743,11 +727,17 @@
                 return false;
             }
 
-            const $inventoryEl = $('#inventory_type');
-            const fromInventoryTypeName = $inventoryEl.is('select')
-                ? $inventoryEl.find('option:selected').text().trim()
-                : ($inventoryEl.data('name') || '');
-
+            const sourceIds = [...new Set(selections.map(selection => selection.inventory_type_id))];
+            if (sourceIds.length !== 1) {
+                const message = 'Please select items from one source inventory per transfer.';
+                setTransferMessage('error', message);
+                Swal.fire({title: 'Error!', text: message, icon: 'error', confirmButtonColor: '#47D6B6'});
+                renderTransferItems([]);
+                return false;
+            }
+            const fromInventoryTypeId = sourceIds[0];
+            const sourceRow = document.querySelector(`.main-row[data-inventory-type="${fromInventoryTypeId}"]`);
+            const fromInventoryTypeName = sourceRow?.dataset.inventoryName || '';
             document.getElementById('transfer_from_inventory_type_id').value = fromInventoryTypeId;
             document.getElementById('transfer_from_inventory_type_name').value = fromInventoryTypeName;
 
@@ -921,9 +911,10 @@
         });
 
         function loadSubProductStocks(mainRow, subProductId) {
-            const inventory_type = $('#inventory_type').val();
+            const inventory_type = mainRow.dataset.inventoryType;
+            const rowKey = mainRow.dataset.rowKey;
 
-            if (!subProductId) {
+            if (!subProductId || !inventory_type || !rowKey) {
                 console.error('Missing subProductId');
                 return;
             }
@@ -950,10 +941,11 @@
                         expandableRow.classList.add('expandable-row');
                         expandableRow.style.display = 'table-row';
                         expandableRow.setAttribute('data-product-id', subProductId);
+                        expandableRow.dataset.rowKey = rowKey;
 
                         // Build variant rows HTML
                         let variantRowsHtml = '';
-                        const parentCb = document.querySelector(`.parent_checkbox[data-sub-product-id="${subProductId}"]`);
+                        const parentCb = document.querySelector(`.parent_checkbox[data-row-key="${rowKey}"]`);
                         const defaultChildChecked = !!(parentCb && parentCb.checked && !parentCb.indeterminate);
 
                         if (data.data.length > 0) {
@@ -968,12 +960,16 @@
                                 variantRowsHtml += `
                                                     <tr class="variant-row"
                                                         data-sub-product-id="${subProductId}"
+                                                        data-row-key="${rowKey}"
                                                         data-color-master-id="${variant.color_id === null ? 'null' : variant.color_id}"
                                                         data-inventory-type="${inventory_type}">
                                                         <td scope="col" class="table_body_text_2 inv-check">
                                                             <input type="checkbox"
                                                                 class="row_checkbox child_checkbox"
                                                                 data-sub-product-id="${subProductId}"
+                                                                data-row-key="${rowKey}"
+                                                                data-inventory-type="${inventory_type}"
+                                                                data-selection-level="color"
                                                                 data-color-master-id="${variant.color_id === null ? 'null' : variant.color_id}"
                                                                 data-size-id=""
                                                                 ${defaultChildChecked ? 'checked' : ''}>
@@ -995,6 +991,7 @@
                             variantRowsHtml += `
                                                 <tr class="variant-row"
                                                     data-sub-product-id="${subProductId}"
+                                                    data-row-key="${rowKey}"
                                                     data-color-master-id="null"
                                                     data-inventory-type="${inventory_type}">
                                                     <td scope="col" class="table_body_text_2" colspan="6" style="text-align: center; vertical-align: middle !important; border: unset; color: #ff00006b !important;">No variants available</td>
@@ -1028,7 +1025,7 @@
 
                         // Keep parent checkbox in sync after children are inserted
                         if (typeof inventorySelection !== 'undefined' && inventorySelection.setParentState) {
-                            inventorySelection.setParentState(subProductId);
+                            inventorySelection.setParentState(rowKey);
                             inventorySelection.updateSelectAllState && inventorySelection.updateSelectAllState();
                         }
                     } else {
@@ -1066,9 +1063,9 @@
                     return;
                 }
 
-                // If already expanded, remove extra rows
+                if (vRow.classList.contains('loading-sizes')) return;
                 if (vRow.classList.contains('expanded')) {
-                    document.querySelectorAll('.sub-row[data-parent="' + vRow.dataset.id + '"]').forEach(r => r.remove());
+                    document.querySelectorAll('.sub-row[data-parent="' + vRow.dataset.id + '"]').forEach(r => { r.style.display = 'none'; });
                     vRow.classList.remove('expanded');
                     return;
                 }
@@ -1084,7 +1081,7 @@
                                 let currentRow = r.nextElementSibling;
                                 while (currentRow && currentRow.classList.contains('sub-row') && currentRow.getAttribute('data-parent') === parentId) {
                                     const nextSibling = currentRow.nextElementSibling;
-                                    currentRow.remove();
+                                    currentRow.style.display = 'none';
                                     currentRow = nextSibling;
                                 }
                             }
@@ -1095,6 +1092,10 @@
 
                 // Mark this row as expanded and generate unique ID
                 vRow.classList.add('expanded');
+                if (vRow.dataset.id && vRow.dataset.sizesLoaded === 'true') {
+                    document.querySelectorAll('.sub-row[data-parent="' + vRow.dataset.id + '"]').forEach(r => { r.style.display = 'table-row'; });
+                    return;
+                }
                 vRow.dataset.id = Math.random().toString(36).substr(2, 9);
 
                 // Check if already loading
@@ -1112,6 +1113,7 @@
 
         function loadSizeVariants(variantRow, subProductId, colorMasterId, inventoryType) {
             variantRow.classList.add('loading-sizes');
+            const rowKey = variantRow.dataset.rowKey;
 
             const baseUrl = '{{ url("/") }}';
             const colorParam = colorMasterId === 'null' || colorMasterId === null ? 'null' : colorMasterId;
@@ -1129,7 +1131,7 @@
                 .then(data => {
                     if (data.status === 'success' && data.data) {
                         // Create sub-rows for each size variant
-                        const parentCb = document.querySelector(`.parent_checkbox[data-sub-product-id="${subProductId}"]`);
+                        const parentCb = document.querySelector(`.parent_checkbox[data-row-key="${rowKey}"]`);
                         const variantCb = variantRow.querySelector(`.child_checkbox[data-sub-product-id="${subProductId}"]`);
                         const defaultChildChecked = !!(
                             (variantCb && variantCb.checked) ||
@@ -1140,11 +1142,15 @@
                             const newRow = document.createElement('tr');
                             newRow.classList.add('sub-row');
                             newRow.setAttribute('data-parent', variantRow.dataset.id);
+                            if (!variantRow.classList.contains('expanded')) newRow.style.display = 'none';
                             newRow.innerHTML = `
                                                 <td scope="col" class="table_body_text_2 inv-check">
                                                     <input type="checkbox"
                                                         class="row_checkbox child_checkbox"
                                                         data-sub-product-id="${subProductId}"
+                                                        data-row-key="${rowKey}"
+                                                        data-inventory-type="${inventoryType}"
+                                                        data-selection-level="size"
                                                         data-color-master-id="${colorParam}"
                                                         data-size-id="${sizeVariant.size_id}"
                                                         ${defaultChildChecked ? 'checked' : ''}>
@@ -1170,10 +1176,11 @@
                             variantRow.insertAdjacentElement('afterend', newRow);
                         });
                         variantRow.classList.remove('loading-sizes');
+                        variantRow.dataset.sizesLoaded = 'true';
 
                         // Keep parent checkbox in sync after size rows are inserted
                         if (typeof inventorySelection !== 'undefined' && inventorySelection.setParentState) {
-                            inventorySelection.setParentState(subProductId);
+                            inventorySelection.setParentState(rowKey);
                             inventorySelection.updateSelectAllState && inventorySelection.updateSelectAllState();
                         }
                     } else {
@@ -1189,8 +1196,10 @@
 
         let currentPage = 1;
         let paginationData = null;
+        let productLoadVersion = 0;
 
         function loadProducts(page = 1) {
+            const loadVersion = ++productLoadVersion;
             currentPage = page;
             const tbody = document.getElementById('pending_orders');
             // const filter = document.querySelector('.filter_tab.active_tab')?.dataset.filter || 'all';
@@ -1221,6 +1230,7 @@
             })
                 .then(response => response.json())
                 .then(data => {
+                    if (loadVersion !== productLoadVersion) return;
                     if (data.status === 'success' && data.data) {
                         // Store pagination data
                         paginationData = data.pagination || null;
@@ -1233,6 +1243,9 @@
                             const mainRow = document.createElement('tr');
                             mainRow.classList.add('main-row');
                             mainRow.setAttribute('data-product-id', product.id);
+                            mainRow.dataset.rowKey = product.row_key;
+                            mainRow.dataset.inventoryType = product.inventory_type_id;
+                            mainRow.dataset.inventoryName = product.vendor;
 
                             const inventoryText = product.inventory.includes('variants')
                                 ? `<span>${product.inventory}</span><span class="inv-sub">Last Update - ${product.last_update}</span>`
@@ -1253,6 +1266,9 @@
                                                     <input type="checkbox"
                                                         class="row_checkbox parent_checkbox"
                                                         data-sub-product-id="${product.id}"
+                                                        data-row-key="${product.row_key}"
+                                                        data-inventory-type="${product.inventory_type_id}"
+                                                        data-selection-level="product"
                                                         data-color-master-id=""
                                                         data-size-id="">
                                                 </td>
@@ -1564,8 +1580,8 @@
         });
 
         function updateSalesChannelsDisplay(subProductId, salesChannels) {
-            const container = document.querySelector(`.sales-channels-container[data-sub-product-id="${subProductId}"]`);
-            if (!container) return;
+            const containers = document.querySelectorAll(`.sales-channels-container[data-sub-product-id="${subProductId}"]`);
+            if (!containers.length) return;
 
             let salesChannelsHtml = '';
             if (salesChannels && salesChannels.length > 0) {
@@ -1576,7 +1592,7 @@
                 salesChannelsHtml = `<span class="sales_channel_pill empty" data-sub-product-id="${subProductId}">+ Add Channel</span>`;
             }
 
-            container.innerHTML = salesChannelsHtml;
+            containers.forEach(container => { container.innerHTML = salesChannelsHtml; });
         }
 
         // Barcode Modal & Printing Logic

@@ -101,10 +101,10 @@ class InventoryController extends Controller
             $scopedIds = $scope['ids'];
             $selectedInventoryId = $scope['selected_id'];
             $stockFilter = $request->get('stock_filter', 'in_stock'); // Default to 'in_stock'
-            $page = $request->get('page', 1);
-            $perPage = $request->get('per_page', 10);
+            $page = max(1, (int) $request->get('page', 1));
+            $perPage = max(1, min(100, (int) $request->get('per_page', 10)));
 
-            $query = SubProduct::with(['product', 'activeSalesChannelSubProducts.salesChannel'])->where('active', 1);
+            $query = SubProduct::with(['product', 'activeSalesChannelSubProducts.salesChannel'])->where('active', 1)->orderBy('id');
 
             // Apply search filter
             if ($search) {
@@ -117,35 +117,46 @@ class InventoryController extends Controller
             // Get all results first (we need to filter by stock after calculation)
             $allSubProducts = $query->get();
 
-            // Get inventory type model / name lookup
-            $inventoryTypeModel = $selectedInventoryId ? InventoryTypeFacade::getTypeById($selectedInventoryId) : null;
+            // Aggregate once per product AND inventory, then apply the stock filter.
+            // The product catalog lives on mysql2; master stocks live on mysql.
             $inventoryTypeNameMap = InventoryType::pluck('name', 'id')->toArray();
+            $stockSummaries = collect();
+            foreach ($allSubProducts->pluck('id')->chunk(1000) as $ids) {
+                $stockQuery = MasterStock::whereIn('sub_product_id', $ids->all())
+                    ->where('inventory_type_id', '>', 0);
+                if ($scopedIds !== null) {
+                    $stockQuery->whereIn('inventory_type_id', $scopedIds);
+                }
+                $stockSummaries = $stockSummaries->concat($stockQuery
+                    ->select('sub_product_id', 'inventory_type_id')
+                    ->selectRaw('COALESCE(SUM(stock_qty), 0) as total_stock, COUNT(*) as variant_count, MAX(updated_at) as last_update')
+                    ->groupBy('sub_product_id', 'inventory_type_id')
+                    ->orderBy('inventory_type_id')->get());
+            }
+            $stockSummaries = $stockSummaries->groupBy('sub_product_id');
             $filteredProducts = [];
 
             foreach ($allSubProducts as $subProduct) {
-                // Calculate total stock
-                $totalStock = 0;
-                $variantCount = 0;
-                $stocks = collect([]);
+                $inventoryRows = $stockSummaries->get($subProduct->id, collect());
 
-                $stockQry = MasterStock::where('sub_product_id', $subProduct->id);
-                if ($scopedIds !== null) {
-                    $stockQry->whereIn('inventory_type_id', $scopedIds);
+                // Preserve the selected-inventory catalog's zero-stock products
+                // even before their first stock record is created.
+                if ($selectedInventoryId && $inventoryRows->isEmpty()) {
+                    $inventoryRows = collect([(object) [
+                        'inventory_type_id' => $selectedInventoryId,
+                        'total_stock' => 0,
+                        'variant_count' => 0,
+                        'last_update' => null,
+                    ]]);
                 }
-                $stocks = $stockQry->get();
-
-                foreach ($stocks as $stock) {
-                    $totalStock += $stock->stock_qty ?? 0;
-                    $variantCount++;
+                $inventoryRows = $inventoryRows->filter(function ($row) use ($stockFilter) {
+                    $total = (int) $row->total_stock;
+                    return !($stockFilter === 'in_stock' && $total < 1)
+                        && !($stockFilter === 'out_of_stock' && $total > 0);
+                });
+                if ($inventoryRows->isEmpty()) {
+                    continue;
                 }
-
-                // Apply stock filter
-                if ($stockFilter === 'in_stock' && $totalStock < 1) {
-                    continue; // Skip products with no stock
-                } elseif ($stockFilter === 'out_of_stock' && $totalStock > 0) {
-                    continue; // Skip products with stock
-                }
-                // If 'all', include all products
 
                 // Get product categories
                 $pCategory = '';
@@ -179,40 +190,35 @@ class InventoryController extends Controller
                     })->toArray();
                 }
 
-                $vendorLabel = 'Common';
-                if ($inventoryTypeModel) {
-                    $vendorLabel = $inventoryTypeModel->name;
-                } elseif ($scopedIds !== null && $stocks->count() > 0) {
-                    $stockInvNames = $stocks->pluck('inventory_type_id')
-                        ->unique()
-                        ->map(fn ($id) => $inventoryTypeNameMap[$id] ?? null)
-                        ->filter()
-                        ->values()
-                        ->toArray();
-                    if (!empty($stockInvNames)) {
-                        $vendorLabel = implode(', ', $stockInvNames);
-                    }
-                }
+                foreach ($inventoryRows as $stockSummary) {
+                    $inventoryId = (int) $stockSummary->inventory_type_id;
+                    $totalStock = (int) $stockSummary->total_stock;
+                    $variantCount = (int) $stockSummary->variant_count;
+                    $vendorLabel = $inventoryTypeNameMap[$inventoryId] ?? 'Inventory #'.$inventoryId;
 
-                $filteredProducts[] = [
-                    'id' => $subProduct->id,
-                    'product_name' => $subProduct->product_name ?? 'N/A',
-                    'product_no' => $subProduct->sub_product_no ?? $subProduct->id,
-                    'sub_product_no' => $subProduct->sub_product_no ?? '',
-                    'image' => $imageUrl,
-                    'status' => $status,
-                    'status_class' => $statusClass,
-                    'status_text' => ucfirst($status),
-                    'inventory' => $totalStock > 0 ? "{$totalStock} in stock for {$variantCount} variants" : "0 in stock",
-                    'inventory_simple' => $totalStock > 0 ? "{$totalStock} in stock" : "0 in stock",
-                    'sales_channels' => $salesChannelsArray,
-                    'markets' => 5,
-                    'category' => $pCategory,
-                    'vendor' => $vendorLabel,
-                    'last_update' => $stocks->count() > 0 && $stocks->max('updated_at') ? $stocks->max('updated_at')->format('d M Y') : date('d M Y'),
-                    'total_stock' => $totalStock, // Store for reference
-                    'default_image' => $defaultImageUrl,
-                ];
+                    $filteredProducts[] = [
+                        'id' => $subProduct->id,
+                        'inventory_type_id' => $inventoryId,
+                        'row_key' => $subProduct->id.'-'.$inventoryId,
+                        'product_name' => $subProduct->product_name ?? 'N/A',
+                        'product_no' => $subProduct->sub_product_no ?? $subProduct->id,
+                        'sub_product_no' => $subProduct->sub_product_no ?? '',
+                        'image' => $imageUrl,
+                        'status' => $status,
+                        'status_class' => $statusClass,
+                        'status_text' => ucfirst($status),
+                        'inventory' => $totalStock > 0 ? "{$totalStock} in stock for {$variantCount} variants" : "0 in stock",
+                        'inventory_simple' => $totalStock > 0 ? "{$totalStock} in stock" : "0 in stock",
+                        'sales_channels' => $salesChannelsArray,
+                        'markets' => 5,
+                        'category' => $pCategory,
+                        'vendor' => $vendorLabel,
+                        'last_update' => $stockSummary->last_update
+                            ? \Illuminate\Support\Carbon::parse($stockSummary->last_update)->format('d M Y') : null,
+                        'total_stock' => $totalStock,
+                        'default_image' => $defaultImageUrl,
+                    ];
+                }
             }
 
             // Manual pagination
@@ -612,6 +618,12 @@ class InventoryController extends Controller
                 ], 422);
             }
 
+            foreach ($selections as $selection) {
+                if (isset($selection['inventory_type_id']) && (int) $selection['inventory_type_id'] !== $fromInventoryTypeId) {
+                    return response()->json(['status' => 'error', 'message' => 'Select items from one source inventory per transfer.'], 422);
+                }
+            }
+
             $subProductIds = collect($selections)->pluck('sub_product_id')->filter()->unique()->values()->toArray();
             if (empty($subProductIds)) {
                 return response()->json([
@@ -633,10 +645,10 @@ class InventoryController extends Controller
                 $size = $sel['size_id'] ?? null;
                 $colorKey = ($color === null || $color === 'null' || $color === '') ? 'null' : (string)(int)$color;
 
-                if ($size !== null && $size !== 'null' && $size !== '') {
+                if (($sel['selection_level'] ?? null) === 'size' || ($size !== null && $size !== 'null' && $size !== '')) {
                     $sizeId = (int)$size;
                     $allowSubColorSize[$subId][$colorKey][$sizeId] = true;
-                } elseif ($color !== null && $color !== 'null' && $color !== '') {
+                } elseif (($sel['selection_level'] ?? null) === 'color' || ($color !== null && $color !== 'null' && $color !== '')) {
                     $allowSubColor[$subId][$colorKey] = true;
                 } else {
                     $allowSubAll[$subId] = true;
