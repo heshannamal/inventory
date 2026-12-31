@@ -28,7 +28,7 @@ class ShopifySyncController extends Controller
         $completion = $locations = [];
         $productImages = [];
         $imageError = null;
-        $localStocks = collect();
+        $localStocks = $channelPairs = collect();
         $automatic = false;
         $matches = $saved = $channels = $types = $sizes = $colors = $sizeMappings = collect();
 
@@ -102,9 +102,10 @@ class ShopifySyncController extends Controller
             if ($product) {
                 $productIds = array_values(array_unique([...$productIds, $product['id']]));
             }
+            $channelPairs = $sync->activeChannelPairs($matches->only($productIds));
             $completion = $sync->completion($productIds, $matches,
                 $location ? array_values(array_filter($locations, fn ($loc) => $loc['id'] === $location)) : $locations,
-                $pagination);
+                $pagination, $channelPairs);
 
             $saved = DB::table('shopify_stock_matches')
                 ->whereIn('product_match_id', $matches->pluck('id'))
@@ -129,7 +130,7 @@ class ShopifySyncController extends Controller
         return view('pages.shopify.sync', compact(
             'mode', 'id', 'product', 'listing', 'paginator', 'locations', 'location',
             'status', 'search', 'matches', 'saved', 'local', 'channels', 'types',
-            'sizes', 'colors', 'error', 'completion', 'sizeMappings', 'localStocks', 'automatic', 'productImages', 'imageError'
+            'sizes', 'colors', 'error', 'completion', 'sizeMappings', 'localStocks', 'automatic', 'productImages', 'imageError', 'channelPairs'
         ));
     }
 
@@ -155,7 +156,7 @@ class ShopifySyncController extends Controller
     }
     public function matchProduct(Request $r,ShopifySyncService $s,string $id)
     {
-        $d=$r->validate(['sub_product_id'=>'required|integer','sales_channel_id'=>'required|integer','default_inventory_type_id'=>'nullable|integer','default_color_master_id'=>'nullable|integer']);
+        $d=$r->validate(['sub_product_id'=>'required|integer','sales_channel_id'=>'required|integer','default_inventory_type_id'=>'required|integer|min:1','default_color_master_id'=>'nullable|integer']);
         abort_unless($r->user()->can('manage stock adjustment'),403);
         return $this->perform(function() use($s,$id,$d){
             DB::transaction(function() use($s,$id,$d){
@@ -177,7 +178,7 @@ class ShopifySyncController extends Controller
         abort_unless($r->user()->can('manage stock adjustment'),403);
         $d=$r->validate(['product'=>['required','regex:/^gid:\/\/shopify\/Product\/[0-9]+$/D'],'inventory_type_id'=>'required|integer','size_id'=>'required|integer','color_master_id'=>'nullable|integer']);
         $match=$s->matches()->where('product_gid',$d['product'])->first();
-        abort_unless($match && $match->sales_channel_id,422);
+        abort_unless($s->hasActiveChannel($match, (int)$d['inventory_type_id']),422,'Save the product’s sales channel for the selected Encore inventory type first.');
         $rows=\App\Models\MasterStock::where('sub_product_id',$match->sub_product_id)->where('inventory_type_id',$d['inventory_type_id'])->where('size_id',$d['size_id'])->where('color_master_id',$d['color_master_id']??null)->get();
         abort_if($rows->count()>1,422,'Duplicate local stocks require review.');
         abort_if($rows->first() && !(bool)$rows->first()->is_active,422,'Inactive local stock.');

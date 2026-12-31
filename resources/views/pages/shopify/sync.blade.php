@@ -131,11 +131,14 @@
 <div class="row align-items-end">
 <div class="col-lg-6 mb-2"><label class="small font-weight-bold">Matching local product</label><select id="local-product" name="sub_product_id" class="form-control" style="width:100%" required>@if($local)<option value="{{ $local->id }}" selected>{{ $local->product_name }} ({{ $local->sub_product_no }})</option>@endif</select></div>
 <div class="col-lg-3 mb-2"><label class="small font-weight-bold">Sales channel</label><select name="sales_channel_id" class="form-control" required><option value="">Select sales channel</option>@foreach($channels as $channel)<option value="{{ $channel->id }}" @if(($match->sales_channel_id??null)==$channel->id) selected @endif>{{ $channel->name }}</option>@endforeach</select></div>
-<div class="col-lg-3 mb-2"><label class="small font-weight-bold">Default inventory type</label><select name="default_inventory_type_id" class="form-control"><option value="">Select inventory type</option>@foreach($types as $type)<option value="{{ $type->id }}" @if(($match->default_inventory_type_id??null)==$type->id) selected @endif>{{ $type->name }}</option>@endforeach</select></div>
+<div class="col-lg-3 mb-2"><label class="small font-weight-bold">Default inventory type</label><select name="default_inventory_type_id" class="form-control" required><option value="">Select inventory type</option>@foreach($types as $type)<option value="{{ $type->id }}" @if(($match->default_inventory_type_id??null)==$type->id) selected @endif>{{ $type->name }}</option>@endforeach</select></div>
 <div class="col-lg-6 mb-2"><label class="small font-weight-bold">Default color</label><select id="default-color" name="default_color_master_id" class="form-control" style="width:100%"><option value="">Common / no color</option>@foreach($colors as $color)<option value="{{ $color->id }}" @if(($match->default_color_master_id??null)==$color->id) selected @endif>{{ $color->pantone_code??$color->hex }}</option>@endforeach</select></div>
 <div class="col-lg-3 mb-2"><a href="{{ route('shopify.synchronization',['tab'=>'sizes']) }}" class="small">Manage global size matching</a></div>
 <div class="col-lg-3 mb-2"><button class="btn btn-sync w-100" type="submit"><i class="fas fa-check"></i> {{ $match && $match->sales_channel_id ? 'Save' : 'Save Match' }}</button></div>
 </div>@include('pages.shopify.status',['label'=>$completion[$product['id']]??'Not synced'])
+@if($match && $match->sales_channel_id && (!$match->default_inventory_type_id || !$channelPairs->has(\App\Services\ShopifySyncService::channelPairKey($match->sales_channel_id, $match->sub_product_id, $match->default_inventory_type_id))))
+    <p class="small text-warning mt-2 mb-0">Save the sales channel and inventory type above to restore the inventory-specific assignment before syncing stock.</p>
+@endif
 </form>
 </div>
 @endif
@@ -205,10 +208,12 @@ $mapping=$saved->get($v['id']);
 $stockRows=$mapping ? $localStocks->get($mapping->target_key,collect()) : collect();
 $validMapping=$mapping && $m && (int)$mapping->product_match_id===(int)$m->id
     && $mapping->target_key===hash('sha256',implode('|',[$m->sub_product_id,$mapping->inventory_type_id,$mapping->size_id,$mapping->color_master_id??'null']));
-$equal=$validMapping && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0 && (int)$stockRows->first()->stock_qty===$qty;
+$selectedType=$mapping->inventory_type_id??$m->default_inventory_type_id??null;
+$channelReady=$m && $m->sales_channel_id && $selectedType && $channelPairs->has(\App\Services\ShopifySyncService::channelPairKey($m->sales_channel_id,$m->sub_product_id,$selectedType));
+$equal=$channelReady && $validMapping && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0 && (int)$stockRows->first()->stock_qty===$qty;
 $repairable=$validMapping && ($stockRows->isEmpty() || ($stockRows->count()===1 && (bool)$stockRows->first()->is_active));
-$eligible=$m && $m->sales_channel_id && is_int($qty) && $qty>=0 && $p['status']==='ACTIVE' && (!$mapping || $repairable) && $v['inventoryItem']['tracked'];
-$stockStatus=!empty($mapping->manual_sync_plan)?'Manual request pending':($qty<0?'Negative Shopify stock':($equal?'Synced':($mapping?($repairable?'Stock mismatch':'Mapping requires review'):($eligible?'Ready':'Not synced'))));
+$eligible=$channelReady && is_int($qty) && $qty>=0 && $p['status']==='ACTIVE' && (!$mapping || $repairable) && $v['inventoryItem']['tracked'];
+$stockStatus=!empty($mapping->manual_sync_plan)?'Manual request pending':($qty<0?'Negative Shopify stock':($equal?'Synced':($m && $m->sales_channel_id && !$channelReady?'Sales channel required':($mapping?($repairable?'Stock mismatch':'Mapping requires review'):($eligible?'Ready':'Not synced')))));
 $shopifySize=\App\Services\ShopifySizeMappingService::label($v);
 $sizeName=$shopifySize??$v['title'];
 $defaultSize=$shopifySize!==null?($sizeMappings->get(\App\Services\ShopifySizeMappingService::normalize($shopifySize))->size_id??null):null;
@@ -293,7 +298,7 @@ if(c.dataset.mapped==='1'){
 const update=async()=>{const version=++revision;const local=tr.querySelector('[data-field="expected_local"]'),current=tr.querySelector('.current-qty'),delta=tr.querySelector('.delta-qty');local.value='';tr.dataset.hasStock='';current.textContent='—';delta.textContent='—';confirmButton.disabled=true;
 const params=new URLSearchParams({product:c.dataset.product});for(const key of ['inventory_type_id','size_id','color_master_id'])params.set(key,tr.querySelector('[data-field="'+key+'"]').value);
 if(!params.get('inventory_type_id')||!params.get('size_id'))return;
-try{const response=await fetch(@json(route('shopify.stock-preview'))+'?'+params.toString(),{headers:{Accept:'application/json'}});if(!response.ok)throw Error('preview');const result=await response.json();if(version!==revision||!tr.isConnected)return;local.value=result.quantity;tr.dataset.hasStock=result.has_stock?'1':'0';current.textContent=result.quantity;updateConfirm();}catch(e){if(version===revision){current.textContent='Unavailable';updateConfirm();}}};
+try{const response=await fetch(@json(route('shopify.stock-preview'))+'?'+params.toString(),{headers:{Accept:'application/json'}});const result=await response.json();if(!response.ok)throw Error(result.message||'Preview unavailable');if(version!==revision||!tr.isConnected)return;local.value=result.quantity;tr.dataset.hasStock=result.has_stock?'1':'0';current.textContent=result.quantity;current.removeAttribute('title');updateConfirm();}catch(e){if(version===revision){current.textContent='Unavailable';current.title=e.message;updateConfirm();}}};
 body.append(row);
 const colorSelect=tr.querySelector('.stock-color-select');
 tr.querySelectorAll('select:not(.stock-color-select)').forEach(el=>el.addEventListener('change',update));

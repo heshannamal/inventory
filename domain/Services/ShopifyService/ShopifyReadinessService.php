@@ -20,7 +20,7 @@ class ShopifyReadinessService
         $pagination = $this->pagination;
             $matches = $sync->matches()->get()->keyBy('product_gid');
             $localIds = \App\Models\SubProduct::where('active',1)->whereIn('id',$matches->pluck('sub_product_id'))->pluck('id')->flip();
-            $channelEntries = \App\Models\SalesChannelSubProduct::where('sales_channel_id',2)->where('is_active',1)->whereIn('sub_product_id',$matches->pluck('sub_product_id'))->get();
+            $channelEntries = \App\Models\SalesChannelSubProduct::where('sales_channel_id',2)->where('is_active',1)->whereNotNull('inventory_type_id')->whereHas('salesChannel',fn ($query)=>$query->where('is_active',1))->whereHas('inventoryType',fn ($query)=>$query->where('is_active',1))->whereIn('sub_product_id',$matches->pluck('sub_product_id'))->get();
             $channelIds = $channelEntries->pluck('sub_product_id')->unique()->flip();
             $channelInventoryPairs = $channelEntries
                 ->filter(fn ($entry) => $entry->inventory_type_id !== null)
@@ -52,7 +52,7 @@ class ShopifyReadinessService
                     $stockRows = $mapping ? $localStocks->get($mapping->target_key,collect()) : collect();
                     $validMatch = $validMatches->get($variant['product']['id']);
                     $localQty = $stockRows->count()===1 && (bool)$stockRows->first()->is_active ? (int)$stockRows->first()->stock_qty : null;
-                    $mapped = $mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $channelInventoryPairs->has($validMatch->sub_product_id.'|'.(int)$mapping->inventory_type_id) && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0;
+                    $mapped = $mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $channelInventoryPairs->has($validMatch->sub_product_id.'|'.(int)$mapping->inventory_type_id) && $mapping->target_key===hash('sha256',implode('|',[$validMatch->sub_product_id,$mapping->inventory_type_id,$mapping->size_id,$mapping->color_master_id??'null'])) && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0;
                     $comparison->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'options'=>$variant['selectedOptions']??[],'qty'=>$qty,'local'=>$localQty,'location'=>$location,'mapping'=>$mapping,'mapped'=>(bool)$mapped]);
                     if ($stockRows->count()===1 && !(bool)$stockRows->first()->is_active) {
                         $blockedStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>'Local stock inactive']);
@@ -60,7 +60,7 @@ class ShopifyReadinessService
                     }
                     if (!$mapped) $unsyncedStockCount++;
                     if ($mapped && $localQty===$qty && empty($mapping->manual_sync_plan)) continue;
-                    $issue = !empty($mapping->manual_sync_plan) ? 'Manual request pending' : (is_int($qty) && $qty<0 ? 'Negative Shopify stock — correct in Shopify' : (!$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : (!(bool)$stockRows->first()->is_active ? 'Local stock inactive' : 'Stock or mapping mismatch'))));
+                    $issue = !empty($mapping->manual_sync_plan) ? 'Manual request pending' : (is_int($qty) && $qty<0 ? 'Negative Shopify stock — correct in Shopify' : (!$mapping ? 'Stock mapping required' : ($stockRows->count()!==1 ? 'Local stock missing or duplicated' : (!(bool)$stockRows->first()->is_active ? 'Local stock inactive' : (!$validMatch || !$channelInventoryPairs->has($validMatch->sub_product_id.'|'.(int)$mapping->inventory_type_id) ? 'Sales channel assignment required for this inventory type' : 'Stock or mapping mismatch')))));
                     $pendingStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>$issue,'local'=>$localQty]);
                 }
             }
@@ -71,7 +71,7 @@ class ShopifyReadinessService
 
     public function countKey(): string
     {
-        return 'shopify.pending.active.v4.'.hash('sha256',$this->sync->api->store());
+        return 'shopify.pending.active.v5.'.hash('sha256',$this->sync->api->store());
     }
 
     public function pendingCounts(): array

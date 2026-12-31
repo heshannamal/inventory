@@ -15,6 +15,27 @@ class ShopifySyncService
         return DB::table('shopify_product_matches')->where('store', $this->api->store());
     }
 
+    public static function channelPairKey(int $channel, int $subProduct, int $inventoryType): string
+    {
+        return $channel.'|'.$subProduct.'|'.$inventoryType;
+    }
+
+    public function activeChannelPairs($matches)
+    {
+        return SalesChannelSubProduct::whereIn('sales_channel_id', $matches->pluck('sales_channel_id')->filter()->unique())
+            ->whereIn('sub_product_id', $matches->pluck('sub_product_id')->unique())
+            ->whereNotNull('inventory_type_id')->where('is_active', 1)
+            ->whereHas('salesChannel', fn ($query) => $query->where('is_active', 1))
+            ->whereHas('inventoryType', fn ($query) => $query->where('is_active', 1))
+            ->get()->keyBy(fn ($link) => self::channelPairKey($link->sales_channel_id, $link->sub_product_id, $link->inventory_type_id));
+    }
+
+    public function hasActiveChannel($match, int $inventoryType): bool
+    {
+        return $match && $match->sales_channel_id && $inventoryType > 0
+            && $this->activeChannelPairs(collect([$match]))->has(self::channelPairKey($match->sales_channel_id, $match->sub_product_id, $inventoryType));
+    }
+
     public function locations(): array
     {
         $all = []; $after = null;
@@ -53,7 +74,7 @@ class ShopifySyncService
      * Compute import completion across every active, tracked variant at the
      * requested locations, not just variants visible on the current page.
      */
-    public function completion(array $productIds, $matches, array $locations, ShopifyPaginationService $pagination): array
+    public function completion(array $productIds, $matches, array $locations, ShopifyPaginationService $pagination, $channelPairs = null): array
     {
         $result = array_fill_keys($productIds, 'Not synced');
         $mapped = $matches->only($productIds)->filter(fn ($match) => $match->sales_channel_id);
@@ -62,6 +83,7 @@ class ShopifySyncService
             return $result;
         }
 
+        $channelPairs = $channelPairs ?? $this->activeChannelPairs($mapped);
         $imports = DB::table('shopify_stock_matches')
             ->whereIn('product_match_id', $mapped->pluck('id'))
             ->get()
@@ -89,7 +111,9 @@ class ShopifySyncService
                 $qty = $variant['inventoryItem']['inventoryLevel']['quantities'][0]['quantity'] ?? null;
                 $mapping = $imports->get($key);
                 $rows = $mapping ? $localStocks->get($mapping->target_key, collect()) : collect();
-                if ($mapping && empty($mapping->manual_sync_plan) && $rows->count() === 1 && (bool)$rows->first()->is_active
+                if ($mapping && $channelPairs->has(self::channelPairKey($match->sales_channel_id, $match->sub_product_id, $mapping->inventory_type_id))
+                    && $mapping->target_key === hash('sha256', implode('|', [$match->sub_product_id, $mapping->inventory_type_id, $mapping->size_id, $mapping->color_master_id ?? 'null']))
+                    && empty($mapping->manual_sync_plan) && $rows->count() === 1 && (bool)$rows->first()->is_active
                     && is_int($qty) && $qty >= 0 && (int)$rows->first()->stock_qty === $qty) {
                     $done[$id] = ($done[$id] ?? 0) + 1;
                 } else {
@@ -100,7 +124,7 @@ class ShopifySyncService
 
         foreach ($mapped as $id => $match) {
             $result[$id] = ($done[$id] ?? 0) > 0 && ($pending[$id] ?? 0) === 0
-                ? 'Synced' : 'Partially synced';
+                ? 'Synced' : (($done[$id] ?? 0) > 0 ? 'Partially synced' : 'Not synced');
         }
 
         return $result;
@@ -135,17 +159,12 @@ class ShopifySyncService
             SalesChannel::where('is_active',1)->whereKey($channel)->lockForUpdate()->firstOrFail();
             SubProduct::where('active',1)->findOrFail($match->sub_product_id);
             $resolvedInventoryType = $inventoryType ?? ($match->default_inventory_type_id ? (int)$match->default_inventory_type_id : null);
-            if ($resolvedInventoryType !== null) {
-                InventoryType::where('is_active',1)->findOrFail($resolvedInventoryType);
-            }
+            if (!$resolvedInventoryType) throw new RuntimeException('Select an inventory type before saving the sales channel.');
+            InventoryType::where('is_active',1)->findOrFail($resolvedInventoryType);
             $linkQuery=SalesChannelSubProduct::withTrashed()
                 ->where('sales_channel_id',$channel)
                 ->where('sub_product_id',$match->sub_product_id);
-            if ($resolvedInventoryType !== null) {
-                $linkQuery->where('inventory_type_id',$resolvedInventoryType);
-            } else {
-                $linkQuery->whereNull('inventory_type_id');
-            }
+            $linkQuery->where('inventory_type_id',$resolvedInventoryType);
             $link=$linkQuery->lockForUpdate()->first();
             if ($link) {
                 abort_unless(auth()->user()->can('edit sales channel sub product'),403);
@@ -213,7 +232,7 @@ class ShopifySyncService
         $plan = DB::transaction(function () use ($row,$variant,$location,$direction,$blocked,$qty,$source) {
             $match = $this->matches()->where('product_gid',$variant['product']['id'])->lockForUpdate()->first();
             $type = (int)$row['inventory_type_id']; $size = (int)$row['size_id']; $color = empty($row['color_master_id'])?null:(int)$row['color_master_id'];
-            if (!$match || !$match->sales_channel_id || !SalesChannelSubProduct::where('sales_channel_id',$match->sales_channel_id)->where('sub_product_id',$match->sub_product_id)->where('inventory_type_id',$type)->where('is_active',1)->exists()) throw new RuntimeException('Match the Shopify product to an active Encore sales channel for this inventory type first.');
+            if (!$this->hasActiveChannel($match, $type)) throw new RuntimeException('Save the product’s sales channel for the selected Encore inventory type before synchronizing stock.');
             $sub = (int)$match->sub_product_id;
             SubProduct::where('active',1)->findOrFail($sub);
             InventoryType::where('is_active',1)->findOrFail($type);
