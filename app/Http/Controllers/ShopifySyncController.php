@@ -161,15 +161,16 @@ class ShopifySyncController extends Controller
             DB::transaction(function() use($s,$id,$d){
                 $gid='gid://shopify/Product/'.$id;
                 $s->matchProduct($gid,$d['sub_product_id']);
-                $s->channel($gid,$d['sales_channel_id']);
+                $s->channel($gid,$d['sales_channel_id'],$d['default_inventory_type_id']??null);
                 $s->saveDefaults($gid,$d['default_inventory_type_id']??null,$d['default_color_master_id']??null);
             });
         },'Product and sales channel saved.');
     }
     public function channel(Request $r,ShopifySyncService $s,string $id)
     {
-        $d=$r->validate(['sales_channel_id'=>'required|integer']);
-        return $this->perform(fn()=>$s->channel('gid://shopify/Product/'.$id,$d['sales_channel_id']),'Sales channel synchronized.');
+        $d=$r->validate(['sales_channel_id'=>'required|integer','inventory_type_id'=>'nullable|integer','inventory_type'=>'nullable|integer']);
+        $inventoryTypeId=$d['inventory_type_id']??$d['inventory_type']??null;
+        return $this->perform(fn()=>$s->channel('gid://shopify/Product/'.$id,$d['sales_channel_id'],$inventoryTypeId!==null?(int)$inventoryTypeId:null),'Sales channel synchronized.');
     }
     public function preview(Request $r,ShopifySyncService $s)
     {

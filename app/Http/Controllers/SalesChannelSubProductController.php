@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use domain\Facades\SalesChannelSubProductFacade\SalesChannelSubProductFacade;
 use domain\Facades\SalesChannelFacade\SalesChannelFacade;
+use domain\Facades\InventoryFacade\InventoryTypeFacade;
 use Illuminate\Http\Request;
 
 class SalesChannelSubProductController extends Controller
@@ -20,7 +21,8 @@ class SalesChannelSubProductController extends Controller
                 return redirect()->route('sales_channel.index')->with('error', 'Sales Channel not found!');
             }
             $subProducts = SalesChannelSubProductFacade::getAllByChannel($salesChannelId);
-            return view('pages.settings.sales_channel.sub_products.index', compact('subProducts', 'salesChannel'));
+            $inventoryTypes = InventoryTypeFacade::getAllActiveTypes();
+            return view('pages.settings.sales_channel.sub_products.index', compact('subProducts', 'salesChannel', 'inventoryTypes'));
         } else {
             return redirect()->back()->with('error', 'Permission Error!');
         }
@@ -41,6 +43,10 @@ class SalesChannelSubProductController extends Controller
     {
         if(auth()->user()->can('create sales channel sub product')){
             try {
+                $request->validate([
+                    'sub_product_id' => ['required', 'integer'],
+                    'inventory_type_id' => ['required', 'integer', 'exists:inventory_types,id'],
+                ]);
                 $request->merge(['sales_channel_id' => $salesChannelId]);
                 SalesChannelSubProductFacade::storeSalesChannelSubProduct($request->all());
                 return redirect()->back()->with('success', 'Sub Product Added Successfully!');
@@ -83,6 +89,8 @@ class SalesChannelSubProductController extends Controller
                         'sub_product_id' => $channelSubProduct->sub_product_id,
                         'sub_product_name' => $subProduct ? ($subProduct->product_name ?? $subProduct->sub_product_no) : 'N/A',
                         'sub_product_no' => $subProduct ? $subProduct->sub_product_no : 'N/A',
+                        'inventory_type_id' => $channelSubProduct->inventory_type_id,
+                        'inventory_type_name' => $channelSubProduct->inventoryType ? $channelSubProduct->inventoryType->name : 'N/A',
                         'is_active' => $channelSubProduct->is_active,
                     ]
                 ]);
@@ -149,7 +157,9 @@ class SalesChannelSubProductController extends Controller
     public function getSubProducts(Request $request, $salesChannelId)
     {
         try {
-            $subProducts = SalesChannelSubProductFacade::getSubProductsForSelect($salesChannelId);
+            $inventoryTypeId = $request->get('inventory_type_id', $request->get('inventory_type'));
+            $search = $request->get('search');
+            $subProducts = SalesChannelSubProductFacade::getSubProductsForSelect($salesChannelId, $inventoryTypeId, $search);
             return response()->json(['results' => $subProducts]);
         } catch (\Throwable $th) {
             return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);

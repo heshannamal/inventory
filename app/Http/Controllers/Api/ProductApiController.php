@@ -47,11 +47,11 @@ class ProductApiController extends Controller
                 ], 422);
             }
 
-            // Get sub_product IDs assigned and active for this channel
-            $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', $salesChannelId)
-                ->where('is_active', 1)
-                ->pluck('sub_product_id')
-                ->toArray();
+            // Get sub_product IDs and allowed inventory_type IDs assigned and active for this channel
+            $allowed = SalesChannelSubProduct::getAllowedForSalesChannel($salesChannelId);
+            $allowedSubProductIds = $allowed['sub_product_ids'];
+            $allowedInventoryTypeIds = $allowed['inventory_type_ids'];
+            $inventoryTypesBySubProduct = $allowed['inventory_types_by_sub_product'];
 
             $query = SubProductDbModel::with([
                     'productDetails',
@@ -60,7 +60,9 @@ class ProductApiController extends Controller
                     'productDetails.productCategories.categories',
                     'productDetails.productMainCategories.mainCategory',
                     'productDetails.productSport.sport',
-                    'masterStock',
+                    'masterStock' => function ($q) use ($allowedInventoryTypeIds) {
+                        $q->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+                    },
                     'masterStock.size',
                     'masterStock.color',
                     'embellishmentTypes',
@@ -89,6 +91,7 @@ class ProductApiController extends Controller
             $perPage = (int) $request->input('per_page', 30);
             $subProducts = $query->paginate($perPage);
 
+            SalesChannelSubProduct::filterLoadedMasterStocks($subProducts->getCollection(), $inventoryTypesBySubProduct);
             ProductMasterFacade::bindProductDisplayDetails($subProducts->getCollection(), $inventoryTypeId);
 
             return response()->json([
@@ -177,18 +180,17 @@ class ProductApiController extends Controller
 
             $selectedGender1 = $selectedGender;
 
-            $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', $salesChannelId)
-                ->where('is_active', 1)
-                ->whereHas('masterStock', function ($query) use($inventoryTypeId) {
-                    if($inventoryTypeId){
-                        $query->where('inventory_type_id', $inventoryTypeId);
-                    }
-                    $query->where('is_active', 1)->where('stock_qty', '>', 0);
-                })
-                ->pluck('sub_product_id')
-                ->toArray();
+            $allowed = SalesChannelSubProduct::getInStockForSalesChannel($salesChannelId, true);
+            $allowedSubProductIds = $allowed['sub_product_ids'];
+            $allowedInventoryTypeIds = $allowed['inventory_type_ids'];
+            $inventoryTypesBySubProduct = $allowed['inventory_types_by_sub_product'];
 
-            $query = SubProductDbModel::with(['productDetails', 'availableColors'])
+            $query = SubProductDbModel::with([
+                    'productDetails',
+                    'availableColors' => function ($q) use ($allowedInventoryTypeIds) {
+                        $q->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+                    },
+                ])
                 ->where('active', 1)
                 ->whereIn('id', $allowedSubProductIds);
 
@@ -246,7 +248,7 @@ class ProductApiController extends Controller
             $subProducts = $query->get();
 
             ProductMasterFacade::bindProductDisplayDetails($subProducts, $inventoryTypeId);
-            $this->bindStockAvailableColors($subProducts, $inventoryTypeId);
+            $this->bindStockAvailableColors($subProducts, $inventoryTypesBySubProduct, $allowedInventoryTypeIds);
 
             return response()->json([
                 'success'          => true,
@@ -268,15 +270,14 @@ class ProductApiController extends Controller
     public function show(Request $request, $id)
     {
         try {
+            $inventoryTypeId = $this->resolveInventoryTypeId($request);
             $salesChannelId = $this->resolveSalesChannelId($request);
 
-            // Verify the sub-product belongs to this sales channel
-            $channelEntry = SalesChannelSubProduct::where('sales_channel_id', $salesChannelId)
-                ->where('sub_product_id', $id)
-                ->where('is_active', 1)
-                ->first();
+            // Verify the sub-product belongs to this sales channel and collect allowed inventory types
+            $allowed = SalesChannelSubProduct::getAllowedForSalesChannel($salesChannelId, (int) $id);
+            $allowedInventoryTypeIds = $allowed['inventory_type_ids'];
 
-            if (!$channelEntry) {
+            if (empty($allowed['sub_product_ids'])) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Product not found or not available in this sales channel.',
@@ -294,12 +295,16 @@ class ProductApiController extends Controller
                     'productDetails.productSport.sport',
                     'productDetails.productAttributes',
                     'productDetails.productFactories',
-                    'masterStock',
+                    'masterStock' => function ($q) use ($allowedInventoryTypeIds) {
+                        $q->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+                    },
                     'masterStock.size',
                     'masterStock.color',
                     'masterStock.inventoryType',
                     'embellishmentTypes',
-                    'availableColors',
+                    'availableColors' => function ($q) use ($allowedInventoryTypeIds) {
+                        $q->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+                    },
                 ])
                 ->where('active', 1)
                 ->find($id);
@@ -311,7 +316,6 @@ class ProductApiController extends Controller
                 ], 404);
             }
 
-            $inventoryTypeId = $this->resolveInventoryTypeId($request);
             ProductMasterFacade::bindProductDisplayDetails([$subProduct], $inventoryTypeId);
 
             return response()->json([
@@ -415,18 +419,18 @@ class ProductApiController extends Controller
      * Batch the actual stock color choices for storefront cards. Keep the
      * general availableColors relation unchanged for other catalog consumers.
      */
-    private function bindStockAvailableColors($products, ?int $inventoryTypeId): void
+    private function bindStockAvailableColors($products, array $inventoryTypesBySubProduct, array $allowedInventoryTypeIds): void
     {
         $ids = $products->pluck('id')->all();
         $stocks = collect();
-        foreach (array_chunk($ids, 1000) as $chunk) {
-            $query = MasterStock::whereIn('sub_product_id', $chunk)
-                ->where('is_active', 1)->where('stock_qty', '>', 0)
-                ->whereNotNull('color_master_id');
-            if ($inventoryTypeId) {
-                $query->where('inventory_type_id', $inventoryTypeId);
+        if (!empty($ids) && !empty($allowedInventoryTypeIds)) {
+            foreach (array_chunk($ids, 1000) as $chunk) {
+                $query = MasterStock::whereIn('sub_product_id', $chunk)
+                    ->whereIn('inventory_type_id', $allowedInventoryTypeIds)
+                    ->where('is_active', 1)->where('stock_qty', '>', 0)
+                    ->whereNotNull('color_master_id');
+                $stocks = $stocks->concat($query->select('sub_product_id', 'inventory_type_id', 'color_master_id')->distinct()->get());
             }
-            $stocks = $stocks->concat($query->select('sub_product_id', 'color_master_id')->distinct()->get());
         }
 
         $colors = collect();
@@ -438,7 +442,9 @@ class ProductApiController extends Controller
         $byProduct = $stocks->groupBy('sub_product_id');
 
         foreach ($products as $product) {
+            $allowedForProduct = $inventoryTypesBySubProduct[(int) $product->id] ?? [];
             $stockColors = $byProduct->get($product->id, collect())
+                ->filter(fn ($row) => in_array((int) $row->inventory_type_id, $allowedForProduct, true))
                 ->pluck('color_master_id')->unique()
                 ->map(fn ($id) => $colors->get($id))->filter()->values();
             // Empty is authoritative: this product has no stocked color options.
@@ -448,10 +454,14 @@ class ProductApiController extends Controller
 
     public function get_product_options(Request $request, $id)
     {
+        $salesChannelId = $this->resolveSalesChannelId($request);
         $inventoryTypeId = $this->resolveInventoryTypeId($request);
 
         $stockQry = MasterStock::where('sub_product_id', $id);
-        if($inventoryTypeId){
+        if ($salesChannelId) {
+            $allowed = SalesChannelSubProduct::getAllowedForSalesChannel($salesChannelId, (int) $id);
+            $stockQry->whereIn('inventory_type_id', $allowed['inventory_type_ids']);
+        } elseif ($inventoryTypeId) {
             $stockQry->where('inventory_type_id', $inventoryTypeId);
         }
         $stocks = $stockQry->where('is_active', 1)->where('stock_qty', '>', 0)
@@ -477,14 +487,18 @@ class ProductApiController extends Controller
             ->select('id', 'pantone_code', 'hex')
             ->get();
 
-        // 🔥 Important — send valid combinations
-        $combinations = $stocks->map(function($stock){
-            return [
-                'size_id' => $stock->size_id,
-                'color_id' => $stock->color_master_id,
-                'stock_qty' => $stock->stock_qty
-            ];
-        });
+        // 🔥 Important — send valid combinations (aggregated across allowed inventory types)
+        $combinations = $stocks
+            ->groupBy(fn ($stock) => $stock->size_id . '|' . ($stock->color_master_id ?? 'null'))
+            ->map(function ($group) {
+                $first = $group->first();
+                return [
+                    'size_id' => $first->size_id,
+                    'color_id' => $first->color_master_id,
+                    'stock_qty' => (int) $group->sum('stock_qty'),
+                ];
+            })
+            ->values();
 
         return response()->json([
             'sizes' => $sizes,

@@ -11,9 +11,12 @@
                     @csrf
 
                     {{-- ===== Order Information ===== --}}
-                    <div class="bg-light rounded p-3 mb-3">
-                        <h6 class="fw-bold fs-5 mb-2">Order Information</h6>
-                        <div class="row g-3">
+                    <div class="bg-light rounded p-3 mb-3 co-section co-sec-info">
+                        <div class="co-sec-head">
+                            <h6 class="fw-bold fs-5 mb-2">Order Information</h6>
+                            <i class="fa-solid fa-chevron-right co-chev"></i>
+                        </div>
+                        <div class="row g-3 co-sec-body">
                             <div class="col-md-4">
                                 <label for="user_id" class="co-label">Customer <span class="text-danger">*</span></label>
                                 <select class="form-control form-control-sm" id="user_id" name="user_id" required style="width: 100%;">
@@ -45,13 +48,16 @@
                     </div>
 
                     {{-- ===== Order Items ===== --}}
-                    <div class="bg-light rounded p-3 mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="bg-light rounded p-3 mb-3 co-section co-sec-items">
+                        <div class="d-flex justify-content-between align-items-center mb-3 co-sec-head">
                             <h6 class="fw-bold fs-5 mb-0">Order Items</h6>
-                            <button type="button" id="addOrderItemRowBtn"
-                                class="btn btn-link link_btn p-0 text-secondary text-uppercase fw-bold text-decoration-none">
-                                <i class="fas fa-plus me-1"></i>Add Item
-                            </button>
+                            <span class="co-head-right">
+                                <button type="button" id="addOrderItemRowBtn"
+                                    class="btn btn-link link_btn p-0 text-secondary text-uppercase fw-bold text-decoration-none">
+                                    <i class="fas fa-plus me-1"></i>Add Item
+                                </button>
+                                <i class="fa-solid fa-chevron-right co-chev"></i>
+                            </span>
                         </div>
 
                         <div class="bg-white rounded overflow-auto">
@@ -71,7 +77,7 @@
                                     <!-- Order items will be added here -->
                                 </tbody>
                                 <tfoot>
-                                    <tr>
+                                    <tr class="co-sum-first">
                                         <td colspan="5" class="text-end pt-3">Order Item Amount ($):</td>
                                         <td class="pt-3"><input type="number" step="0.01" id="sub_total" name="sub_total" class="form-control-plaintext" value="0.00" readonly></td>
                                         <td></td>
@@ -102,7 +108,7 @@
                                         <td><input type="number" step="0.01" id="processing_fee" name="processing_fee" class="form-control-plaintext" value="0.00" readonly></td>
                                         <td></td>
                                     </tr>
-                                    <tr class="fw-bold">
+                                    <tr class="fw-bold co-sum-grand">
                                         <td colspan="5" class="text-end pb-3">Grand Total ($):</td>
                                         <td class="pb-3" id="grand_total"><input type="number" step="0.01" id="amount_to_pay" name="amount_to_pay" class="form-control-plaintext fw-bold" value="0.00" readonly></td>
                                         <td></td>
@@ -113,7 +119,7 @@
                     </div>
 
                     {{-- ===== Buttons ===== --}}
-                    <div class="d-flex justify-content-end gap-2 pt-4">
+                    <div class="d-flex justify-content-end gap-2 pt-4 co-footer">
                         <button type="button" class="gray_button co-cancel text-uppercase" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="green_button text-uppercase"><i class="fas fa-plus"></i> Save Order</button>
                     </div>
@@ -149,6 +155,81 @@
     /* Color options in the Color dropdown */
     .color-swatch-box { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 1px solid rgba(0, 0, 0, .25); border-radius: 2px; vertical-align: middle; }
     .color-option-wrapper { display: inline-flex; align-items: center; }
+
+    /* Desktop: mobile-only icons hidden, sections always open */
+    #createOrderModal .co-chev { display: none; }
+    #createOrderModal .co-head-right { display: inline-flex; align-items: center; gap: 12px; }
+
+    /* =====================================================================
+       MOBILE ONLY (up to 767px) — 
+       ===================================================================== */
+    @media (max-width: 767.98px) {
+        .create_order_modal .modal-dialog { max-width: none; margin: 12px; }
+        #createOrderModal .modal-content { padding: 0 10px 12px !important; }
+        #createOrderModal .modal-header { padding: 12px 2px 10px; }
+        #createOrderModal .modal-title { font-size: 16px !important; }
+        #createOrderModal .modal-body { padding: 10px 0 0 !important; }
+
+        /* sections = white cards that open / close */
+        #createOrderModal .co-section { margin-bottom: 10px !important; padding: 10px 12px !important; border: 1px solid #E1E3E5; border-radius: 8px !important; background: #fff !important; box-shadow: 0 2px 6px rgba(20, 25, 29, .06); }
+        #createOrderModal .co-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 !important; cursor: pointer; }
+        #createOrderModal .co-sec-head h6 { margin: 0 !important; font-size: 13px !important; }
+        #createOrderModal .co-chev { display: inline-block; font-size: 11px; color: #5C656D; transition: transform .2s; }
+        #createOrderModal .co-section.co-open .co-chev { transform: rotate(90deg); }
+        #createOrderModal #addOrderItemRowBtn { font-size: 11px !important; color: #47D6B6 !important; text-transform: none !important; }
+
+        #createOrderModal .co-sec-info .co-sec-body { --bs-gutter-y: 8px; margin-top: 8px; }
+        #createOrderModal .co-sec-info:not(.co-open) .co-sec-body { display: none; }
+        #createOrderModal .co-label { margin-bottom: 3px; font-size: 11px; }
+        #createOrderModal .form-control-sm { height: 30px; font-size: 12px; }
+        #createOrderModal .select2-selection--single { height: 30px; }
+        #createOrderModal .select2-selection__rendered { line-height: 28px !important; font-size: 12px; }
+        #createOrderModal .select2-selection__arrow { height: 28px !important; }
+
+        /* items: one card per item */
+        #createOrderModal .co-sec-items > .bg-white { overflow: visible !important; background: transparent !important; }
+        #createOrderModal .co-table { display: block; min-width: 0; }
+        #createOrderModal .co-table thead { display: none; }
+        #createOrderModal .co-sec-items:not(.co-open) #order_items_body { display: none; }
+        #createOrderModal #order_items_body { display: block; counter-reset: co-item; }
+        #createOrderModal #order_items_body:not(:empty) { margin-top: 10px; }
+        #createOrderModal #order_items_body > tr {
+            counter-increment: co-item;
+            display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px;
+            margin-bottom: 10px; padding: 10px; border: 1px solid #E1E3E5 !important; border-radius: 8px;
+        }
+        #createOrderModal #order_items_body > tr::before { content: "#" counter(co-item); grid-row: 1; grid-column: 1; align-self: center; font-size: 13px; font-weight: 600; color: #14191D; }
+        #createOrderModal #order_items_body > tr > td { display: block; padding: 0 !important; border: 0 !important; font-size: 12px !important; white-space: normal; }
+        #createOrderModal #order_items_body > tr > td::before { display: block; margin-bottom: 3px; font-size: 11px; color: #5C656D; }
+        #createOrderModal #order_items_body > tr > td:nth-child(1) { grid-column: 1 / -1; }
+        #createOrderModal #order_items_body > tr > td:nth-child(1)::before { content: "Product"; }
+        #createOrderModal #order_items_body > tr > td:nth-child(2)::before { content: "Size"; }
+        #createOrderModal #order_items_body > tr > td:nth-child(3)::before { content: "Color"; }
+        #createOrderModal #order_items_body > tr > td:nth-child(4)::before { content: "Quantity"; }
+        #createOrderModal #order_items_body > tr > td:nth-child(5)::before { content: "Unit Price ($)"; }
+        #createOrderModal #order_items_body > tr > td:nth-child(4) input,
+        #createOrderModal #order_items_body > tr > td:nth-child(5) input { width: 100% !important; float: none !important; text-align: left !important; }
+        #createOrderModal #order_items_body > tr > td:nth-child(6) { grid-column: 1 / -1; display: flex; justify-content: space-between; text-align: right !important; font-weight: 600; }
+        #createOrderModal #order_items_body > tr > td:nth-child(6)::before { content: "Total ($)"; margin: 0; font-size: 12px; font-weight: 400; }
+        #createOrderModal #order_items_body > tr > td:nth-child(7) { grid-row: 1; grid-column: 2; justify-self: end; }
+        #createOrderModal #order_items_table .remove-order-item-btn { padding: 2px 6px; border-radius: 4px; background: #FDECEC !important; font-size: 12px; }
+
+        /* Order Summary: its own card */
+        #createOrderModal .co-table tfoot { display: block; margin-top: 10px; padding: 10px 12px; border: 1px solid #E1E3E5; border-radius: 8px; background: #fff; box-shadow: 0 2px 6px rgba(20, 25, 29, .06); }
+        #createOrderModal .co-table tfoot::before { content: "Order Summary"; display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #14191D; }
+        #createOrderModal .co-table tfoot tr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; }
+        #createOrderModal .co-table tfoot tr[style*="display: none"] { display: none !important; }
+        #createOrderModal .co-table tfoot td { padding: 0 !important; font-size: 12px; text-align: left !important; }
+        #createOrderModal .co-table tfoot td:empty { display: none; }
+        #createOrderModal .co-table tfoot td:nth-child(2) { flex: 0 0 90px; }
+        #createOrderModal .co-table tfoot input { font-size: 12px; font-weight: 600; }
+        #createOrderModal .co-table tfoot .co-sum-grand { margin-top: 6px; padding-top: 10px; border-top: 1px solid #E1E3E5; }
+        #createOrderModal .co-table tfoot .co-sum-grand td, #createOrderModal .co-table tfoot .co-sum-grand input { font-size: 15px; }
+
+        /* buttons: Cancel + Save on the right */
+        #createOrderModal .co-footer { padding-top: 6px !important; }
+        #createOrderModal .co-footer button { min-width: 0; padding: 6px 14px !important; font-size: 12px !important; text-transform: none !important; }
+    }
 </style>
 
 <script>
@@ -175,6 +256,16 @@
     }
 
     $(document).ready(function () {
+        // Mobile only (UI): open / close the popup sections. On desktop the sections are always open.
+        $(document).on('click', '#createOrderModal .co-sec-head', function (e) {
+            if ($(e.target).closest('#addOrderItemRowBtn').length) return;
+            $(this).closest('.co-section').toggleClass('co-open');
+        });
+        $('#addOrderItemRowBtn').on('click', function () { $(this).closest('.co-section').addClass('co-open'); });
+        // before the form checks the fields, open every section so nothing required stays hidden
+        $('#createOrderForm button[type="submit"]').on('click', function () { $('#createOrderModal .co-section').addClass('co-open'); });
+        $('#createOrderModal').on('hidden.bs.modal', function () { $('#createOrderModal .co-section').removeClass('co-open'); });
+
         // Initialize Select2 for customer dropdown
         $('#user_id').select2({
             dropdownParent: $('#createOrderModal'),

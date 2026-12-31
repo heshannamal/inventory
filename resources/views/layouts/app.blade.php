@@ -273,7 +273,7 @@
         .cell-nowrap { white-space: nowrap; }
     </style>
     <!-- Shared admin theme for every page (edit this one file to change the look everywhere) -->
-    <link rel="stylesheet" href="{{ asset('public/css/encore-theme.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('public/css/encore-theme.css') }}?v=9">
 </head>
 
 <body class="body_class" style=" background-size: cover;">

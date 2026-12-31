@@ -7,6 +7,7 @@
             </div>
             <div class="modal-body">
                 <input type="hidden" id="modal_sub_product_id" value="">
+                <input type="hidden" id="modal_inventory_type_id" value="">
                 <div class="mb-3">
                     <label class="form-label">Select Sales Channels</label>
                     <div id="sales_channels_checkboxes" style="max-height: 300px; overflow-y: auto;">

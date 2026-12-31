@@ -77,16 +77,127 @@
             .sl-service { max-width: 130px; }
             #shipping_labels_body .usps-label-btn { min-width: 112px; padding: 5px 8px; font-size: 12px; }
         }
+
+        /* Desktop: mobile-only parts hidden */
+        .sl-mobile-head { display: none; }
+
+        /* =====================================================================
+           MOBILE ONLY (up to 767px)
+           ===================================================================== */
+        @media (max-width: 767.98px) {
+            .sl-mobile-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 12px; padding: 16px 0 12px; }
+            .sl-mobile-title { font-size: 18px; font-weight: 600; color: #14191D; }
+            .sl-mobile-head .sl-btn { padding: 6px 12px; font-size: 12px; text-transform: none; }
+            .sl-actions .sl-desktop-add { display: none !important; }
+
+            body .sl-card { min-height: 0; margin: 0 12px; padding: 0; background: transparent; }
+
+            /* toolbar: 2 buttons, search, selected count */
+            .sl-toolbar { margin: 0 !important; padding-bottom: 0 !important; --bs-gutter-x: 0; --bs-gutter-y: 10px; }
+            .sl-toolbar > [class*="col"] { padding: 0 !important; }
+            .sl-toolbar > .sl-actions { order: 1 !important; flex: 0 0 100%; max-width: 100%; display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
+            body .sl-card .sl-toolbar > .sl-actions .sl-btn {
+                justify-content: center; height: 30px; min-width: 0 !important; padding: 0 8px !important; gap: 4px !important;
+                font-size: 11px !important; line-height: 1 !important; text-transform: none; white-space: nowrap; overflow: hidden;
+            }
+            body .sl-card .sl-toolbar > .sl-actions .sl-btn i { font-size: 10px; }
+            /* very small phones: hide the icons so the text stays on one line */
+            @media (max-width: 374.98px) {
+                body .sl-card .sl-toolbar > .sl-actions .sl-btn { padding: 0 4px !important; font-size: 10.5px !important; }
+                body .sl-card .sl-toolbar > .sl-actions .sl-btn i { display: none; }
+            }
+            .sl-toolbar > .sl-actions .sl-btn-outline { background: #fff; }
+            .sl-toolbar > .sl-search-col { order: 2 !important; }
+            .sl-toolbar > .sl-count-col { order: 3 !important; flex: 0 0 100%; max-width: 100%; }
+            .sl-selected { font-size: 12px; }
+            .sl-search { width: 100%; }
+            .sl-search i { left: 12px; font-size: 13px; color: #5C656D; }
+            .sl-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #fff; font-size: 12px; }
+
+            /* table becomes one card per shipment */
+            .sl-card > .overflow-auto { overflow: visible !important; margin-top: 8px; }
+            #shipping_labels_table, #shipping_labels_table tbody { display: block; }
+            #shipping_labels_table thead { display: none; }
+            #shipping_labels_body > tr {
+                display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+                margin-bottom: 10px; padding: 12px; border: 0 !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08);
+            }
+            body #shipping_labels_body > tr > td { display: block; padding: 0 !important; border: 0 !important; font-size: 12px !important; text-align: right !important; }
+            body #shipping_labels_body > tr > td[colspan] { flex: 1 1 100%; padding: 8px !important; text-align: center !important; }
+
+            /* top line: checkbox, order no, shipment status, label button, delete */
+            #shipping_labels_body > tr > td:nth-child(1) { order: 1; }
+            #shipping_labels_body > tr > td:nth-child(2) { display: contents; }
+            #shipping_labels_body > tr > td:nth-child(2) > a { order: 2; flex: 1 1 auto; font-size: 14px; text-align: left; }
+            #shipping_labels_body > tr > td:nth-child(9) { order: 3; }
+            #shipping_labels_body > tr > td:nth-child(8) { order: 4; }
+            #shipping_labels_body > tr > td:nth-child(10) { order: 5; }
+            #shipping_labels_body > tr > td:nth-child(9) .badge { min-width: 0 !important; padding: 2px 8px !important; border-radius: 20px !important; font-size: 10px; font-weight: 400; }
+            #shipping_labels_body > tr > td:nth-child(9) .btn-warning, #shipping_labels_body > tr > td:nth-child(9) .badge-warning { border: 1px solid #FBE6A2; background: #FFF6D6; color: #E0A800; }
+            #shipping_labels_body > tr > td:nth-child(9) .badge-success { border: 1px solid #CDEFD9; background: #E8F8EE; color: #3BAA6B; }
+            /* label button: icon only, green outline */
+            #shipping_labels_body > tr > td:nth-child(8) .usps-label-btn { min-width: 0 !important; width: 26px; height: 26px; justify-content: center; padding: 0; gap: 0; border-color: #47D6B6; background: #fff; color: #2fb698 !important; font-size: 0; }
+            #shipping_labels_body > tr > td:nth-child(8) .usps-label-btn i { font-size: 12px; }
+            /* mobile shows a pencil icon (desktop keeps the tag icon) */
+            #shipping_labels_body > tr > td:nth-child(8) .usps-label-btn i::before { content: "\f303"; }
+            #shipping_labels_body > tr > td:nth-child(10) .delete-btn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid #E5484D; background: #fff; color: #E5484D; font-size: 12px; }
+
+            /* label (left) + value (right) rows */
+            #shipping_labels_body > tr > td:nth-child(2) > .cell-sub,
+            #shipping_labels_body > tr > td:nth-child(3),
+            #shipping_labels_body > tr > td:nth-child(7) { flex: 0 0 100%; display: flex !important; justify-content: space-between; align-items: center; gap: 10px; margin: 0; font-size: 12px; color: #14191D; }
+            #shipping_labels_body > tr > td:nth-child(4),
+            #shipping_labels_body > tr > td:nth-child(5),
+            #shipping_labels_body > tr > td:nth-child(6) { flex: 0 0 100%; display: grid !important; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 6px; }
+            #shipping_labels_body > tr > td:nth-child(2) > .cell-sub::before,
+            #shipping_labels_body > tr > td:nth-child(3)::before,
+            #shipping_labels_body > tr > td:nth-child(4)::before,
+            #shipping_labels_body > tr > td:nth-child(4) .cell-sub::before,
+            #shipping_labels_body > tr > td:nth-child(5)::before,
+            #shipping_labels_body > tr > td:nth-child(6)::before,
+            #shipping_labels_body > tr > td:nth-child(6) .cell-sub::before,
+            #shipping_labels_body > tr > td:nth-child(7)::before { color: #5C656D; text-align: left; font-size: 12px; }
+            #shipping_labels_body > tr > td:nth-child(2) > .cell-sub { order: 6; }
+            #shipping_labels_body > tr > td:nth-child(2) > .cell-sub::before { content: "Created Date"; }
+            #shipping_labels_body > tr > td:nth-child(3) { order: 7; }
+            #shipping_labels_body > tr > td:nth-child(3)::before { content: "Shipping Name"; }
+            #shipping_labels_body > tr > td:nth-child(4) { order: 8; }
+            #shipping_labels_body > tr > td:nth-child(4)::before { content: "Rate ($)"; }
+            #shipping_labels_body > tr > td:nth-child(4) .cell-sub,
+            #shipping_labels_body > tr > td:nth-child(6) .cell-sub { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; margin: 0; font-size: 12px; color: #14191D; }
+            #shipping_labels_body > tr > td:nth-child(4) .cell-sub::before { content: "Carrier"; }
+            #shipping_labels_body > tr > td:nth-child(5) { order: 9; }
+            #shipping_labels_body > tr > td:nth-child(5)::before { content: "Tracking No"; }
+            #shipping_labels_body > tr > td:nth-child(5) .sl-track { max-width: none; font-size: 12px; text-align: right; }
+            #shipping_labels_body > tr > td:nth-child(5) .usps-tracking-link-btn { grid-column: 1 / -1; justify-self: end; margin: 0 !important; font-size: 11px; }
+            #shipping_labels_body > tr > td:nth-child(6) { order: 10; }
+            #shipping_labels_body > tr > td:nth-child(6)::before { content: "Service"; }
+            #shipping_labels_body > tr > td:nth-child(6) .sl-service { max-width: none; white-space: normal; overflow: visible; text-align: right; }
+            #shipping_labels_body > tr > td:nth-child(6) .cell-sub::before { content: "Estimate Days"; }
+            #shipping_labels_body > tr > td:nth-child(7) { order: 11; }
+            #shipping_labels_body > tr > td:nth-child(7)::before { content: "Status"; }
+            #shipping_labels_body > tr > td:nth-child(7) .usps-label-status { min-width: 0 !important; padding: 2px 10px; font-size: 10px; font-weight: 400; text-transform: none; }
+        }
     </style>
+
+    {{-- ===== Mobile only: page title + Add Shipment (opens the same popup) ===== --}}
+    <div class="sl-mobile-head">
+        <span class="sl-mobile-title">Shipping Labels</span>
+        @can('create shipping labels')
+            <button type="button" class="sl-btn sl-btn-green" data-bs-toggle="modal" data-bs-target="#addShippingLabelModal">
+                <i class="fa fa-plus"></i> Add Shipment
+            </button>
+        @endcan
+    </div>
 
     <div class="sl-card">
         {{-- ===== Toolbar ===== --}}
-        <div class="row g-2 align-items-center pb-3">
-            <div class="col-6 col-lg-2">
+        <div class="row g-2 align-items-center pb-3 sl-toolbar">
+            <div class="col-6 col-lg-2 sl-count-col">
                 <span class="sl-selected"><span id="usps_selected_count">0</span> Selected</span>
             </div>
 
-            <div class="col-12 col-lg-3 order-last order-lg-0">
+            <div class="col-12 col-lg-3 order-last order-lg-0 sl-search-col">
                 <div class="sl-search">
                     <i class="fa fa-search"></i>
                     <input type="text" id="usps_label_search" placeholder="Order Search" autocomplete="off">
@@ -108,7 +219,7 @@
                 </a>
 
                 @can('create shipping labels')
-                    <button type="button" class="sl-btn sl-btn-green" data-bs-toggle="modal" data-bs-target="#addShippingLabelModal">
+                    <button type="button" class="sl-btn sl-btn-green sl-desktop-add" data-bs-toggle="modal" data-bs-target="#addShippingLabelModal">
                         <i class="fa fa-plus"></i> Add Shipment
                     </button>
                 @endcan

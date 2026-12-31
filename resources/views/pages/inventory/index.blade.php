@@ -332,6 +332,161 @@
             .op-filters { flex-wrap: wrap !important; }
             .op-filters .op-chip:has(select) { flex: 0 0 auto; }
         }
+
+        /* Inventory toolbar: the 2 filters always sit side by side on one line (laptop and bigger) */
+        @media (min-width: 992px) {
+            body .inv-card .inv-filters-row { flex-wrap: nowrap !important; }
+            body .inv-card .inv-filters-row .op-chip { flex: 0 0 auto !important; }
+        }
+
+
+        /* Desktop: mobile-only parts hidden */
+        .inv-mobile-head, .inv-mobile-clear, .inv-mobile-filter { display: none; }
+
+        /* =====================================================================
+           MOBILE ONLY (up to 767px) — Figma "Inventory" mobile design.
+           ===================================================================== */
+        @media (max-width: 767.98px) {
+            .inv-mobile-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 12px; padding: 16px 0 12px; }
+            .inv-mobile-title { font-size: 18px; font-weight: 600; color: #14191D; }
+            .inv-mobile-head .green_button { padding: 6px 12px; font-size: 12px; text-transform: none; }
+            .inv-toolbar > .inv-transfer-col { display: none !important; }
+
+            body .inv-card { margin: 0 12px; padding: 0; background: transparent; }
+            .inv-toolbar { margin: 0 !important; padding-bottom: 0 !important; --bs-gutter-x: 0; --bs-gutter-y: 12px; }
+            .inv-toolbar > [class*="col"] { padding: 0 !important; }
+
+            /* filter card: 2 boxes, then Clear Filters + Filter */
+            body .inv-card .inv-toolbar > .inv-filters-row {
+                display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important;
+                padding: 10px !important; border-radius: 8px; background: #fff !important; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); overflow: visible !important;
+            }
+            body .inv-card .inv-filters-row .op-chip {
+                position: relative; display: flex; min-width: 0 !important; height: 30px; margin: 0; padding: 0 !important;
+                border: 1px solid #D6D8DA; border-radius: 4px; background: #fff; font-size: 0 !important; overflow: hidden;
+            }
+            body .inv-card .inv-filters-row .op-chip:only-of-type { grid-column: 1 / -1; }
+            body .inv-card .inv-filters-row .op-chip select {
+                field-sizing: fixed; flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 100%;
+                padding: 0 24px 0 8px !important; font-size: 12px !important; color: #14191D;
+                background-position: right 8px center !important; background-size: 9px !important;
+            }
+            body .inv-card .inv-filters-row .op-chip::before {
+                position: absolute; left: 1px; top: 1px; bottom: 1px; right: 26px; z-index: 1; display: flex; align-items: center;
+                padding: 0 8px; background: #fff; font-size: 12px; color: #8A9198; pointer-events: none;
+            }
+            body .inv-card .inv-filters-row .inv-chip-type::before { content: "Inventory Type"; }
+            body .inv-card .inv-filters-row .inv-chip-stock::before { content: "Stock Filter"; }
+            body .inv-card .inv-filters-row .op-chip.op-has-value::before { display: none; }
+            .inv-filters-row .inv-mobile-clear, .inv-filters-row .inv-mobile-filter {
+                display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 4px; font-size: 12px;
+            }
+            .inv-filters-row .inv-mobile-clear { border: 1px solid #D6D8DA; background: #fff; color: #14191D; }
+            .inv-filters-row .inv-mobile-filter { border: 1px solid #14191D; background: #14191D; color: #fff; font-weight: 600; }
+
+            /* search card */
+            .inv-toolbar > .inv-search-col { padding: 12px !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            .inv-search-col .op-search { width: 100%; }
+            .inv-search-col .op-search i { left: 12px; font-size: 13px; color: #5C656D; }
+            .inv-search-col .op-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #F4F5F6; font-size: 12px; }
+
+            /* product list: one card per product */
+            .inv-card .recent_order { overflow: visible !important; margin-top: 12px; }
+            body #recent_pending_table { display: block; min-width: 0 !important; }
+            #recent_pending_table > thead { display: none; }
+            #recent_pending_table > tbody { display: block; }
+            body #pending_orders > tr.main-row {
+                display: grid; grid-template-columns: 22px 48px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: center;
+                margin-top: 10px; padding: 10px 12px; border: 0 !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08);
+            }
+            body #pending_orders > tr.main-row > td { display: block; padding: 0 !important; font-size: 12px !important; }
+            #pending_orders > tr.main-row > td:nth-child(1) { grid-column: 1; grid-row: 1; align-self: start; padding-top: 2px !important; }
+            #pending_orders > tr.main-row > td:nth-child(2),
+            #pending_orders > tr.main-row .inv-product { display: contents; }
+            #pending_orders > tr.main-row .inv-product img { grid-column: 2; grid-row: 1 / span 3; align-self: start; width: 44px; height: 44px; }
+            #pending_orders > tr.main-row .inv-product > span { grid-column: 3; grid-row: 1; font-size: 12px; font-weight: 600; line-height: 1.35; }
+            #pending_orders > tr.main-row .inv-product .expand-icon { grid-column: 4; grid-row: 1; align-self: start; margin-top: 2px; font-size: 12px; }
+            #pending_orders > tr.main-row > td:nth-child(3) { grid-column: 3; grid-row: 2; }
+            #pending_orders > tr.main-row > td:nth-child(8) { grid-column: 3; grid-row: 3; justify-self: start; text-align: left !important; }
+            #pending_orders > tr.main-row .product-barcode { padding: 0 !important; font-size: 14px; }
+            /* label (left) + value (right) rows */
+            #pending_orders > tr.main-row > td:nth-child(n+4):nth-child(-n+7) { grid-column: 1 / -1; margin-top: 6px; text-align: right; word-break: break-word; }
+            #pending_orders > tr.main-row > td:nth-child(4) { margin-top: 10px !important; }
+            #pending_orders > tr.main-row > td:nth-child(n+4):nth-child(-n+7)::before { float: left; margin-right: 12px; color: #8A9198; }
+            #pending_orders > tr.main-row > td:nth-child(4)::before { content: "Inventory"; }
+            #pending_orders > tr.main-row > td:nth-child(5)::before { content: "Sales Channel"; }
+            #pending_orders > tr.main-row > td:nth-child(6)::before { content: "Category"; }
+            #pending_orders > tr.main-row > td:nth-child(7)::before { content: "Inventory Type"; }
+            #pending_orders > tr.main-row .inv-sub { font-size: 10px; }
+            #pending_orders > tr.main-row .sales_channel_pill { margin: 0 0 0 6px; font-size: 12px; }
+            #pending_orders > tr.main-row .sales_channel_pill.empty { font-size: 11px; }
+            #pending_orders > tr:not(.main-row):not(.expandable-row) { display: block; }
+
+            /* opened product: color rows and size rows under the card */
+            body #pending_orders > tr.expandable-row:not([style*="none"]) { display: block !important; }
+            body #pending_orders > tr.expandable-row > td { display: block; padding: 0 !important; }
+            .inv-nested, .inv-nested > tbody { display: block; margin: 0; }
+            .inv-nested > thead { display: none; }
+            body .inv-nested > tbody > tr.variant-row,
+            body .inv-nested > tbody > tr.sub-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; }
+            .inv-nested > tbody > tr > td { display: block; }
+            body #pending_orders .inv-nested > tbody > tr > td { border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 12px !important; }
+            body .inv-nested > tbody > tr.variant-row { background: #E6E6E6; border-bottom: 1px solid #D9D9D9 !important; }
+            body .inv-nested > tbody > tr.sub-row { background: #F4F4F4; border-bottom: 1px solid #E6E6E6 !important; }
+            body #pending_orders .inv-nested > tbody > tr > td.inv-check { background: #fff !important; }
+            .inv-nested tr.variant-row > td:nth-child(1), .inv-nested tr.sub-row > td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; display: flex; align-items: flex-start; justify-content: center; padding-top: 12px !important; }
+            /* color rows (gray) */
+            .inv-nested tr.variant-row > td:nth-child(2) { grid-column: 2; grid-row: 1; padding: 10px 0 0 10px !important; font-weight: 600; }
+            .inv-nested tr.variant-row > td:nth-child(5) { grid-column: 3; grid-row: 1; padding: 10px 12px 0 8px !important; font-weight: 600; text-align: right; }
+            .inv-nested tr.variant-row > td:nth-child(4) { grid-column: 2 / 4; grid-row: 2; padding: 2px 12px 10px 30px !important; }
+            .inv-nested tr.variant-row > td:nth-child(3), .inv-nested tr.variant-row > td:nth-child(6) { display: none; }
+            .inv-nested tr.variant-row .color_card { width: 18px; height: 12px; margin-right: 6px; }
+            /* size rows (light gray) */
+            .inv-nested tr.sub-row > td:nth-child(3) { grid-column: 2; grid-row: 1; padding: 10px 0 0 10px !important; }
+            .inv-nested tr.sub-row > td:nth-child(5) { grid-column: 3; grid-row: 1; padding: 10px 12px 0 8px !important; font-weight: 600; text-align: right; }
+            .inv-nested tr.sub-row > td:nth-child(4) { grid-column: 2; grid-row: 2; padding: 2px 0 10px 10px !important; }
+            .inv-nested tr.sub-row > td:nth-child(6) { grid-column: 3; grid-row: 2; padding: 0 12px 8px 8px !important; text-align: right !important; }
+            .inv-nested tr.sub-row > td:nth-child(2) { display: none; }
+            .inv-nested .inv-sub { font-size: 10px; }
+            .inv-nested tr.variant-row > td[colspan] { grid-column: 1 / -1; padding: 10px !important; text-align: center; }
+
+            /* checkbox cells: fit their narrow mobile column (desktop gives them a fixed 44px) */
+            body #pending_orders td.inv-check { width: auto !important; min-width: 0 !important; margin: 0; }
+            body #pending_orders > tr.main-row > td.inv-check { justify-self: start; text-align: left !important; }
+            body #pending_orders .inv-nested > tbody > tr > td.inv-check { justify-content: center; text-align: center !important; }
+            /* color rows: the arrow sits inside the gray, before the color box */
+            .inv-nested tr.variant-row .expand-icon { margin-right: 6px !important; }
+
+            /* pagination */
+            #pagination_container { flex-direction: column; gap: 8px; }
+            #pagination_pages { flex-wrap: wrap; justify-content: center; }
+        }
+
+        /* Adjust Stock button (product rows) + its popup */
+        .product-adjust { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-left: 4px; padding: 0 !important; border: 1px solid #47D6B6 !important; border-radius: 4px; background: #fff !important; color: #2fb698 !important; font-size: 12px; vertical-align: middle; }
+        .product-adjust:hover { background: #47D6B6 !important; color: #fff !important; }
+        #pending_orders td:has(> .product-adjust) { white-space: nowrap; }
+        #productAdjustModal .modal-content { border: 0; border-radius: 10px; padding: 0 18px 18px; }
+        #productAdjustModal .modal-header { padding: 16px 0 12px; }
+        #productAdjustModal .modal-title { font-size: 18px; font-weight: 600; color: #14191D; }
+        #productAdjustModal .pa-subtitle { margin-top: 2px; font-size: 13px; color: #5C656D; }
+        #productAdjustModal .modal-body { padding: 14px 0 0; }
+        #productAdjustModal .pa-hint { font-size: 12px; color: #2fb698; }
+        #productAdjustModal .pa-table { min-width: 900px; margin: 0; }
+        #productAdjustModal .pa-table thead th { background: #333F48 !important; color: #fff !important; border: 0; padding: 10px 8px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+        #productAdjustModal .pa-table td { padding: 6px 8px; border-color: #ECEDEE; vertical-align: middle; }
+        #productAdjustModal .pa-table .form-control, #productAdjustModal .pa-table .form-select { height: 32px; font-size: 12px; }
+        #productAdjustModal .pa-table .form-control:disabled { background: #F4F5F6; color: #5C656D; }
+        #productAdjustModal .pa-stock { display: inline-block; min-width: 32px; padding: 2px 8px; border: 1px solid #E1E3E5; border-radius: 4px; font-size: 12px; }
+        #productAdjustModal .pa-new td { background: #F2FCF9; }
+        #productAdjustModal .pa-swatch, #productAdjustModal ~ .select2-container .pa-swatch, .select2-results .pa-swatch { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 1px solid rgba(0,0,0,.25); border-radius: 2px; vertical-align: middle; flex-shrink: 0; }
+        .pa-color-opt { display: inline-flex; align-items: center; }
+        #productAdjustModal .pa-color-locked { position: relative; }
+        #productAdjustModal .pa-color-locked .pa-swatch-in { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); margin: 0; z-index: 1; }
+        #productAdjustModal .pa-color-locked input.pa-has-swatch { padding-left: 30px; }
+        #productAdjustModal .select2-container .select2-selection--single { height: 32px; border-color: #ced4da; }
+        #productAdjustModal .select2-container .select2-selection__rendered { line-height: 30px; font-size: 12px; }
+        #productAdjustModal .select2-container .select2-selection__arrow { height: 30px; }
     </style>
 
     @section('topic')
@@ -381,12 +536,20 @@
         </div>
     </div> --}}
 
+    {{-- ===== Mobile only: page title + Transfer Item (same action as the toolbar button) ===== --}}
+    <div class="inv-mobile-head">
+        <span class="inv-mobile-title">Inventory</span>
+        <button class="green_button" id="transfer_items_btn_mobile" type="button">
+            <i class="fa fa-rotate"></i> Transfer Item
+        </button>
+    </div>
+
     <div class="inv-card">
         {{-- ===== Toolbar ===== --}}
-        <div class="row g-2 align-items-center pb-3">
-            <div class="col-12 col-lg-5 d-flex gap-2 op-filters">
+        <div class="row g-2 align-items-center pb-3 inv-toolbar">
+            <div class="col-12 col-lg-auto d-flex gap-2 op-filters inv-filters-row">
                 @if ($canSelectInventoryType)
-                    <label class="op-chip" for="inventory_type">
+                    <label class="op-chip inv-chip-type" for="inventory_type">
                         Inventory Type |
                         <select name="inventory_type" id="inventory_type">
                             <option value="">{{ $canManageAllInventory ? 'All Inventory' : 'All My Inventories' }}</option>
@@ -400,7 +563,7 @@
                         value="{{ $singleInventoryType->id ?? '' }}"
                         data-name="{{ $singleInventoryType->name ?? '' }}">
                 @endif
-                <label class="op-chip" for="stock_filter">
+                <label class="op-chip inv-chip-stock" for="stock_filter">
                     Stock Filter |
                     <select name="stock_filter" id="stock_filter">
                         <option value="all">All Products</option>
@@ -408,16 +571,25 @@
                         <option value="out_of_stock">No Stock Products</option>
                     </select>
                 </label>
+                {{-- mobile only: clear the filters / run the search again --}}
+                <button type="button" class="inv-mobile-clear" id="inv_mobile_clear"><i class="fa-solid fa-xmark me-1"></i>Clear Filters</button>
+                <button type="button" class="inv-mobile-filter" id="inv_mobile_filter"><i class="fa-solid fa-filter me-1"></i>Filter</button>
             </div>
 
-            <div class="col-12 col-lg-3 d-flex justify-content-center">
+            <div class="col-12 col-lg d-flex justify-content-center inv-search-col">
                 <div class="op-search">
                     <i class="fa fa-search"></i>
                     <input type="text" id="search_input" placeholder="Item Search" autocomplete="off">
                 </div>
             </div>
 
-            <div class="col-12 col-lg-4 d-flex justify-content-end">
+            <div class="col-12 col-lg-auto d-flex justify-content-end gap-2 inv-transfer-col">
+                @can('manage stock adjustment')
+                    {{-- opens the "Adjust Stock (Multiple Items)" popup (same as the Stock Adjustment page) --}}
+                    <button class="green_button" id="inv_multi_adjust_btn" type="button">
+                        <i class="fa-solid fa-sliders"></i> Adjust Stock
+                    </button>
+                @endcan
                 <button class="green_button" id="transfer_items_btn" type="button">
                     <i class="fa fa-rotate"></i> Transfer Item
                 </button>
@@ -461,6 +633,10 @@
 
     <!-- Transfer Items Modal -->
     @include('pages.inventory.partials.inventory_item_transfer_modal')
+
+    <!-- Adjust Stock (one product) Modal -->
+    @include('pages.inventory.partials.product_stock_adjust_modal')
+    @include('pages.inventory.partials.multi_stock_adjust_modal')
 
     <!-- Barcode Preview & Print Modal -->
     <div class="modal fade" id="barcodeModal" tabindex="-1" aria-labelledby="barcodeModalLabel" aria-hidden="true">
@@ -535,6 +711,31 @@
         // Reload products when stock filter changes
         $('#stock_filter').on('change', function () {
             loadProducts(1);
+        });
+
+        // ===== Mobile only (UI) =====
+        // The filter name shows inside an empty filter box, like a placeholder
+        function invMarkFilledFilters() {
+            $('.inv-filters-row .op-chip').each(function () {
+                var v = $(this).find('select').val();
+                $(this).toggleClass('op-has-value', !!v && v !== 'all');
+            });
+        }
+        $('#inventory_type, #stock_filter').on('change', invMarkFilledFilters);
+        invMarkFilledFilters();
+        // Filter: load the list again with the chosen filters
+        $('#inv_mobile_filter').on('click', function () { loadProducts(1); });
+        // Clear Filters: back to the page's starting filters
+        $('#inv_mobile_clear').on('click', function () {
+            if ($('#inventory_type').is('select')) $('#inventory_type').val('');
+            $('#stock_filter').val('in_stock');
+            $('#search_input').val('');
+            invMarkFilledFilters();
+            loadProducts(1);
+        });
+        // Transfer Item button in the mobile title row does the same as the toolbar button
+        $('#transfer_items_btn_mobile').on('click', function () {
+            document.getElementById('transfer_items_btn').click();
         });
 
         // Reload products when search input changes (with debounce)
@@ -881,7 +1082,7 @@
             if (!row) return;
 
             // Ignore click if it's on checkbox, input, or barcode buttons
-            if (e.target.tagName === "INPUT" || e.target.type === "checkbox" || e.target.closest('.product-barcode') || e.target.closest('.varient-barcode')) return;
+            if (e.target.tagName === "INPUT" || e.target.type === "checkbox" || e.target.closest('.product-barcode') || e.target.closest('.varient-barcode') || e.target.closest('.product-adjust')) return;
 
             const subProductId = row.getAttribute('data-product-id');
             if (!subProductId) return;
@@ -1255,10 +1456,10 @@
                             let salesChannelsHtml = '';
                             if (product.sales_channels && Array.isArray(product.sales_channels) && product.sales_channels.length > 0) {
                                 product.sales_channels.forEach(channel => {
-                                    salesChannelsHtml += `<span class="sales_channel_pill" data-sub-product-id="${product.id}" data-channel-id="${channel.id}">${channel.name}</span>`;
+                                    salesChannelsHtml += `<span class="sales_channel_pill" data-sub-product-id="${product.id}" data-inventory-type="${product.inventory_type_id}" data-channel-id="${channel.id}">${channel.name}</span>`;
                                 });
                             } else {
-                                salesChannelsHtml = `<span class="sales_channel_pill empty" data-sub-product-id="${product.id}">+ Add Channel</span>`;
+                                salesChannelsHtml = `<span class="sales_channel_pill empty" data-sub-product-id="${product.id}" data-inventory-type="${product.inventory_type_id}">+ Add Channel</span>`;
                             }
 
                             mainRow.innerHTML = `
@@ -1282,7 +1483,7 @@
                                                 <td scope="col" class="table_body_text_2" style="white-space: nowrap;">${product.product_no}</td>
                                                 <td scope="col" class="table_body_text_2">${inventoryText}</td>
                                                 <td scope="col" class="table_body_text_2">
-                                                    <div class="sales-channels-container" data-sub-product-id="${product.id}">
+                                                    <div class="sales-channels-container" data-sub-product-id="${product.id}" data-inventory-type="${product.inventory_type_id}">
                                                         ${salesChannelsHtml}
                                                     </div>
                                                 </td>
@@ -1295,6 +1496,14 @@
                                                         data-code="${product.barcode || ''}">
                                                         <i class="fas fa-barcode" aria-hidden="true"></i> <span class="inv-btn-text">Barcode</span>
                                                     </button>
+                                                    ${canAdjustStock ? `
+                                                    <button type="button" class="btn btn-sm product-adjust" title="Adjust Stock"
+                                                        data-sub-product-id="${product.id}"
+                                                        data-inventory-type-id="${product.inventory_type_id}"
+                                                        data-product="${(product.product_name || '').replace(/"/g, '&quot;')}"
+                                                        data-inventory-type-name="${(product.vendor || '').replace(/"/g, '&quot;')}">
+                                                        <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                                                    </button>` : ''}
                                                 </td>
                                             `;
 
@@ -1472,22 +1681,24 @@
             e.stopPropagation(); // Prevent row expansion when clicking on pill
 
             const subProductId = pill.getAttribute('data-sub-product-id');
-            if (!subProductId) return;
+            const inventoryType = pill.getAttribute('data-inventory-type');
+            if (!subProductId || !inventoryType) return;
 
             $(".main-loading").fadeIn();
-            openSalesChannelModal(subProductId);
+            openSalesChannelModal(subProductId, inventoryType);
         });
 
         const salesChannelModal = new bootstrap.Modal(document.getElementById('salesChannelModal'));
 
-        function openSalesChannelModal(subProductId) {
+        function openSalesChannelModal(subProductId, inventoryTypeId) {
             document.getElementById('modal_sub_product_id').value = subProductId;
+            document.getElementById('modal_inventory_type_id').value = inventoryTypeId;
 
             // Load current sales channels and all available channels
             const baseUrl = '{{ url("/") }}';
 
             Promise.all([
-                fetch(`${baseUrl}/inventory/api/sub-product/${subProductId}/sales-channels`, {
+                fetch(`${baseUrl}/inventory/api/sub-product/${subProductId}/sales-channels?inventory_type_id=${encodeURIComponent(inventoryTypeId)}`, {
                     method: 'GET',
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
@@ -1526,10 +1737,12 @@
                         salesChannelModal.show();
                         $(".main-loading").fadeOut();
                     } else {
+                        $(".main-loading").fadeOut();
                         alert('Error loading sales channels');
                     }
                 })
                 .catch(error => {
+                    $(".main-loading").fadeOut();
                     console.error('Error loading sales channels:', error);
                     alert('Error loading sales channels');
                 });
@@ -1538,6 +1751,7 @@
         // Save Sales Channels
         document.getElementById('save_sales_channels').addEventListener('click', function () {
             const subProductId = document.getElementById('modal_sub_product_id').value;
+            const inventoryTypeId = document.getElementById('modal_inventory_type_id').value;
             const checkboxes = document.querySelectorAll('#sales_channels_checkboxes input[type="checkbox"]:checked');
             const selectedChannelIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
 
@@ -1552,14 +1766,15 @@
                 },
                 credentials: 'same-origin',
                 body: JSON.stringify({
-                    sales_channel_ids: selectedChannelIds
+                    sales_channel_ids: selectedChannelIds,
+                    inventory_type_id: parseInt(inventoryTypeId, 10)
                 })
             })
                 .then(response => response.json())
                 .then(data => {
                     if (data.status === 'success') {
                         // Update the sales channels display in the row
-                        updateSalesChannelsDisplay(subProductId, data.data);
+                        updateSalesChannelsDisplay(subProductId, inventoryTypeId, data.data);
 
                         // Close modal
                         salesChannelModal.hide();
@@ -1579,17 +1794,17 @@
                 });
         });
 
-        function updateSalesChannelsDisplay(subProductId, salesChannels) {
-            const containers = document.querySelectorAll(`.sales-channels-container[data-sub-product-id="${subProductId}"]`);
+        function updateSalesChannelsDisplay(subProductId, inventoryType, salesChannels) {
+            const containers = document.querySelectorAll(`.sales-channels-container[data-sub-product-id="${subProductId}"][data-inventory-type="${inventoryType}"]`);
             if (!containers.length) return;
 
             let salesChannelsHtml = '';
             if (salesChannels && salesChannels.length > 0) {
                 salesChannels.forEach(channel => {
-                    salesChannelsHtml += `<span class="sales_channel_pill" data-sub-product-id="${subProductId}" data-channel-id="${channel.id}">${channel.name}</span>`;
+                    salesChannelsHtml += `<span class="sales_channel_pill" data-sub-product-id="${subProductId}" data-inventory-type="${inventoryType}" data-channel-id="${channel.id}">${channel.name}</span>`;
                 });
             } else {
-                salesChannelsHtml = `<span class="sales_channel_pill empty" data-sub-product-id="${subProductId}">+ Add Channel</span>`;
+                salesChannelsHtml = `<span class="sales_channel_pill empty" data-sub-product-id="${subProductId}" data-inventory-type="${inventoryType}">+ Add Channel</span>`;
             }
 
             containers.forEach(container => { container.innerHTML = salesChannelsHtml; });
@@ -1811,6 +2026,203 @@
             `);
             return labelDiv;
         }
+
+
+        // ===== Adjust Stock (one product + inventory type) — saves with the Stock Adjustment store() =====
+        const canAdjustStock = @json(auth()->user()->can('manage stock adjustment'));
+        const paSizes = @json(($sizes ?? collect())->map(fn ($s) => ['id' => $s->id, 'name' => $s->size_name])->values());
+        const paModalEl = document.getElementById('productAdjustModal');
+        const paModal = paModalEl ? new bootstrap.Modal(paModalEl) : null;   // works with the Bootstrap version the layout loads
+        let paCtx = null;   // { subProductId, inventoryTypeId, productName, inventoryTypeName }
+
+        function paEsc(v) { return $('<div>').text(v == null ? '' : String(v)).html().replace(/"/g, '&quot;'); }   // safe inside value="..."
+        function paShowError(msg) { $('#pa_error').text(msg || '').toggle(!!msg); }
+        function paLockedCells() {
+            return `<td><input class="form-control form-control-sm" value="${paEsc(paCtx.inventoryTypeName)}" disabled></td>
+                    <td><input class="form-control form-control-sm" value="${paEsc(paCtx.productName)}" disabled></td>`;
+        }
+        function paQtyReasonCells(qtyHint) {
+            return `<td><input type="number" step="1" class="form-control form-control-sm pa-qty" placeholder="${qtyHint}"></td>
+                    <td><input type="text" maxlength="500" class="form-control form-control-sm pa-reason" placeholder="Reason..."></td>`;
+        }
+
+        // one line for each size that has stock (auto-loaded, locked, no remove button)
+        // locked color box with a small color square in front (only a real hex code is used)
+        function paColorCell(color) {
+            let hex = String(color.color_hex || '').trim().replace(/^#/, '');
+            const box = /^[0-9A-Fa-f]{3,8}$/.test(hex)
+                ? `<span class="pa-swatch pa-swatch-in" style="background-color:#${hex};"></span>` : '';
+            return `<div class="pa-color-locked">${box}<input class="form-control form-control-sm${box ? ' pa-has-swatch' : ''}" value="${paEsc(color.color_name)}" disabled></div>`;
+        }
+
+        function paStockRow(size, color) {
+            return `<tr class="pa-row" data-size-id="${size.size_id}" data-color-id="${color.color_id ?? ''}">
+                ${paLockedCells()}
+                <td><input class="form-control form-control-sm" value="${paEsc(size.size_name)}" disabled></td>
+                <td>${paColorCell(color)}</td>
+                <td class="text-center"><span class="pa-stock">${parseInt(size.stock_qty, 10) || 0}</span></td>
+                ${paQtyReasonCells('e.g. 5 or -2')}
+                <td></td>
+            </tr>`;
+        }
+
+        // open the popup from a product row
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('.product-adjust');
+            if (!btn) return;
+            e.stopPropagation();
+            if (!paModal) return;
+
+            paCtx = {
+                subProductId: btn.dataset.subProductId,
+                inventoryTypeId: btn.dataset.inventoryTypeId,
+                productName: btn.dataset.product || '',
+                inventoryTypeName: btn.dataset.inventoryTypeName || ''
+            };
+            $('#pa_subtitle').text(paCtx.productName + ' · ' + paCtx.inventoryTypeName);
+            paShowError('');
+            $('#pa_rows').html('<tr><td colspan="8" class="text-center p-3">Loading...</td></tr>');
+            paModal.show();
+
+            // same API the Inventory page uses to open a product row; stock 0 is left out
+            fetch(`{{ url('/') }}/inventory/api/sub-product/${paCtx.subProductId}/stocks?inventory_type=${paCtx.inventoryTypeId}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            })
+                .then(r => r.json())
+                .then(data => {
+                    let html = '';
+                    (data.data || []).forEach(color => {
+                        (color.sizes || []).forEach(size => {
+                            if ((parseInt(size.stock_qty, 10) || 0) > 0) html += paStockRow(size, color);
+                        });
+                    });
+                    $('#pa_rows').html(html || '<tr class="pa-empty"><td colspan="8" class="text-center p-3">No sizes with stock. Use Add Row to add stock.</td></tr>');
+                })
+                .catch(() => $('#pa_rows').html('<tr><td colspan="8" class="text-center text-danger p-3">Failed to load stock. Please try again.</td></tr>'));
+        });
+
+        $(document).on('click', '#productAdjustModal [data-pa-close]', function () { if (paModal) paModal.hide(); });
+
+        // a line already in the list with this size + color?
+        function paIsDuplicate($self, sizeId, colorId) {
+            let dup = false;
+            $('#pa_rows tr.pa-row').not($self).each(function () {
+                const isNew = $(this).hasClass('pa-new');
+                const s = isNew ? $(this).find('.pa-size').val() : $(this).attr('data-size-id');
+                const c = isNew ? ($(this).find('.pa-color').val() || '') : ($(this).attr('data-color-id') || '');
+                if (s && String(s) === String(sizeId) && String(c) === String(colorId)) dup = true;
+            });
+            return dup;
+        }
+
+        // Add Row: same product + inventory type; the user picks any size and color
+        $(document).on('click', '#pa_add_row', function () {
+            if (!paCtx) return;
+            $('#pa_rows .pa-empty').remove();
+            const sizeOptions = '<option value="">Select size</option>' +
+                paSizes.map(s => `<option value="${s.id}">${paEsc(s.name)}</option>`).join('');
+            const $tr = $(`<tr class="pa-row pa-new">
+                ${paLockedCells()}
+                <td><select class="form-select form-select-sm pa-size">${sizeOptions}</select></td>
+                <td><select class="form-select form-select-sm pa-color"><option value="">Select color</option></select></td>
+                <td class="text-center"><span class="pa-stock">0</span></td>
+                ${paQtyReasonCells('e.g. 5')}
+                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger pa-remove" title="Remove row"><i class="fa fa-times"></i></button></td>
+            </tr>`);
+            $('#pa_rows').append($tr);
+            $tr.find('.pa-color').select2({            // same color search as the Stock Adjustment page
+                dropdownParent: $('#productAdjustModal'), width: '100%', placeholder: 'Select color', allowClear: true,
+                templateResult: paColorOption, templateSelection: paColorOption,   // color box + name, like the Stock Adjustment page
+                ajax: {
+                    url: "{{ route('stock_adjustment.api.search_colors') }}", dataType: 'json', delay: 250,
+                    data: p => ({ search: p.term || '' }),
+                    processResults: d => ({ results: d.results || [] })
+                }
+            });
+        });
+
+        // color option with a small color box (same look as the Stock Adjustment page)
+        function paColorOption(state) {
+            if (!state.id) return state.text;
+            let hex = state.hex || (state.element ? $(state.element).attr('data-hex') : '') || '';
+            hex = hex.toString().trim();
+            if (!hex) return state.text;
+            if (!hex.startsWith('#') && /^[0-9A-Fa-f]{3,8}$/.test(hex)) hex = '#' + hex;
+            return $('<span class="pa-color-opt"></span>')
+                .append($('<span class="pa-swatch"></span>').css('background-color', hex))
+                .append($('<span></span>').text(state.text));
+        }
+
+        $(document).on('click', '#pa_rows .pa-remove', function () { $(this).closest('tr').remove(); paShowError(''); });
+
+        // new line: block duplicates, then show the current stock for the chosen size + color
+        $(document).on('change', '#pa_rows .pa-size, #pa_rows .pa-color', function () {
+            const $tr = $(this).closest('tr');
+            const sizeId = $tr.find('.pa-size').val();
+            const colorId = $tr.find('.pa-color').val() || '';
+            $tr.find('.pa-stock').text('0');
+            paShowError('');
+            if (!sizeId || !colorId) return;
+            if (paIsDuplicate($tr, sizeId, colorId)) {
+                paShowError('This size and color is already in the list.');
+                $tr.find('.pa-color').val(null).trigger('change.select2');   // clear the color only (no change loop)
+                return;
+            }
+            $.get("{{ route('stock_adjustment.api.current_stock') }}", {
+                sub_product_id: paCtx.subProductId, inventory_type_id: paCtx.inventoryTypeId,
+                size_id: sizeId, color_master_id: colorId
+            }).done(res => $tr.find('.pa-stock').text(res.stock_qty ?? 0));
+        });
+
+        // save: only lines with a Qty, each with its own reason
+        $(document).on('click', '#pa_confirm_btn', function () {
+            paShowError('');
+            $('#pa_rows .is-invalid').removeClass('is-invalid');
+            const items = [];
+            let err = '';
+
+            $('#pa_rows tr.pa-row').each(function () {
+                const $tr = $(this);
+                const isNew = $tr.hasClass('pa-new');
+                const qtyRaw = ($tr.find('.pa-qty').val() || '').trim();
+                const reason = ($tr.find('.pa-reason').val() || '').trim();
+                const sizeId = isNew ? $tr.find('.pa-size').val() : $tr.attr('data-size-id');
+                const colorId = isNew ? ($tr.find('.pa-color').val() || '') : ($tr.attr('data-color-id') || '');
+                if (qtyRaw === '') return;                                   // empty Qty = skip this line
+
+                const qty = Number(qtyRaw);
+                const stock = parseInt($tr.find('.pa-stock').text(), 10) || 0;
+                if (!Number.isInteger(qty) || qty === 0) { $tr.find('.pa-qty').addClass('is-invalid'); err = err || 'Qty must be a whole number and cannot be 0.'; return; }
+                if (isNew && !sizeId) { $tr.find('.pa-size').addClass('is-invalid'); err = err || 'Please select a size for the new row.'; return; }
+                if (isNew && !colorId) { err = err || 'Please select a color for the new row.'; return; }
+                if (!reason) { $tr.find('.pa-reason').addClass('is-invalid'); err = err || 'Reason is required for every line with a Qty.'; return; }
+                if (stock + qty < 0) { $tr.find('.pa-qty').addClass('is-invalid'); err = err || 'You cannot remove more than the current stock.'; return; }
+
+                items.push({
+                    inventory_type_id: paCtx.inventoryTypeId, sub_product_id: paCtx.subProductId,
+                    size_id: sizeId, color_master_id: colorId, quantity: qty, reason: reason
+                });
+            });
+
+            if (err) return paShowError(err);
+            if (!items.length) return paShowError('Enter a Qty on at least one line.');
+
+            const $btn = $(this).prop('disabled', true);
+            $.ajax({
+                url: "{{ route('stock_adjustment.api.store') }}",
+                type: 'POST', dataType: 'json',
+                data: { _token: getCsrfToken(), items: items }
+            }).done(function (res) {
+                paModal.hide();
+                toastr.success(res.message || 'Stock adjusted.', 'Success!');
+                loadProducts(currentPage || 1);                              // show the new stock numbers
+            }).fail(function (xhr) {
+                paShowError(xhr.responseJSON?.message || 'Failed to adjust stock.');
+            }).always(function () {
+                $btn.prop('disabled', false);
+            });
+        });
 
     </script>
 

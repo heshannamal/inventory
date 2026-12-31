@@ -82,12 +82,15 @@ class ShopifyOrderService
             $variant = $line['variant']['id'] ?? null;
             $match = $matches->get($line['variant']['product']['id'] ?? '');
             $label = $line['title'];
-            if (!$match || !$match->sales_channel_id || !SalesChannelSubProduct::where('sales_channel_id',2)->where('sub_product_id',$match->sub_product_id)->where('is_active',1)->exists()) {
+            if (!$match || !$match->sales_channel_id) {
                 throw new RuntimeException($label.': match product to Encore Custom (sales channel 2) first.');
             }
             $mappingQuery = DB::table('shopify_stock_matches')->where('product_match_id',$match->id)->where('variant_gid',$variant)->where('location_gid',$location);
             $mapping = ($lock ? $mappingQuery->lockForUpdate() : $mappingQuery)->first();
             if (!$mapping) throw new RuntimeException($label.': synchronize variant stock for the POS location first.');
+            if (!SalesChannelSubProduct::where('sales_channel_id',2)->where('sub_product_id',$match->sub_product_id)->where('inventory_type_id',(int)$mapping->inventory_type_id)->where('is_active',1)->exists()) {
+                throw new RuntimeException($label.': match product to Encore Custom (sales channel 2) for this inventory type first.');
+            }
             $product = SubProduct::where('active',1)->find($match->sub_product_id);
             if (!$product) throw new RuntimeException($label.': local product unavailable.');
             $inventoryType ??= (int)$mapping->inventory_type_id;

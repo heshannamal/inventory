@@ -25,6 +25,9 @@
     .ps-slip .text-end { text-align: right; }
     .ps-slip .ps-img { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; margin-right: 10px; vertical-align: middle; }
     .ps-slip .ps-small { display: block; font-size: 12px; color: #8A9198; }
+    /* Phone-only section headers / wrappers (used by the popup on phones; no effect on desktop or print) */
+    .ps-slip .ps-m-only { display: none; }
+    .ps-slip .ps-m-wrap { display: contents; }
     @media print {
         .ps-slip .ps-print-title { display: block; }
         .ps-slip th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -38,8 +41,10 @@
     </div>
 
     {{-- ===== Customer Information ===== --}}
-    <div class="ps-section">Customer Information</div>
+    <div class="ps-section ps-d-only">Customer Information</div>
     <div class="ps-grid">
+        <div class="ps-m-wrap ps-m-sec ps-m-open">
+        <div class="ps-m-only ps-m-head">Customer Information</div>
         <div class="ps-col">
             <div class="ps-info">
                 <span class="ps-label">Customer Name:</span>
@@ -68,6 +73,9 @@
                 <span class="ps-value">{{ $packingSlip->shippingMethodDetail->name ?? 'Pick Up' }}</span>
             </div>
         </div>
+        </div>
+        <div class="ps-m-wrap ps-m-sec">
+        <div class="ps-m-only ps-m-head">Shipping Address</div>
         <div class="ps-col">
             <div class="ps-info">
                 <span class="ps-label">Shipping Address:</span>
@@ -79,12 +87,13 @@
                 </span>
             </div>
         </div>
+        </div>
     </div>
 
     {{-- ===== Billing + Store Information ===== --}}
     <div class="ps-grid">
-        <div class="ps-col">
-            <div class="ps-section">Billing Information</div>
+        <div class="ps-col ps-m-sec">
+            <div class="ps-section ps-m-head">Billing Information</div>
             <div class="ps-info">
                 <span class="ps-label">Name:</span>
                 <span class="ps-value">{{ $packingSlip->billing_first_name }} {{ $packingSlip->billing_last_name }}</span>
@@ -97,8 +106,8 @@
                 </span>
             </div>
         </div>
-        <div class="ps-col">
-            <div class="ps-section">Store Information</div>
+        <div class="ps-col ps-m-sec">
+            <div class="ps-section ps-m-head">Store Information</div>
             <div class="ps-value">
                 @if ($packingSlip->store_name || $packingSlip->store_code)
                     {{ $packingSlip->store_name }}<br>
@@ -112,7 +121,8 @@
     </div>
 
     {{-- ===== Order Items ===== --}}
-    <div class="ps-section">Order Items</div>
+    <div class="ps-m-sec">
+    <div class="ps-section ps-m-head">Order Items</div>
     <table>
         <thead>
             <tr>
@@ -142,9 +152,11 @@
             @endforeach
         </tbody>
     </table>
+    </div>
 
     {{-- ===== Dealer Information ===== --}}
-    <div class="ps-section">Dealer Information</div>
+    <div class="ps-m-sec">
+    <div class="ps-section ps-m-head">Dealer Information</div>
     <div class="ps-grid" style="margin-bottom: 0;">
         <div class="ps-col">
             <div class="ps-info">
@@ -164,5 +176,6 @@
                 <span class="ps-value">{{ $packingSlip->dealer_website }}</span>
             </div>
         </div>
+    </div>
     </div>
 </div>

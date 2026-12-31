@@ -72,24 +72,30 @@ class PosController extends Controller
         /* ===============================
         Allowed Sub Products From Main DB
         =============================== */
-        $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', $this->posSalesChannelId)
-            ->where('is_active', 1)
-            ->whereHas('masterStock', function ($query) {
-                $query->where('stock_qty', '>', 0);
-            })
-            ->pluck('sub_product_id')
-            ->toArray();
+        $allowed = SalesChannelSubProduct::getInStockForSalesChannel($this->posSalesChannelId);
+        $allowedSubProductIds = $allowed['sub_product_ids'];
+        $allowedInventoryTypeIds = $allowed['inventory_type_ids'];
+        $inventoryTypesBySubProduct = $allowed['inventory_types_by_sub_product'];
 
         /* ===============================
         Base Sub Product Query
         =============================== */
-        $subProducts = SubProductDbModel::with(['productDetails', 'availableColors',
-                'masterStock',
+        $subProducts = SubProductDbModel::with([
+                'productDetails',
+                'availableColors' => function ($query) use ($allowedInventoryTypeIds) {
+                    $query->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+                },
+                'masterStock' => function ($query) use ($allowedInventoryTypeIds) {
+                    $query->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+                },
                 'masterStock.size',
-                'masterStock.color'])
+                'masterStock.color',
+            ])
             ->where('active', 1)
             ->whereIn('id', $allowedSubProductIds)
             ->get();
+
+        SalesChannelSubProduct::filterLoadedMasterStocks($subProducts, $inventoryTypesBySubProduct);
 
 
         /* ===============================
@@ -205,22 +211,22 @@ class PosController extends Controller
         /* ===============================
         Allowed Sub Products
         =============================== */
-        $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', $this->posSalesChannelId)
-            ->where('is_active', 1)
-            ->whereHas('masterStock', function ($query) {
-
-                $query->where('stock_qty', '>', 0);
-
-            })
-            ->pluck('sub_product_id');
+        $allowed = SalesChannelSubProduct::getInStockForSalesChannel($this->posSalesChannelId);
+        $allowedSubProductIds = $allowed['sub_product_ids'];
+        $allowedInventoryTypeIds = $allowed['inventory_type_ids'];
+        $inventoryTypesBySubProduct = $allowed['inventory_types_by_sub_product'];
 
         /* ===============================
         Base Query
         =============================== */
         $query = SubProductDbModel::with([
                 'productDetails',
-                'availableColors',
-                 'masterStock',
+                'availableColors' => function ($query) use ($allowedInventoryTypeIds) {
+                    $query->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+                },
+                'masterStock' => function ($query) use ($allowedInventoryTypeIds) {
+                    $query->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+                },
                 'masterStock.size',
                 'masterStock.color'
 
@@ -323,15 +329,17 @@ class PosController extends Controller
         =============================== */
         $subProducts = $query->get();
 
+        SalesChannelSubProduct::filterLoadedMasterStocks($subProducts, $inventoryTypesBySubProduct);
+
         /* ===============================
         STOCK CHECK
         =============================== */
-        $subProducts = $subProducts->map(function ($sub) {
-
+        $subProducts = $subProducts->map(function ($sub) use ($inventoryTypesBySubProduct) {
+            $allowedInvIds = $inventoryTypesBySubProduct[(int) $sub->id] ?? [];
             $stockQty = MasterStock::where(
                 'sub_product_id',
                 $sub->id
-            )->sum('stock_qty');
+            )->whereIn('inventory_type_id', $allowedInvIds)->sum('stock_qty');
 
             $sub->stock_qty = $stockQty;
 
@@ -464,23 +472,30 @@ class PosController extends Controller
         /* ===============================
         Allowed Sub Products From Main DB
         =============================== */
-        $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', $this->posSalesChannelId)
-            ->where('is_active', 1)
-            ->whereHas('masterStock', function ($query) {
-                $query->where('stock_qty', '>', 0);
-            })
-            ->pluck('sub_product_id')
-            ->toArray();
+        $allowed = SalesChannelSubProduct::getInStockForSalesChannel($this->posSalesChannelId);
+        $allowedSubProductIds = $allowed['sub_product_ids'];
+        $allowedInventoryTypeIds = $allowed['inventory_type_ids'];
+        $inventoryTypesBySubProduct = $allowed['inventory_types_by_sub_product'];
 
         /* ===============================
         Base Sub Product Query
         =============================== */
-        $subProducts = SubProductDbModel::with(['productDetails', 'availableColors', 'masterStock',
+        $subProducts = SubProductDbModel::with([
+            'productDetails',
+            'availableColors' => function ($query) use ($allowedInventoryTypeIds) {
+                $query->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+            },
+            'masterStock' => function ($query) use ($allowedInventoryTypeIds) {
+                $query->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+            },
             'masterStock.size',
-            'masterStock.color'])
+            'masterStock.color',
+        ])
             ->where('active', 1)
             ->whereIn('id', $allowedSubProductIds)
             ->get();
+
+        SalesChannelSubProduct::filterLoadedMasterStocks($subProducts, $inventoryTypesBySubProduct);
 
         /* ===============================
         Category Filter
@@ -1009,22 +1024,10 @@ class PosController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    $allowedSubProductIds =
-        SalesChannelSubProduct::where('sales_channel_id', $this->posSalesChannelId)
-        ->where('is_active', 1)
-        ->whereHas(
-            'masterStock',
-            function ($query) {
-
-                $query->where(
-                    'stock_qty',
-                    '>',
-                    0
-                );
-            }
-        )
-        ->pluck('sub_product_id')
-        ->toArray();
+    $allowed = SalesChannelSubProduct::getInStockForSalesChannel($this->posSalesChannelId, false, (int) $subProductId);
+    $allowedSubProductIds = $allowed['sub_product_ids'];
+    $allowedInventoryTypeIds = $allowed['inventory_type_ids'];
+    $inventoryTypesBySubProduct = $allowed['inventory_types_by_sub_product'];
 
     /*
     |--------------------------------------------------------------------------
@@ -1035,8 +1038,12 @@ class PosController extends Controller
     $subProduct =
         SubProductDbModel::with([
             'productDetails',
-            'availableColors',
-            'masterStock',
+            'availableColors' => function ($query) use ($allowedInventoryTypeIds) {
+                $query->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+            },
+            'masterStock' => function ($query) use ($allowedInventoryTypeIds) {
+                $query->whereIn('inventory_type_id', $allowedInventoryTypeIds);
+            },
             'masterStock.size',
             'masterStock.color'
         ])
@@ -1064,6 +1071,8 @@ class PosController extends Controller
         ]);
     }
 
+    SalesChannelSubProduct::filterLoadedMasterStocks([$subProduct], $inventoryTypesBySubProduct);
+
     /*
     |--------------------------------------------------------------------------
     | FIND MATCHING STOCK
@@ -1078,6 +1087,10 @@ class PosController extends Controller
         ->where(
             'sub_product_id',
             $subProductId
+        )
+        ->whereIn(
+            'inventory_type_id',
+            $allowedInventoryTypeIds
         )
         ->where(
             'stock_qty',
@@ -1185,10 +1198,16 @@ class PosController extends Controller
 public function barcodeSuggestions(Request $request)
 {
     $keyword = $request->keyword;
+    $allowed = SalesChannelSubProduct::getInStockForSalesChannel($this->posSalesChannelId);
+    $allowedSubProductIds = $allowed['sub_product_ids'];
+    $allowedInventoryTypeIds = $allowed['inventory_type_ids'];
+    $inventoryTypesBySubProduct = $allowed['inventory_types_by_sub_product'];
 
     $stocks = MasterStock::with([
             'subProduct'
         ])
+        ->whereIn('sub_product_id', $allowedSubProductIds)
+        ->whereIn('inventory_type_id', $allowedInventoryTypeIds)
         ->where('stock_qty', '>', 0)
         ->where(function($q) use ($keyword){
 
@@ -1204,8 +1223,13 @@ public function barcodeSuggestions(Request $request)
               });
 
         })
-        ->limit(10)
-        ->get();
+        ->get()
+        ->filter(function ($stock) use ($inventoryTypesBySubProduct) {
+            $allowedInvIds = $inventoryTypesBySubProduct[(int) $stock->sub_product_id] ?? [];
+            return in_array((int) $stock->inventory_type_id, $allowedInvIds, true);
+        })
+        ->take(10)
+        ->values();
 
     return response()->json([
 

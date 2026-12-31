@@ -81,6 +81,106 @@
             color: #92400e;
             border: 1px solid #fef3c7;
         }
+
+        /* ===== Desktop: the mobile-only pieces stay hidden (desktop look unchanged) ===== */
+        .dash-mobile-title, .dash-view-text { display: none; }
+
+        /* =====================================================================
+           MOBILE ONLY (phones, up to 767px)
+           ===================================================================== */
+        @media (max-width: 767.98px) {
+            .dash-mobile-title { display: block; margin: 0; padding: 16px 12px 10px; font-size: 18px; font-weight: 600; color: #14191D; }
+            /* the mobile layout removes all page padding, so give the dashboard its own side space */
+            body .main_content .content-div > .dash-page.col-content { padding-left: 12px !important; padding-right: 12px !important; }
+            .dash-page.col-content > .row { margin-left: 0 !important; margin-right: 0 !important; }
+            .dash-page .detail_card_padding { padding: 0; margin-bottom: 10px; }
+            .dash-page .dash-card { padding: 12px; border-radius: 8px; }
+
+            /* --- Welcome + search: one white card --- */
+            .dash-page .dash-top-row { row-gap: 0; }
+            .dash-page .dash-welcome-col,
+            .dash-page .dash-search-col { background: #fff; padding: 12px 12px 0; }
+            .dash-page .dash-welcome-col { border-radius: 8px 8px 0 0; box-shadow: 0 2px 8px rgba(20, 25, 29, .06); }
+            .dash-page .dash-search-col { padding: 10px 12px 12px; border-radius: 0 0 8px 8px; box-shadow: 0 4px 8px rgba(20, 25, 29, .06); }
+            .dash-page .dash-welcome { font-size: 16px; }
+            .dash-page .dash-sub { font-size: 11px; }
+            .dash-page #search_input { height: 34px !important; padding-left: 34px !important; border: 1px solid #F4F5F6 !important; border-radius: 6px !important; background: #F4F5F6 !important; font-size: 12px !important; }
+            .dash-page .search-container .fa-search { left: 12px !important; font-size: 13px !important; color: #5C656D !important; }
+
+            /* --- "This Month" (left)  +  "Go to POS" (right) --- */
+            .dash-page .dash-actions-col { justify-content: space-between !important; padding: 12px 0 10px; }
+            .dash-page .dash-actions-col > .col-auto { padding: 0; }
+            .dash-page .dash-period-wrap { order: -1; }
+            .dash-page .top_main_cards { padding: 4px 24px 4px 8px !important; border: 1px solid #D6D8DA !important; border-radius: 4px !important; background-color: #fff; background-position: right 8px center; font-size: 12px; }
+            .dash-page .btn-go-to-pos { padding: 5px 10px; border-radius: 4px; border: 1px solid #47D6B6; background: #47D6B6; color: #fff; font-size: 12px; }
+            .dash-page .btn-go-to-pos:hover { background: #3cc3a5; border-color: #3cc3a5; color: #fff; }
+
+            /* --- 4 stat cards: 2 per row, arrow on the right --- */
+            .dash-page .dash-stat { flex: 0 0 50%; max-width: 50%; margin-bottom: 8px; }
+            .dash-page .dash-stat:nth-child(odd) { padding-right: 4px; }
+            .dash-page .dash-stat:nth-child(even) { padding-left: 4px; }
+            .dash-page .dash-stat .dash-card { padding: 8px 10px; border-radius: 6px; }
+            .dash-page .dash-stat .dash-card > .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label link" "value link"; align-items: center; }
+            .dash-page .dash-stat .ds-dot { display: none; }
+            .dash-page .dash-stat .ds-label { grid-area: label; padding: 0; min-width: 0; }
+            .dash-page .dash-stat .ds-link { grid-area: link; padding: 0 0 0 6px; margin: 0 !important; }
+            .dash-page .dash-stat .ds-value { grid-area: value; padding: 0; }
+            .dash-page .dash-stat .main_card_topic { display: block; font-size: 11px; font-weight: 400; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .dash-page .dash-stat .dash-value { margin-top: 0; font-size: 16px; }
+            .dash-page .dash-stat .ds-link a { color: #14191D !important; font-size: 20px; line-height: 1; }
+
+            /* --- card titles + "View All" link --- */
+            .dash-page .dash-title, .dash-page .most_selling_product_topic { font-size: 15px; text-transform: none; }
+            .dash-page .dash-view-icon { display: none; }
+            .dash-page .dash-view-text { display: inline; font-size: 12px; color: #47D6B6; }
+            .dash-page .dash-view-all { color: #47D6B6 !important; text-decoration: none; }
+            .dash-page .card_center > .col-auto { padding-left: 0; padding-right: 0; }
+
+            /* --- Summary chart --- */
+            .dash-page .dash-summary-head { flex-wrap: nowrap !important; }
+            .dash-page .dash-summary-head > div { display: flex; gap: 6px; }
+            .dash-page #curve_chart { height: 230px !important; }
+
+            /* --- Most Selling Products --- */
+            .dash-page .popular_product_top { padding-bottom: 4px; border-bottom: 0; }
+            .dash-page .ms-row { padding: 10px 0 !important; border-bottom: 1px solid #ECEDEE !important; }
+            .dash-page .ms-row:last-child { border-bottom: 0 !important; }
+            .dash-page .ms-img { width: 36px !important; height: 36px; border-radius: 4px !important; border: 1px solid #ECEDEE; }
+            .dash-page .ms-name { display: block; font-size: 12px !important; font-weight: 600; color: #14191D !important; line-height: 1.35 !important; }
+            .dash-page .ms-meta { font-size: 11px !important; margin-top: 3px !important; }
+
+            /* --- Unfulfilled Orders: table becomes cards --- */
+            .dash-page .recent_order { overflow: visible !important; margin-top: 10px !important; }
+            .dash-page #recent_pending_table, .dash-page #recent_pending_table tbody { display: block; min-width: 0 !important; width: 100%; }
+            .dash-page #recent_pending_table thead { display: none; }
+            .dash-page #pending_orders tr.uo-row {
+                display: flex; flex-wrap: wrap; align-items: center; gap: 6px 6px;
+                margin-bottom: 10px; padding: 10px 12px; border: 1px solid #E1E3E5 !important; border-radius: 8px; background: #fff;
+            }
+            .dash-page #pending_orders tr.uo-row:last-child { margin-bottom: 0; }
+            .dash-page #pending_orders tr.uo-row > td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; font-size: 12px; }
+            .dash-page #pending_orders .uo-id { order: 1; flex: 1 1 auto; }
+            .dash-page #pending_orders .uo-id .order_id_link { font-size: 14px; font-weight: 600; color: #14191D !important; }
+            .dash-page #pending_orders .uo-pay { order: 2; }
+            .dash-page #pending_orders .uo-ful { order: 3; }
+            .dash-page #pending_orders .uo-pay span, .dash-page #pending_orders .uo-ful span { display: inline-block; min-width: 0 !important; padding: 1px 8px !important; font-size: 10px !important; }
+            .dash-page #pending_orders .uo-date { order: 4; }
+            .dash-page #pending_orders .uo-email { order: 5; }
+            .dash-page #pending_orders .uo-date,
+            .dash-page #pending_orders .uo-email { flex: 0 0 100%; display: flex !important; justify-content: space-between; gap: 10px; color: #14191D !important; }
+            .dash-page #pending_orders .uo-email { word-break: break-all; text-align: right !important; }
+            .dash-page #pending_orders .uo-date::before,
+            .dash-page #pending_orders .uo-email::before { content: attr(data-label); flex: 0 0 auto; color: #8A9198; text-align: left; }
+            .dash-page #pending_orders .uo-amount { order: 6; }
+            .dash-page #pending_orders .uo-items { order: 7; }
+            .dash-page #pending_orders .uo-amount,
+            .dash-page #pending_orders .uo-items { flex: 1 1 0; min-width: 0; padding: 5px 8px !important; border-radius: 4px; background: #F4F5F6; color: #14191D !important; font-weight: 600; }
+            .dash-page #pending_orders .uo-amount::before,
+            .dash-page #pending_orders .uo-items::before { content: attr(data-label); display: block; margin-bottom: 2px; color: #8A9198; font-size: 11px; font-weight: 400; }
+            .dash-page #pending_orders .uo-items-word { display: none; }
+            .dash-page #pending_orders tr:not(.uo-row) { display: block; }
+            .dash-page #pending_orders tr:not(.uo-row) > td { display: block; padding: 12px !important; }
+        }
     </style>
     @section('topic')
         <div>
@@ -88,9 +188,11 @@
         </div>
     @endsection
 
-    <div class="col-lg-12 col-content">
-        <div class="row" style="margin: unset">
-            <div class="col-md-3 col-sm-12">
+    <div class="dash-mobile-title">Dashboard</div>
+
+    <div class="col-lg-12 col-content dash-page">
+        <div class="row dash-top-row" style="margin: unset">
+            <div class="col-md-3 col-sm-12 dash-welcome-col">
                 <div>
                     <span class="dash-welcome">Welcome Back, {{ Auth::user()->name }}!</span>
                 </div>
@@ -99,7 +201,7 @@
                 </div>
             </div>
 
-            <div class="col-md-6 col-sm-12 d-flex align-items-center">
+            <div class="col-md-6 col-sm-12 d-flex align-items-center dash-search-col">
                 <div class="search-container" style="position: relative; width: 100%;">
                     <i class="fa fa-search"
                         style="font-size: 19px;color: #B3B3B3;position: absolute; left: 15px; top: 50%; transform: translateY(-50%); z-index: 2;">
@@ -120,11 +222,11 @@
                 </div>
             </div>
 
-            <div class="col-md-3 col-sm-12 d-flex align-items-center justify-content-end">
-                <div class="col-auto">
+            <div class="col-md-3 col-sm-12 d-flex align-items-center justify-content-end dash-actions-col">
+                <div class="col-auto dash-pos-wrap">
                     <a href="{{ route('posDashboard') }}" class="btn btn-go-to-pos" target="_blank">Go to POS</a>
                 </div>
-                <div class="col-auto">
+                <div class="col-auto dash-period-wrap">
                     <select name="top_main_cards" id="top_main_cards" class="top_main_cards">
                         <option value="this_month" selected>This Month</option>
                         <option value="this_year">This Year</option>
@@ -134,20 +236,20 @@
         </div>
     </div>
 
-    <div class="col-lg-12 col-content">
+    <div class="col-lg-12 col-content dash-page">
         <div class="row" style="margin: unset">
-            <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding">
+            <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding dash-stat">
                 <div class="card dash-card">
                     <div class="row " style="margin: unset;">
-                        <div class="col-auto">
+                        <div class="col-auto ds-label">
                             <span class="main_card_topic">POS Orders</span>
                         </div>
-                        <div class="col-auto ml-auto">
+                        <div class="col-auto ml-auto ds-link">
                             <a href="{{ route('pos') }}" style="color: inherit;">
                                 <span><i class="fa fas fa-circle-chevron-right"></i></span>
                             </a>
                         </div>
-                        <div>
+                        <div class="ds-value">
                             <span id="pos_orders_val" class="dash-value">$0.00</span>
                         </div>
                         {{-- <div class="col-auto" style="padding-top: 4px;">
@@ -160,21 +262,21 @@
                 </div>
             </div>
 
-            <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding">
+            <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding dash-stat">
                 <div class="card dash-card">
                     <div class="row card_center" style="margin: unset;">
-                        <div class="col-auto" style="padding: unset;">
+                        <div class="col-auto ds-dot" style="padding: unset;">
                             <div class="pending_color_box"></div>
                         </div>
-                        <div class="col-auto">
+                        <div class="col-auto ds-label">
                             <span class="main_card_topic">Ecommers Orders</span>
                         </div>
-                        <div class="col-auto ml-auto">
+                        <div class="col-auto ml-auto ds-link">
                             <a href="{{ route('orders', ['sales_channel' => '1']) }}" style="color: inherit;">
                                 <span><i class="fa fas fa-circle-chevron-right"></i></span>
                             </a>
                         </div>
-                        <div>
+                        <div class="ds-value">
                             <span id="ecom_orders_val" class="dash-value">$0.00</span>
                         </div>
                         {{-- <div class="col-auto" style="padding-top: 4px;">
@@ -188,21 +290,21 @@
             </div>
 
 
-            <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding">
+            <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding dash-stat">
                 <div class="card dash-card">
                     <div class="row card_center" style="margin: unset;">
-                        <div class="col-auto" style="padding: unset;">
+                        <div class="col-auto ds-dot" style="padding: unset;">
                             <div class="order_color_box"></div>
                         </div>
-                        <div class="col-auto">
+                        <div class="col-auto ds-label">
                             <span class="main_card_topic">Orders</span>
                         </div>
-                        <div class="col-auto ml-auto">
+                        <div class="col-auto ml-auto ds-link">
                             <a href="{{ route('orders') }}" style="color: inherit;">
                                 <span><i class="fa fas fa-circle-chevron-right"></i></span>
                             </a>
                         </div>
-                        <div>
+                        <div class="ds-value">
                             <span id="total_orders_val" class="dash-value">0</span>
                         </div>
                         {{-- <div class="col-auto" style="padding-top: 4px;">
@@ -215,21 +317,21 @@
                 </div>
             </div>
 
-            <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding">
+            <div class="col-lg-3 col-md-6 col-sm-12 detail_card_padding dash-stat">
                 <div class="card dash-card">
                     <div class="row card_center" style="margin: unset;">
-                        <div class="col-auto" style="padding: unset;">
+                        <div class="col-auto ds-dot" style="padding: unset;">
                             <div class="out_stock_color_box"></div>
                         </div>
-                        <div class="col-auto">
+                        <div class="col-auto ds-label">
                             <span class="main_card_topic">Out of stock product</span>
                         </div>
-                        <div class="col-auto ml-auto">
+                        <div class="col-auto ml-auto ds-link">
                             <a href="{{ route('inventory', ['stock_filter' => 'out_of_stock']) }}" style="color: inherit;">
                                 <span><i class="fa fas fa-circle-chevron-right"></i></span>
                             </a>
                         </div>
-                        <div>
+                        <div class="ds-value">
                             <span id="out_of_stock_val" class="dash-value">0</span>
                         </div>
                         {{-- <div class="col-auto" style="padding-top: 4px;">
@@ -245,11 +347,11 @@
         </div>
     </div>
 
-    <div class="col-lg-12 col-content">
+    <div class="col-lg-12 col-content dash-page">
         <div class="row" style="margin: unset">
             <div class="col-lg-9 col-md-12 col-sm-12 mb-3 detail_card_padding" style="margin-bottom: unset !important;">
-                <div class="card dash-card">
-                    <div
+                <div class="card dash-card dash-summary-card">
+                    <div class="dash-summary-head"
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                         <h2 class="dash-title">Summary</h2>
                         <div>
@@ -275,8 +377,9 @@
                             <span class="most_selling_product_topic">Most Selling Products</span>
                         </div>
                         <div class="col-auto ml-auto">
-                            <a href="{{ route('inventory_report') }}" style="color: inherit;">
-                                <span><i class="fa fas fa-circle-chevron-right"></i></span>
+                            <a href="{{ route('inventory_report') }}" style="color: inherit;" class="dash-view-all">
+                                <span class="dash-view-icon"><i class="fa fas fa-circle-chevron-right"></i></span>
+                                <span class="dash-view-text">View All</span>
                             </a>
                         </div>
                     </div>
@@ -287,18 +390,18 @@
                             $img = $detail?->mockup_img_1;
                             $imageUrl = $img ? ec_asset($img) : asset('assets/product_img/test_product.png');
                         @endphp
-                        <div class="card_center"
+                        <div class="card_center ms-row"
                             style="display: flex; align-items: center; margin: unset; padding: 10px; border-bottom: 1px solid rgb(230, 230, 230);">
                             <div style="flex: 0 0 auto;">
                                 <img src="{{ $imageUrl }}" alt="image"
                                     onerror="this.onerror=null; this.src='{{ asset('assets/product_img/test_product.png') }}';"
-                                    style="object-fit: cover; border-radius: 8px; width: 40px;">
+                                    class="ms-img" style="object-fit: cover; border-radius: 8px; width: 40px;">
                             </div>
                             <div style="flex: 1; padding-left: 10px;">
-                                <span style="font-size: 12px; color: #898989; line-height: 1; word-break: break-word;">
+                                <span class="ms-name" style="font-size: 12px; color: #898989; line-height: 1; word-break: break-word;">
                                     {{ $detail?->product_name ?? ('Sub Product #' . $item->sub_product_id) }}
                                 </span>
-                                <div style="font-size: 11px; color: #14191D; margin-top: 4px;">
+                                <div class="ms-meta" style="font-size: 11px; color: #14191D; margin-top: 4px;">
                                     {{ $item->total_quantity }} items in {{ $item->total_orders }} orders
                                 </div>
                             </div>
@@ -322,8 +425,9 @@
                             <h2 class="dash-title">Unfulfilled Orders</h2>
                         </div>
                         <div class="col-auto ml-auto">
-                            <a href="{{ route('orders', ['status' => '0']) }}" style="color: inherit;">
-                                <span><i class="fa fas fa-circle-chevron-right"></i></span>
+                            <a href="{{ route('orders', ['status' => '0']) }}" style="color: inherit;" class="dash-view-all">
+                                <span class="dash-view-icon"><i class="fa fas fa-circle-chevron-right"></i></span>
+                                <span class="dash-view-text">View All</span>
                             </a>
                         </div>
                     </div>
@@ -344,29 +448,29 @@
 
                             <tbody id="pending_orders">
                                 @forelse($unfulfilledOrders as $order)
-                                    <tr>
-                                        <td scope="col" class="table_body_text">
+                                    <tr class="uo-row">
+                                        <td scope="col" class="table_body_text uo-id">
                                             <a href="javascript:void(0);" class="order_id_link view-order"
                                                 data-id="{{ $order->id }}">
                                                 #{{ $odHelper->order_number($order->id) }}
                                             </a>
                                         </td>
-                                        <td scope="col" class="table_body_text_2">
+                                        <td scope="col" class="table_body_text_2 uo-date" data-label="Date">
                                             {{ $odHelper->order_date($order->created_at, 'd M, Y') }}
                                         </td>
-                                        <td scope="col" class="table_body_text_2">
+                                        <td scope="col" class="table_body_text_2 uo-email" data-label="Customer Email">
                                             {{ $order->userDetails->email ?? '' }}
                                         </td>
-                                        <td scope="col" class="table_body_text_2" style="text-align: right;">
+                                        <td scope="col" class="table_body_text_2 uo-amount" data-label="Total Amount" style="text-align: right;">
                                             ${{ number_format($order->sub_total, 2) }}
                                         </td>
-                                        <td scope="col" class="table_body_text_2" style="text-align: right;">
-                                            {{ $order->items_count }} items
+                                        <td scope="col" class="table_body_text_2 uo-items" data-label="Item Quantity" style="text-align: right;">
+                                            {{ $order->items_count }}<span class="uo-items-word"> items</span>
                                         </td>
-                                        <td scope="col" class="table_body_text_2">
+                                        <td scope="col" class="table_body_text_2 uo-pay">
                                             {!! $odHelper->payment_status($order->payment_status ?? 0) !!}
                                         </td>
-                                        <td scope="col" class="table_body_text_2" style="text-align: center;">
+                                        <td scope="col" class="table_body_text_2 uo-ful" style="text-align: center;">
                                             {!! $odHelper->fulfillment_status($order->fulfillment_status ?? 0) !!}
                                         </td>
                                     </tr>
@@ -427,10 +531,25 @@
             };
 
             var chart = new google.visualization.LineChart(document.getElementById('curve_chart'));
-            chart.draw(data, options);
+
+            // Mobile only (under 768px): smaller chart margins and text so the chart fits the phone screen.
+            // Desktop keeps the original options above.
+            var desktopOptions = options;
+            function chartOptions() {
+                if (window.innerWidth >= 768) return desktopOptions;
+                return Object.assign({}, desktopOptions, {
+                    legend: { position: 'top', alignment: 'end', textStyle: { color: '#444', fontSize: 11 } },
+                    chartArea: { left: 50, top: 36, right: 10, bottom: 30 },
+                    hAxis: { textStyle: { color: '#666', fontSize: 10 }, gridlines: { color: 'transparent' } },
+                    vAxis: { minValue: 0, format: '$#,###', gridlines: { color: '#e8ebf0' }, textStyle: { color: '#666', fontSize: 10 } },
+                    lineWidth: 2,
+                    pointSize: 4
+                });
+            }
+            chart.draw(data, chartOptions());
 
             // 🔁 Make chart responsive
-            window.addEventListener('resize', () => chart.draw(data, options));
+            window.addEventListener('resize', () => chart.draw(data, chartOptions()));
         }
 
         function setSummaryChartInterval(period) {

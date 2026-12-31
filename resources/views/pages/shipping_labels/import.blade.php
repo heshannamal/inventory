@@ -42,9 +42,43 @@
     .usps-import-badge.warning { background: #FFF6D6; color: #B58900; }
     .usps-import-badge.danger { background: #FDECEC; color: #E5484D; }
     .usps-import-header-chip { padding: 3px 10px; border-radius: 20px; background: #F4F5F6; border: 1px solid #E1E3E5; color: #5C656D; font-size: 12px; }
+    /* Desktop: mobile-only head hidden */
+    .ui-mobile-head { display: none; }
+
+    /* ===== MOBILE ONLY (up to 767px)  ===== */
+    @media (max-width: 767.98px) {
+        .ui-mobile-head { display: block; margin: 0 12px; padding: 12px 0 6px; }
+        .ui-mobile-head .ui-back { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: #14191D; text-transform: uppercase; text-decoration: none; }
+        .ui-mobile-head .ui-back i { font-size: 10px; }
+        .ui-mobile-head .ui-mobile-title { margin-top: 10px; font-size: 16px; font-weight: 600; color: #14191D; }
+
+        .ui-card { margin: 0 12px 12px; padding: 12px; border-radius: 8px; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+        /* first card: the help text sits above the upload box, like the design */
+        .ui-card.ui-upload-card { padding: 0; background: transparent; box-shadow: none; }
+        .ui-upload-card .ui-title { display: inline; font-size: 11px; color: #5C656D; }
+        .ui-upload-card .ui-subtitle { display: inline; font-size: 11px; color: #5C656D; }
+        .ui-upload-card > form { margin-top: 12px; padding: 12px; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+        .ui-upload-card .alert { margin: 10px 0 0; font-size: 12px; }
+        .ui-drop { max-width: none; padding: 22px 12px; border-radius: 8px; }
+        .ui-drop-icon { font-size: 22px; }
+        .ui-drop-text { margin: 4px 0 10px; font-size: 12px; }
+        .ui-btn { padding: 7px 12px; font-size: 12px; text-transform: none; }
+
+        /* preview table scrolls sideways inside its card */
+        .ui-card:not(.ui-upload-card) .ui-title { font-size: 15px; }
+        .usps-import-table th { padding: 10px 8px; font-size: 11px; }
+        .usps-import-table td { padding: 8px; font-size: 12px; }
+        .usps-import-table .form-control { height: 32px; font-size: 12px; }
+    }
 </style>
 
-<div class="ui-card">
+{{-- Mobile only: back link + page title (the top bar hides them on phones) --}}
+<div class="ui-mobile-head">
+    <a href="{{ route('shipping_labels.index') }}" class="ui-back"><i class="fas fa-chevron-left"></i> Back to Shipping Labels</a>
+    <div class="ui-mobile-title">Import USPS Shipping History</div>
+</div>
+
+<div class="ui-card ui-upload-card">
     <h3 class="ui-title">Upload XLSX, XLS, or CSV.</h3>
     <div class="ui-subtitle">The file is previewed first; nothing is saved until you click Save All Imported Labels.</div>
 

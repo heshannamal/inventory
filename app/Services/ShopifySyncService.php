@@ -127,24 +127,41 @@ class ShopifySyncService
         });
     }
 
-    public function channel(string $gid,int $channel): void
+    public function channel(string $gid,int $channel,?int $inventoryType=null): void
     {
-        DB::transaction(function() use($gid,$channel){
+        DB::transaction(function() use($gid,$channel,$inventoryType){
             $match=$this->matches()->where('product_gid',$gid)->lockForUpdate()->first();
             if (!$match) throw new RuntimeException('Match a local product first.');
             SalesChannel::where('is_active',1)->whereKey($channel)->lockForUpdate()->firstOrFail();
             SubProduct::where('active',1)->findOrFail($match->sub_product_id);
-            $link=SalesChannelSubProduct::withTrashed()->where('sales_channel_id',$channel)->where('sub_product_id',$match->sub_product_id)->lockForUpdate()->first();
+            $resolvedInventoryType = $inventoryType ?? ($match->default_inventory_type_id ? (int)$match->default_inventory_type_id : null);
+            if ($resolvedInventoryType !== null) {
+                InventoryType::where('is_active',1)->findOrFail($resolvedInventoryType);
+            }
+            $linkQuery=SalesChannelSubProduct::withTrashed()
+                ->where('sales_channel_id',$channel)
+                ->where('sub_product_id',$match->sub_product_id);
+            if ($resolvedInventoryType !== null) {
+                $linkQuery->where('inventory_type_id',$resolvedInventoryType);
+            } else {
+                $linkQuery->whereNull('inventory_type_id');
+            }
+            $link=$linkQuery->lockForUpdate()->first();
             if ($link) {
                 abort_unless(auth()->user()->can('edit sales channel sub product'),403);
                 if ($link->trashed()) $link->restore();
-                $link->update(['is_active'=>1]);
+                $link->update(['is_active'=>1,'inventory_type_id'=>$resolvedInventoryType]);
             } else {
                 abort_unless(auth()->user()->can('create sales channel sub product'),403);
-                SalesChannelSubProduct::create(['sales_channel_id'=>$channel,'sub_product_id'=>$match->sub_product_id,'is_active'=>1]);
+                SalesChannelSubProduct::create([
+                    'sales_channel_id'=>$channel,
+                    'sub_product_id'=>$match->sub_product_id,
+                    'inventory_type_id'=>$resolvedInventoryType,
+                    'is_active'=>1,
+                ]);
             }
             DB::table('shopify_product_matches')->where('id',$match->id)->update(['sales_channel_id'=>$channel,'updated_at'=>now()]);
-            $this->activity('channel_sync','Sales channel product synchronized',['product'=>$gid,'sales_channel_id'=>$channel,'sub_product_id'=>$match->sub_product_id]);
+            $this->activity('channel_sync','Sales channel product synchronized',['product'=>$gid,'sales_channel_id'=>$channel,'sub_product_id'=>$match->sub_product_id,'inventory_type_id'=>$resolvedInventoryType]);
         });
     }
 
@@ -195,10 +212,10 @@ class ShopifySyncService
         $source = hash('sha256',$this->api->store().'|'.$row['variant'].'|'.$location);
         $plan = DB::transaction(function () use ($row,$variant,$location,$direction,$blocked,$qty,$source) {
             $match = $this->matches()->where('product_gid',$variant['product']['id'])->lockForUpdate()->first();
-            if (!$match || !$match->sales_channel_id || !SalesChannelSubProduct::where('sales_channel_id',$match->sales_channel_id)->where('sub_product_id',$match->sub_product_id)->where('is_active',1)->exists()) throw new RuntimeException('Match the Shopify product to an active Encore sales channel first.');
+            $type = (int)$row['inventory_type_id']; $size = (int)$row['size_id']; $color = empty($row['color_master_id'])?null:(int)$row['color_master_id'];
+            if (!$match || !$match->sales_channel_id || !SalesChannelSubProduct::where('sales_channel_id',$match->sales_channel_id)->where('sub_product_id',$match->sub_product_id)->where('inventory_type_id',$type)->where('is_active',1)->exists()) throw new RuntimeException('Match the Shopify product to an active Encore sales channel for this inventory type first.');
             $sub = (int)$match->sub_product_id;
             SubProduct::where('active',1)->findOrFail($sub);
-            $type = (int)$row['inventory_type_id']; $size = (int)$row['size_id']; $color = empty($row['color_master_id'])?null:(int)$row['color_master_id'];
             InventoryType::where('is_active',1)->findOrFail($type);
             Size::where('active',1)->whereIn('size_type',[1,2])->whereNotIn('id',[17,18,19,20,21,22])->findOrFail($size);
             if ($color!==null) ColorMaster::findOrFail($color);

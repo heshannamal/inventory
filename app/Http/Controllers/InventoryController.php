@@ -72,12 +72,16 @@ class InventoryController extends Controller
                 ? $inventoryTypes
                 : InventoryTypeFacade::getAllActiveTypes();
 
+            // sizes for the "Add Row" line of the Adjust Stock popup (same list as the Stock Adjustment page)
+            $sizes = Size::whereNotIn('id', [17, 18, 19, 20, 21, 22])->whereIn('size_type', [1, 2])->where('active', 1)->get();
+
             return view('pages.inventory.index', compact(
                 'inventoryTypes',
                 'canManageAllInventory',
                 'canSelectInventoryType',
                 'singleInventoryType',
-                'transferTargetInventoryTypes'
+                'transferTargetInventoryTypes',
+                'sizes'
             ));
         } else {
             return redirect()->back()->with('error', 'Permission Error!');
@@ -178,23 +182,28 @@ class InventoryController extends Controller
                 $front = $subProduct->mockup_img_1 ?: ($subProduct->product?->mockup_img_1);
                 $imageUrl = $front ? ec_asset($front) : $defaultImageUrl;
 
-                $salesChannelsArray = [];
-                if(isset($subProduct->activeSalesChannelSubProducts) && $subProduct->activeSalesChannelSubProducts->count() > 0){
-                    $salesChannels = $subProduct->activeSalesChannelSubProducts->pluck('sales_channel_id')->unique()->toArray();
-                    $salesChannelsData = SalesChannelFacade::getChannelsByIds($salesChannels);
-                    $salesChannelsArray = $salesChannelsData->map(function($channel) {
-                        return [
-                            'id' => $channel->id,
-                            'name' => $channel->name
-                        ];
-                    })->toArray();
-                }
-
                 foreach ($inventoryRows as $stockSummary) {
                     $inventoryId = (int) $stockSummary->inventory_type_id;
                     $totalStock = (int) $stockSummary->total_stock;
                     $variantCount = (int) $stockSummary->variant_count;
                     $vendorLabel = $inventoryTypeNameMap[$inventoryId] ?? 'Inventory #'.$inventoryId;
+
+                    $salesChannelsArray = [];
+                    if (isset($subProduct->activeSalesChannelSubProducts) && $subProduct->activeSalesChannelSubProducts->count() > 0) {
+                        $salesChannelsArray = $subProduct->activeSalesChannelSubProducts
+                            ->filter(function ($scsp) use ($inventoryId) {
+                                return (int) $scsp->inventory_type_id === $inventoryId && $scsp->salesChannel;
+                            })
+                            ->unique('sales_channel_id')
+                            ->map(function ($scsp) {
+                                return [
+                                    'id' => $scsp->salesChannel->id,
+                                    'name' => $scsp->salesChannel->name,
+                                ];
+                            })
+                            ->values()
+                            ->toArray();
+                    }
 
                     $filteredProducts[] = [
                         'id' => $subProduct->id,
@@ -463,7 +472,7 @@ class InventoryController extends Controller
         }
 
         try {
-            $subProduct = SubProduct::with('salesChannelSubProducts.salesChannel')->find($subProductId);
+            $subProduct = SubProduct::find($subProductId);
 
             if (!$subProduct) {
                 return response()->json([
@@ -472,17 +481,38 @@ class InventoryController extends Controller
                 ], 404);
             }
 
+            $inventoryTypeRaw = $request->query('inventory_type_id', $request->query('inventory_type'));
+            if ($inventoryTypeRaw === null || $inventoryTypeRaw === '' || (int) $inventoryTypeRaw <= 0) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Inventory type is required'
+                ], 422);
+            }
+            $inventoryType = (int) $inventoryTypeRaw;
+
+            if (!Auth::user()->canManageAllInventoryTypes() && !Auth::user()->hasInventoryType($inventoryType)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'You do not have access to this inventory type.'
+                ], 403);
+            }
+
+            $channelEntries = SalesChannelSubProduct::with('salesChannel')
+                ->where('sub_product_id', $subProductId)
+                ->where('inventory_type_id', $inventoryType)
+                ->where('is_active', 1)
+                ->get();
+
             $salesChannels = [];
-            if ($subProduct->salesChannelSubProducts && $subProduct->salesChannelSubProducts->count() > 0) {
-                foreach ($subProduct->salesChannelSubProducts as $scsp) {
-                    if ($scsp->salesChannel) {
-                        $salesChannels[] = [
-                            'id' => $scsp->salesChannel->id,
-                            'name' => $scsp->salesChannel->name,
-                            'is_active' => $scsp->is_active,
-                            'sales_channel_sub_product_id' => $scsp->id
-                        ];
-                    }
+            foreach ($channelEntries as $scsp) {
+                if ($scsp->salesChannel) {
+                    $salesChannels[] = [
+                        'id' => $scsp->salesChannel->id,
+                        'name' => $scsp->salesChannel->name,
+                        'is_active' => $scsp->is_active,
+                        'inventory_type_id' => $scsp->inventory_type_id,
+                        'sales_channel_sub_product_id' => $scsp->id
+                    ];
                 }
             }
 
@@ -514,18 +544,54 @@ class InventoryController extends Controller
                 ], 404);
             }
 
-            $salesChannelIds = $request->input('sales_channel_ids', []);
+            $inventoryTypeRaw = $request->input('inventory_type_id', $request->input('inventory_type'));
+            if ($inventoryTypeRaw === null || $inventoryTypeRaw === '' || (int) $inventoryTypeRaw <= 0) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Inventory type is required'
+                ], 422);
+            }
+            $inventoryType = (int) $inventoryTypeRaw;
 
-            // Get existing sales channel sub products
-            $existing = SalesChannelSubProduct::where('sub_product_id', $subProductId)->get();
-            $existingIds = $existing->pluck('sales_channel_id')->toArray();
+            if (!InventoryType::whereKey($inventoryType)->exists()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Invalid inventory type'
+                ], 422);
+            }
+
+            if (!Auth::user()->canManageAllInventoryTypes() && !Auth::user()->hasInventoryType($inventoryType)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'You do not have access to this inventory type.'
+                ], 403);
+            }
+
+            $salesChannelIds = array_values(array_unique(array_map('intval', $request->input('sales_channel_ids', []))));
+
+            // Get existing sales channel sub products for this sub product and inventory type
+            $existing = SalesChannelSubProduct::where('sub_product_id', $subProductId)
+                ->where('inventory_type_id', $inventoryType)
+                ->get();
+            $existingIds = $existing->pluck('sales_channel_id')->map(fn ($id) => (int) $id)->toArray();
 
             // Delete removed sales channels
             $toDelete = array_diff($existingIds, $salesChannelIds);
             if (!empty($toDelete)) {
                 SalesChannelSubProduct::where('sub_product_id', $subProductId)
+                    ->where('inventory_type_id', $inventoryType)
                     ->whereIn('sales_channel_id', $toDelete)
                     ->delete();
+            }
+
+            // Ensure kept sales channels remain active
+            $toKeep = array_intersect($existingIds, $salesChannelIds);
+            if (!empty($toKeep)) {
+                SalesChannelSubProduct::where('sub_product_id', $subProductId)
+                    ->where('inventory_type_id', $inventoryType)
+                    ->whereIn('sales_channel_id', $toKeep)
+                    ->where('is_active', '!=', 1)
+                    ->update(['is_active' => 1]);
             }
 
             // Add new sales channels
@@ -533,19 +599,23 @@ class InventoryController extends Controller
             foreach ($toAdd as $salesChannelId) {
                 SalesChannelSubProduct::create([
                     'sub_product_id' => $subProductId,
+                    'inventory_type_id' => $inventoryType,
                     'sales_channel_id' => $salesChannelId,
                     'is_active' => 1
                 ]);
             }
 
             // Get updated sales channels
-            $updatedSalesChannels = SalesChannelFacade::getChannelsByIds($salesChannelIds);
-            $salesChannelsArray = $updatedSalesChannels->map(function($channel) {
-                return [
-                    'id' => $channel->id,
-                    'name' => $channel->name
-                ];
-            })->toArray();
+            $salesChannelsArray = [];
+            if (!empty($salesChannelIds)) {
+                $updatedSalesChannels = SalesChannelFacade::getChannelsByIds($salesChannelIds);
+                $salesChannelsArray = $updatedSalesChannels->map(function($channel) {
+                    return [
+                        'id' => $channel->id,
+                        'name' => $channel->name
+                    ];
+                })->values()->toArray();
+            }
 
             return response()->json([
                 'status' => 'success',

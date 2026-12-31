@@ -87,6 +87,100 @@
 
     address { margin-bottom: 0; }
     .select2-container { font-size: 12px; }
+
+    /* Desktop: mobile-only parts hidden */
+    .cu-mobile-head, .cu-mobile-filter { display: none; }
+
+    /* =====================================================================
+       MOBILE ONLY (up to 767px) — Figma "Customers" mobile design.
+       ===================================================================== */
+    @media (max-width: 767.98px) {
+        .cu-mobile-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 12px; padding: 16px 0 12px; }
+        .cu-mobile-title { font-size: 18px; font-weight: 600; color: #14191D; }
+        .cu-mobile-btns { display: flex; gap: 6px; }
+        .cu-mobile-btns .cm-btn-outline, .cu-mobile-btns .green_button { padding: 6px 10px !important; font-size: 12px !important; text-transform: none; white-space: nowrap; }
+        .cu-toolbar > .cu-btn-col { display: none !important; }
+        body .content-div > .op-card { margin-left: 12px; margin-right: 12px; }
+
+        /* filter card: 2 boxes, then Clear Filters + Filter */
+        body .cu-filter-card { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; padding: 10px; border-radius: 8px; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+        body .cu-filter-card .op-chip {
+            position: relative; display: flex; min-width: 0 !important; height: 30px; margin: 0; padding: 0 !important;
+            border: 1px solid #D6D8DA; border-radius: 4px; background: #fff; font-size: 0 !important; overflow: hidden;
+        }
+        body .cu-filter-card .op-chip:only-of-type { grid-column: 1 / -1; }
+        body .cu-filter-card .op-chip select {
+            field-sizing: fixed; flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 100%;
+            padding: 0 24px 0 8px !important; font-size: 12px !important; color: #14191D;
+            background-position: right 8px center !important; background-size: 9px !important;
+        }
+        body .cu-filter-card .op-chip::before {
+            position: absolute; left: 1px; top: 1px; bottom: 1px; right: 26px; z-index: 1; display: flex; align-items: center;
+            padding: 0 8px; background: #fff; font-size: 12px; color: #8A9198; pointer-events: none;
+        }
+        body .cu-filter-card .op-chip[for="inventory_type_id"]::before { content: "Inventory Type"; }
+        body .cu-filter-card .op-chip[for="country"]::before { content: "Country"; }
+        body .cu-filter-card .op-chip.op-has-value::before { display: none; }
+        body .cu-filter-card #clear_filters_container { display: block !important; margin: 0 !important; }
+        body .cu-filter-card #clear_filters_btn, body .cu-filter-card .cu-mobile-filter {
+            display: flex !important; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 32px; margin: 0; padding: 0 10px !important;
+            border-radius: 4px !important; font-size: 12px !important; text-transform: none !important;
+        }
+        body .cu-filter-card #clear_filters_btn { border: 1px solid #D6D8DA !important; background: #fff !important; color: #14191D !important; }
+        body .cu-filter-card .cu-mobile-filter { border: 1px solid #14191D; background: #14191D; color: #fff; font-weight: 600; }
+
+        /* list area: search card, count, then one card per customer */
+        body .content-div > .op-card.rp-list { min-height: 0; margin-top: 12px; padding: 0; background: transparent; }
+        .cu-toolbar { margin: 0 !important; padding-bottom: 0 !important; border-bottom: 0 !important; --bs-gutter-x: 0; --bs-gutter-y: 10px; }
+        .cu-toolbar > [class*="col"] { padding: 0 !important; }
+        .cu-toolbar > .cu-search-col { order: 1 !important; padding: 12px !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+        .cu-toolbar > .cu-count-col { order: 2 !important; flex: 0 0 100%; max-width: 100%; }
+        .cu-toolbar .rp-count { font-size: 12px; }
+        .cu-search-col .op-search { max-width: none; }
+        .cu-search-col .op-search i { left: 12px; font-size: 13px; color: #5C656D; }
+        .cu-search-col .op-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #F4F5F6; font-size: 12px; }
+
+        .rp-list .recent_order { overflow: visible !important; padding-top: 8px !important; }
+        body #recent_pending_table { display: block; min-width: 0 !important; }
+        #recent_pending_table > thead { display: none; }
+        #recent_pending_table > tbody { display: block; }
+        body #pending_orders > tr {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px;
+            margin-bottom: 10px; padding: 12px; border: 0 !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08);
+        }
+        body #pending_orders > tr > td { display: block; width: auto !important; padding: 0 !important; border: 0 !important; font-size: 12px !important; white-space: normal; text-align: right !important; }
+        body #pending_orders > tr > td[colspan] { flex: 1 1 100%; padding: 8px !important; text-align: center !important; }
+        /* top line: email + delete */
+        #pending_orders > tr > td:nth-child(1) { order: 1; flex: 1 1 0; min-width: 0; text-align: left !important; font-size: 14px !important; font-weight: 600; word-break: break-all; }
+        #pending_orders > tr > td:nth-child(1) a { color: #14191D; }
+        #pending_orders > tr > td:nth-child(9) { order: 2; }
+        #pending_orders .delete-customer { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid #E5484D; border-radius: 4px; font-size: 12px; }
+        /* label (left) + value (right) rows */
+        #pending_orders > tr > td:nth-child(2), #pending_orders > tr > td:nth-child(5), #pending_orders > tr > td:nth-child(6),
+        #pending_orders > tr > td:nth-child(7), #pending_orders > tr > td:nth-child(8) { flex: 0 0 100%; word-break: break-word; }
+        #pending_orders > tr > td:nth-child(2) { order: 3; margin-top: 4px; }
+        #pending_orders > tr > td:nth-child(5) { order: 4; }
+        #pending_orders > tr > td:nth-child(6) { order: 5; }
+        #pending_orders > tr > td:nth-child(7) { order: 6; }
+        #pending_orders > tr > td:nth-child(8) { order: 7; }
+        #pending_orders > tr > td:nth-child(2)::before, #pending_orders > tr > td:nth-child(5)::before, #pending_orders > tr > td:nth-child(6)::before,
+        #pending_orders > tr > td:nth-child(7)::before, #pending_orders > tr > td:nth-child(8)::before { float: left; margin-right: 12px; color: #8A9198; }
+        #pending_orders > tr > td:nth-child(2)::before { content: "Inventory Type"; }
+        #pending_orders > tr > td:nth-child(5)::before { content: "First Name"; }
+        #pending_orders > tr > td:nth-child(6)::before { content: "Last Name"; }
+        #pending_orders > tr > td:nth-child(7)::before { content: "Delivery Address"; }
+        #pending_orders > tr > td:nth-child(8)::before { content: "Country"; }
+        #pending_orders .cust-addr { display: inline; max-width: none; white-space: normal; overflow: visible; }
+        /* Order Count + Amount Spend: two gray boxes */
+        body #pending_orders > tr > td:nth-child(3), body #pending_orders > tr > td:nth-child(4) { order: 8; flex: 1 1 0; min-width: 0; margin-top: 4px; padding: 5px 8px !important; border-radius: 4px; background: #F4F5F6 !important; text-align: left !important; }
+        #pending_orders > tr > td:nth-child(3)::before, #pending_orders > tr > td:nth-child(4)::before { display: block; font-size: 10px; color: #8A9198; }
+        #pending_orders > tr > td:nth-child(3)::before { content: "Order Count"; }
+        #pending_orders > tr > td:nth-child(4)::before { content: "Amount Spend"; }
+
+        /* footer */
+        .rp-footer { flex-direction: column; align-items: center !important; gap: 8px; }
+        #customers_pagination { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+    }
 </style>
 
     @section('topic')
@@ -134,8 +228,21 @@
             </div>
         </div>
     </div> --}}
+    {{-- ===== Mobile only: page title + Export + Add Customer (same actions as the toolbar buttons) ===== --}}
+    <div class="cu-mobile-head">
+        <span class="cu-mobile-title">Customers</span>
+        <span class="cu-mobile-btns">
+            <button type="button" class="cm-btn-outline export_btn"><i class="fa fa-download"></i> Export</button>
+            @can('create customers')
+                <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+                    <i class="fa fa-plus"></i> Add Customer
+                </button>
+            @endcan
+        </span>
+    </div>
+
     {{-- ===== Filters ===== --}}
-    <div class="op-card op-filters">
+    <div class="op-card op-filters cu-filter-card">
         @if ($canSelectInventoryType)
             <label class="op-chip" for="inventory_type_id">
                 Inventory Type |
@@ -164,22 +271,24 @@
                 <i class="fa fa-times"></i> Clear Filters
             </button>
         </div>
+        {{-- mobile only: runs the same search with the chosen filters --}}
+        <button type="button" class="cu-mobile-filter" id="cu_mobile_filter"><i class="fa-solid fa-filter me-1"></i>Filter</button>
     </div>
 
     {{-- ===== Customers list ===== --}}
     <div class="op-card rp-list">
-        <div class="row g-2 align-items-center rp-toolbar">
-            <div class="col-6 col-md-3">
+        <div class="row g-2 align-items-center rp-toolbar cu-toolbar">
+            <div class="col-6 col-md-3 cu-count-col">
                 <span class="rp-count">{{ $usHelper->getAllCustomerCount() }} Customers</span>
             </div>
-            <div class="col-12 col-md-5 order-3 order-md-2">
+            <div class="col-12 col-md-5 order-3 order-md-2 cu-search-col">
                 <div class="op-search">
                     <i class="fa fa-search"></i>
                     <input type="text" id="search_input" name="search_input" placeholder="Search by Customer Email"
                         value="{{ request('search_input') }}">
                 </div>
             </div>
-            <div class="col-6 col-md-4 order-2 order-md-3 d-flex justify-content-end gap-2">
+            <div class="col-6 col-md-4 order-2 order-md-3 d-flex justify-content-end gap-2 cu-btn-col">
                 <button type="button" class="cm-btn-outline export_btn"><i class="fa fa-download"></i> Export</button>
                 @can('create customers')
                     <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
@@ -335,6 +444,21 @@
                 clearTimeout(searchTimer);
                 filterCustomers();
             }
+        });
+
+        // ===== Mobile only (UI) =====
+        // The filter name shows inside an empty filter box, like a placeholder
+        function cuMarkFilledFilters() {
+            $('.cu-filter-card .op-chip').each(function () {
+                $(this).toggleClass('op-has-value', !!$(this).find('select').val());
+            });
+        }
+        cuMarkFilledFilters();
+        $('#inventory_type_id, #country').on('change', cuMarkFilledFilters);
+        // Filter: run the same search with the chosen filters
+        $('#cu_mobile_filter').on('click', function () {
+            toggleClearFilters();
+            filterCustomers();
         });
 
         $('#clear_filters_btn').on('click', function () {

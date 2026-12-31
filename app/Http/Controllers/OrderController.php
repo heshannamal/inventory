@@ -494,7 +494,7 @@ class OrderController extends Controller
     public function getSizes(Request $request, $subProductId)
     {
         try {
-            $sizes = OrderFacade::getSizes($subProductId, $request);
+            $sizes = OrderFacade::getSizes($subProductId, $request, $this->shopSalesChannelId);
 
             return response()->json(['results' => $sizes]);
         } catch (\Throwable $th) {
@@ -505,7 +505,7 @@ class OrderController extends Controller
     public function getColors(Request $request, $subProductId, $sizeId)
     {
         try {
-            $colors = OrderFacade::getColors($subProductId, $sizeId, $request);
+            $colors = OrderFacade::getColors($subProductId, $sizeId, $request, $this->shopSalesChannelId);
 
             return response()->json(['results' => $colors]);
         } catch (\Throwable $th) {
@@ -516,7 +516,7 @@ class OrderController extends Controller
     public function getAvailableQty($subProductId, $sizeId, $colorId)
     {
         try {
-            $availableQty = OrderFacade::getAvailableQty($subProductId, $sizeId, $colorId);
+            $availableQty = OrderFacade::getAvailableQty($subProductId, $sizeId, $colorId, $this->shopSalesChannelId);
             return response()->json(['available_qty' => $availableQty]);
         } catch (\Throwable $th) {
             return response()->json(['available_qty' => 0]);

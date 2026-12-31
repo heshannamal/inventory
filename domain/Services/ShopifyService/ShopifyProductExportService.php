@@ -22,7 +22,7 @@ class ShopifyProductExportService
         }
         $explicit = array_filter(array_map('intval',explode(',',(string)config('services.shopify.export_product_ids'))));
         $linked = $this->sync->matches()->pluck('sub_product_id')->all();
-        $channel = SalesChannelSubProduct::where('sales_channel_id',2)->where('is_active',1)->pluck('sub_product_id')->all();
+        $channel = SalesChannelSubProduct::where('sales_channel_id',2)->where('is_active',1)->pluck('sub_product_id')->unique()->values()->all();
         $candidates = SubProduct::where('active',1)->whereIn('id',$channel)->whereNotIn('id',$linked)
             ->where(fn ($q) => $q->where('id','>',$setting->export_start_id)->orWhereIn('id',$explicit))
             ->orderBy('id')->get();
@@ -117,7 +117,16 @@ class ShopifyProductExportService
         $price = $product->retailPrice?->price;
         if (!is_numeric($price) || (float)$price <= 0) throw new RuntimeException('Retail price is missing or invalid.');
         return DB::transaction(function () use ($setting,$product,$handle,$tag,$locationMap,$locations,$price) {
-            $rows = MasterStock::where('sub_product_id',$product->id)->where('is_active',1)->lockForUpdate()->get();
+            $allowedInventoryTypes = SalesChannelSubProduct::where('sales_channel_id',2)
+                ->where('sub_product_id',$product->id)
+                ->where('is_active',1)
+                ->whereNotNull('inventory_type_id')
+                ->pluck('inventory_type_id')
+                ->unique()
+                ->values()
+                ->all();
+            if (empty($allowedInventoryTypes)) throw new RuntimeException('Assign an inventory type to this product for Encore Custom (sales channel 2) first.');
+            $rows = MasterStock::where('sub_product_id',$product->id)->whereIn('inventory_type_id',$allowedInventoryTypes)->where('is_active',1)->lockForUpdate()->get();
             if ($rows->isEmpty() || $rows->count()>100) throw new RuntimeException('Export requires 1–100 active stock variants.');
             // Avoid creating duplicate size/color variants across multiple inventories.
             if ($rows->pluck('inventory_type_id')->unique()->count()!==1) throw new RuntimeException('Multiple Encore inventory types require explicit location mapping.');

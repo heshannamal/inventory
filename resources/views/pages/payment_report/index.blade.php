@@ -114,6 +114,105 @@
         .modal_details_2 { font-size: 12px; padding: 10px 0px; }
         .modal_table_header_text { border: unset; background-color: #D6D8DA !important; color: #0A0A0A !important; font-size: 13px; font-weight: 400; }
         address { margin-bottom: 0; }
+
+        /* Desktop: mobile-only parts hidden */
+        .pr-mobile-head, .pr-mobile-filter { display: none; }
+
+        /* =====================================================================
+           MOBILE ONLY (up to 767px) — Figma "Payment Report" mobile design.
+           ===================================================================== */
+        @media (max-width: 767.98px) {
+            .pr-mobile-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 12px; padding: 16px 0 12px; }
+            .pr-mobile-title { font-size: 18px; font-weight: 600; color: #14191D; }
+            .pr-mobile-head .cm-btn-outline { text-transform: none; }
+            .pr-toolbar > .pr-export-col { display: none !important; }
+
+            /* summary: 2 per row, This Month / This Year stacked */
+            .or-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; margin: 0 12px; }
+            .or-stat { padding: 8px 10px; border-radius: 8px; }
+            .or-stat-head { margin-bottom: 6px; gap: 4px; }
+            .or-stat-title { font-size: 11px; white-space: normal; }
+            .or-boxes { grid-template-columns: 1fr; gap: 6px; }
+            .or-box-value { font-size: 15px; }
+
+            /* filter card: From / To, Payment Method / Payment Status, Delivery Method, then Clear Filters + Filter */
+            body .pr-filter-card { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; margin: 12px 12px 0; padding: 10px; border-radius: 8px; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            .pr-filter-card .or-range { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            body .pr-filter-card .op-chip {
+                position: relative; display: flex; align-items: center; min-width: 0 !important; height: 30px; margin: 0; padding: 0 8px !important;
+                border: 1px solid #D6D8DA; border-radius: 4px; background: #fff; font-size: 12px; color: #8A9198; overflow: hidden;
+            }
+            body .pr-filter-card .or-range .op-chip .or-date { font-size: 12px; }
+            body .pr-filter-card label.op-chip { padding: 0 !important; font-size: 0 !important; }
+            body .pr-filter-card label.op-chip[for="delivery_method"] { grid-column: 1 / -1; }
+            body .pr-filter-card label.op-chip select {
+                field-sizing: fixed; flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 100%;
+                padding: 0 24px 0 8px !important; font-size: 12px !important; color: #14191D;
+                background-position: right 8px center !important; background-size: 9px !important;
+            }
+            body .pr-filter-card label.op-chip::before {
+                position: absolute; left: 1px; top: 1px; bottom: 1px; right: 26px; z-index: 1; display: flex; align-items: center;
+                padding: 0 8px; background: #fff; font-size: 12px; color: #8A9198; pointer-events: none;
+            }
+            body .pr-filter-card label.op-chip[for="payment_method"]::before { content: "Payment Method"; }
+            body .pr-filter-card label.op-chip[for="payment_status"]::before { content: "Payment Status"; }
+            body .pr-filter-card label.op-chip[for="delivery_method"]::before { content: "Delivery Method"; }
+            body .pr-filter-card label.op-chip.op-has-value::before { display: none; }
+            body .pr-filter-card #clear_filters, body .pr-filter-card .pr-mobile-filter {
+                display: flex !important; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 32px; margin: 0; padding: 0 10px;
+                border-radius: 4px; font-size: 12px; text-transform: none;
+            }
+            body .pr-filter-card #clear_filters { border: 1px solid #D6D8DA; background: #fff; color: #14191D; }
+            body .pr-filter-card .pr-mobile-filter { border: 1px solid #14191D; background: #14191D; color: #fff; font-weight: 600; }
+
+            /* list area: search card, count, then one card per payment */
+            body .op-card.rp-list { min-height: 0; margin: 12px 12px 0; padding: 0; background: transparent; }
+            .pr-toolbar { margin: 0 !important; padding-bottom: 0 !important; border-bottom: 0 !important; --bs-gutter-x: 0; --bs-gutter-y: 10px; }
+            .pr-toolbar > [class*="col"] { padding: 0 !important; }
+            .pr-toolbar > .pr-search-col { order: 1 !important; padding: 12px !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            .pr-toolbar > .pr-count-col { order: 2 !important; flex: 0 0 100%; max-width: 100%; }
+            .pr-toolbar .rp-count { font-size: 12px; }
+            .pr-search-col .op-search { max-width: none; }
+            .pr-search-col .op-search i { left: 12px; font-size: 13px; color: #5C656D; }
+            .pr-search-col .op-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #F4F5F6; font-size: 12px; }
+
+            .rp-list .recent_order { overflow: visible !important; padding-top: 8px !important; }
+            body #recent_pending_table { display: block; min-width: 0 !important; }
+            #recent_pending_table > thead { display: none; }
+            #recent_pending_table > tbody { display: block; }
+            body #pending_orders > tr {
+                display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px;
+                margin-bottom: 10px; padding: 12px; border: 0 !important; border-radius: 8px; background-color: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08);
+            }
+            body #pending_orders > tr > td { display: block; width: auto !important; padding: 0 !important; border: 0 !important; font-size: 12px !important; white-space: normal; text-align: right !important; }
+            body #pending_orders > tr > td[colspan] { flex: 1 1 100%; padding: 8px !important; text-align: center !important; }
+            /* top line: checkbox, date, status */
+            #pending_orders > tr > td:nth-child(1) { order: 1; }
+            #pending_orders > tr > td:nth-child(2) { order: 2; flex: 1 1 auto; text-align: left !important; font-size: 14px !important; font-weight: 600 !important; }
+            #pending_orders > tr > td:nth-child(3) { order: 3; }
+            body #pending_orders > tr > td:nth-child(3) span { min-width: 0 !important; padding: 1px 8px !important; font-size: 10px !important; }
+            /* label (left) + value (right) rows */
+            #pending_orders > tr > td:nth-child(n+4):nth-child(-n+11) { order: 4; flex: 0 0 100%; }
+            #pending_orders > tr > td:nth-child(4) { margin-top: 4px; }
+            #pending_orders > tr > td:nth-child(n+4):nth-child(-n+11)::before { float: left; margin-right: 12px; color: #8A9198; }
+            #pending_orders > tr > td:nth-child(4)::before { content: "Order ID"; }
+            #pending_orders > tr > td:nth-child(5)::before { content: "Sales Channel"; }
+            #pending_orders > tr > td:nth-child(6)::before { content: "Payment Method"; }
+            #pending_orders > tr > td:nth-child(7)::before { content: "Sub Total ($)"; }
+            #pending_orders > tr > td:nth-child(8)::before { content: "Shipping Rate (%)"; }
+            #pending_orders > tr > td:nth-child(9)::before { content: "Shipping Fee ($)"; }
+            #pending_orders > tr > td:nth-child(10)::before { content: "Sales Tax Rate (%)"; }
+            #pending_orders > tr > td:nth-child(11)::before { content: "Sales Tax ($)"; }
+            /* Invoice Total, Processing Fee, Paid Amount: three gray boxes */
+            body #pending_orders > tr > td:nth-child(n+12) { order: 5; flex: 1 1 0; min-width: 0; margin-top: 4px; padding: 5px 8px !important; border-radius: 4px; background: #F4F5F6 !important; text-align: left !important; }
+            #pending_orders > tr > td:nth-child(n+12)::before { display: block; font-size: 10px; color: #8A9198; }
+            #pending_orders > tr > td:nth-child(12)::before { content: "Invoice Total ($)"; }
+            #pending_orders > tr > td:nth-child(13)::before { content: "Processing Fee ($)"; }
+            #pending_orders > tr > td:nth-child(14)::before { content: "Paid Amount ($)"; }
+
+            /* footer */
+            .rp-footer { flex-direction: column; gap: 8px; }
+        }
 </style>
 
     @section('topic')
@@ -132,6 +231,12 @@
             </div>
         </div>
     </div> --}}
+
+    {{-- ===== Mobile only: page title + Export (same action as the toolbar button) ===== --}}
+    <div class="pr-mobile-head">
+        <span class="pr-mobile-title">Payment Report</span>
+        <button type="button" class="cm-btn-outline export_report"><i class="fa fa-download"></i> Export</button>
+    </div>
 
     {{-- ===== Summary cards ===== --}}
     <div class="or-stats">
@@ -166,7 +271,7 @@
     </div>
 
     {{-- ===== Filters ===== --}}
-    <div class="op-card op-filters or-gap">
+    <div class="op-card op-filters or-gap pr-filter-card">
         {{-- one date-range picker, shown as two chips: From | To --}}
         <div class="or-range" id="selected-range" title="Select date range">
             <span class="op-chip">From | <span class="or-date" id="range-from">mm/dd/yyyy</span></span>
@@ -206,21 +311,23 @@
         <button type="button" id="clear_filters" class="rp-clear" title="Clear Filters">
             <i class="fa fa-times"></i> Clear Filters
         </button>
+        {{-- mobile only: load the list again with the chosen filters --}}
+        <button type="button" class="pr-mobile-filter" id="pr_mobile_filter"><i class="fa-solid fa-filter me-1"></i>Filter</button>
     </div>
 
     {{-- ===== Payments list ===== --}}
     <div class="op-card rp-list or-gap">
-        <div class="row g-2 align-items-center rp-toolbar">
-            <div class="col-6 col-md-3">
+        <div class="row g-2 align-items-center rp-toolbar pr-toolbar">
+            <div class="col-6 col-md-3 pr-count-col">
                 <span class="rp-count"><span id="payments_count">0 Payments</span><span class="rp-sep">|</span><span id="pr_selected_count">0</span> Selected</span>
             </div>
-            <div class="col-12 col-md-6 order-3 order-md-2">
+            <div class="col-12 col-md-6 order-3 order-md-2 pr-search-col">
                 <div class="op-search">
                     <i class="fa fa-search"></i>
                     <input type="text" name="search_input" id="search_input" placeholder="Order Search">
                 </div>
             </div>
-            <div class="col-6 col-md-3 order-2 order-md-3 text-end">
+            <div class="col-6 col-md-3 order-2 order-md-3 text-end pr-export-col">
                 <button type="button" class="cm-btn-outline export_report"><i class="fa fa-download"></i> Export</button>
             </div>
         </div>
@@ -594,6 +701,20 @@
 
             loadPayments(1);
         });
+
+        // ===== Mobile only (UI) =====
+        // The filter name shows inside an empty filter box, like a placeholder
+        function prMarkFilledFilters() {
+            $('.pr-filter-card label.op-chip').each(function () {
+                var v = $(this).find('select').val();
+                $(this).toggleClass('op-has-value', !!v && v !== 'all');
+            });
+        }
+        $('#payment_status, #payment_method, #delivery_method').on('change', prMarkFilledFilters);
+        $('#clear_filters').on('click', function () { setTimeout(prMarkFilledFilters, 0); });
+        prMarkFilledFilters();
+        // Filter: load the list again with the chosen filters
+        $('#pr_mobile_filter').on('click', function () { loadPayments(1); });
 
         // Export Report
         $('.export_report').on('click', function() {

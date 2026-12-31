@@ -24,6 +24,7 @@ class SalesChannelSubProductRequest extends FormRequest
         return [
             'sub_product_id' => ['required', 'integer'],
             'sales_channel_id' => ['required', 'integer', 'exists:sales_channels,id'],
+            'inventory_type_id' => ['required', 'integer', 'exists:inventory_types,id'],
         ];
     }
 
@@ -39,6 +40,8 @@ class SalesChannelSubProductRequest extends FormRequest
             'sub_product_id.exists' => 'The selected sub product does not exist.',
             'sales_channel_id.required' => 'The sales channel field is required.',
             'sales_channel_id.exists' => 'The selected sales channel does not exist.',
+            'inventory_type_id.required' => 'The inventory type field is required.',
+            'inventory_type_id.exists' => 'The selected inventory type does not exist.',
         ];
     }
 }

@@ -130,6 +130,129 @@
             .op-filters #clear_filters i, .op-filters #clear_filters_btn i, .op-filters .sa-clear i { margin: 0 !important; }
             .op-filters #clear_filters:hover, .op-filters #clear_filters_btn:hover, .op-filters .sa-clear:hover { border-color: #E5484D !important; }
         }
+
+        /* Desktop: mobile-only parts hidden */
+        .io-mobile-head, .io-mobile-filter { display: none; }
+
+        /* =====================================================================
+           MOBILE ONLY (up to 767px) — Figma "Inventory Orders" mobile design.
+           ===================================================================== */
+        @media (max-width: 767.98px) {
+            .io-mobile-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 12px; padding: 16px 0 12px; }
+            .io-mobile-title { font-size: 18px; font-weight: 600; color: #14191D; }
+            .io-mobile-head .green_button { padding: 6px 10px; font-size: 12px; text-transform: none; }
+            .io-toolbar > .io-add-col { display: none !important; }
+            .content-div > .op-card { margin-left: 12px; margin-right: 12px; }
+
+            /* filter card: 2 boxes per row, last box full width, then Clear Filters + Filter */
+            body .io-filter-card { padding: 10px; border-radius: 8px; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            body .io-filter-card .op-filters { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; overflow: visible !important; }
+            body .io-filter-card .op-filters .op-chip {
+                position: relative; display: flex; min-width: 0 !important; height: 30px; margin: 0; padding: 0 !important;
+                border: 1px solid #D6D8DA; border-radius: 4px; background: #fff; font-size: 0 !important; overflow: hidden;
+            }
+            body .io-filter-card .op-filters .op-chip:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
+            body .io-filter-card .op-filters .op-chip input,
+            body .io-filter-card .op-filters .op-chip select {
+                field-sizing: fixed; flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 100%;
+                padding: 0 8px !important; font-size: 12px !important; color: #14191D;
+            }
+            body .io-filter-card .op-filters .op-chip select { padding-right: 24px !important; background-position: right 8px center !important; background-size: 9px !important; }
+            body .io-filter-card .op-filters .op-chip::before {
+                position: absolute; left: 1px; top: 1px; bottom: 1px; right: 26px; z-index: 1; display: flex; align-items: center;
+                padding: 0 8px; background: #fff; font-size: 12px; color: #8A9198; pointer-events: none;
+            }
+            body .io-filter-card .op-chip[for="start_date"]::before { content: "Start Date"; }
+            body .io-filter-card .op-chip[for="end_date"]::before { content: "End Date"; }
+            body .io-filter-card .op-chip[for="type"]::before { content: "Type"; }
+            body .io-filter-card .op-chip[for="inventory_type_id"]::before { content: "Inventory Type"; }
+            body .io-filter-card .op-chip[for="status"]::before { content: "Status"; }
+            body .io-filter-card .op-chip.op-has-value::before { display: none; }
+            body .io-filter-card #clear_filters_container { display: block !important; position: static !important; margin: 0 !important; padding: 0; background: none; }
+            body .io-filter-card #clear_filters_btn, body .io-filter-card .io-mobile-filter {
+                display: flex !important; align-items: center; justify-content: center; width: 100% !important; height: 32px !important; margin: 0 !important; padding: 0 10px !important;
+                border-radius: 4px !important; font-size: 12px !important; font-weight: 400; text-transform: none;
+            }
+            body .io-filter-card #clear_filters_btn { border: 1px solid #D6D8DA !important; background: #fff !important; color: #14191D; }
+            body .io-filter-card #clear_filters_btn .op-clear-text { display: inline !important; }
+            body .io-filter-card #clear_filters_btn i { margin-right: 6px !important; }
+            body .io-filter-card .io-mobile-filter { border: 1px solid #14191D; background: #14191D; color: #fff; font-weight: 600; }
+
+            /* list area: search card, count, then order cards */
+            body .content-div > .op-card.op-list { min-height: 0; margin-top: 12px; padding: 0; background: transparent; }
+            .io-toolbar { margin: 0 !important; padding-bottom: 0 !important; --bs-gutter-x: 0; }
+            .io-toolbar > [class*="col"] { padding: 0 !important; }
+            .io-toolbar > .io-search-col { order: 1 !important; padding: 12px !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            .io-toolbar > .io-count-col { order: 2 !important; flex: 0 0 100%; max-width: 100%; margin-top: 12px; }
+            .io-count { font-size: 12px; }
+            .io-search-col .op-search { width: 100%; }
+            .io-search-col .op-search i { left: 12px; font-size: 13px; color: #5C656D; }
+            .io-search-col .op-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #F4F5F6; font-size: 12px; }
+
+            .op-list .recent_order { overflow: visible !important; margin-top: 8px; }
+            body #inventory_orders_table { display: block; min-width: 0; }
+            #inventory_orders_table > thead { display: none; }
+            #inventory_orders_table > tbody { display: block; }
+            body #inventory_orders_body > tr.main-row {
+                display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+                margin-top: 10px; padding: 12px; border: 0 !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08);
+            }
+            body #inventory_orders_body > tr.main-row.expanded { border-radius: 8px 8px 0 0; }
+            body #inventory_orders_body > tr.main-row:hover > td { background: transparent; }
+            body #inventory_orders_body > tr.main-row > td { display: block; width: auto; padding: 0 !important; font-size: 12px !important; text-align: left !important; }
+            /* top line: order no, status, edit / add-to-stock, arrow */
+            #inventory_orders_body > tr.main-row > td:nth-child(2) { order: 1; flex: 1 1 auto; }
+            #inventory_orders_body > tr.main-row > td:nth-child(2) .text_link { font-size: 15px; }
+            #inventory_orders_body > tr.main-row > td:nth-child(10) { order: 2; }
+            #inventory_orders_body > tr.main-row > td:nth-child(11) { order: 3; }
+            #inventory_orders_body > tr.main-row > td:nth-child(1) { order: 4; margin-left: 4px; }
+            body #inventory_orders_body > tr.main-row > td:nth-child(10) span { min-width: 0 !important; padding: 1px 10px !important; font-size: 10px !important; }
+            #inventory_orders_body .io-icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-left: 4px; padding: 0; border: 1px solid #47D6B6 !important; border-radius: 4px; color: #2fb698; font-size: 12px; }
+            /* label (left) + value (right) rows */
+            #inventory_orders_body > tr.main-row > td:nth-child(n+3):nth-child(-n+9) { flex: 0 0 100%; margin-top: 2px; text-align: right !important; word-break: break-word; }
+            #inventory_orders_body > tr.main-row > td:nth-child(n+3):nth-child(-n+9)::before { float: left; margin-right: 12px; color: #8A9198; }
+            #inventory_orders_body > tr.main-row > td:nth-child(3) { order: 5; margin-top: 8px !important; }
+            #inventory_orders_body > tr.main-row > td:nth-child(3)::before { content: "Date"; }
+            #inventory_orders_body > tr.main-row > td:nth-child(4) { order: 6; }
+            #inventory_orders_body > tr.main-row > td:nth-child(4)::before { content: "Inventory Type"; }
+            #inventory_orders_body > tr.main-row > td:nth-child(5) { order: 7; }
+            #inventory_orders_body > tr.main-row > td:nth-child(5)::before { content: "Type"; }
+            #inventory_orders_body > tr.main-row > td:nth-child(5) .io-pill { padding: 1px 10px; font-size: 11px; }
+            #inventory_orders_body > tr.main-row > td:nth-child(6) { order: 8; }
+            #inventory_orders_body > tr.main-row > td:nth-child(6)::before { content: "EC Order ID"; }
+            #inventory_orders_body > tr.main-row > td:nth-child(9) { order: 9; }
+            #inventory_orders_body > tr.main-row > td:nth-child(9)::before { content: "Items"; }
+            #inventory_orders_body > tr.main-row > td:nth-child(8) { order: 10; }
+            #inventory_orders_body > tr.main-row > td:nth-child(8)::before { content: "Created By"; }
+            #inventory_orders_body > tr.main-row > td:nth-child(7) { order: 11; }
+            #inventory_orders_body > tr.main-row > td:nth-child(7)::before { content: "Description"; }
+            #inventory_orders_body > tr:not(.main-row):not(.expandable-row) { display: block; margin-top: 10px; background: #fff; border-radius: 8px; }
+            #inventory_orders_body > tr:not(.main-row):not(.expandable-row) > td { display: block; padding: 16px !important; }
+
+            /* opened order: one small card per item, inside the same card */
+            body #inventory_orders_body > tr.expandable-row:not([style*="none"]) { display: block !important; }
+            body #inventory_orders_body > tr.expandable-row > td { display: block; padding: 0 12px 12px !important; border-radius: 0 0 8px 8px; background: #fff !important; box-shadow: 0 4px 8px rgba(20, 25, 29, .06); }
+            .io-items, .io-items > tbody { display: block; }
+            .io-items > thead { display: none; }
+            body #inventory_orders_body .io-items > tbody > tr { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 8px; padding: 10px; border: 1px solid #E1E3E5; border-radius: 8px; }
+            body #inventory_orders_body .io-items > tbody > tr > td { display: block; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 11px !important; text-align: right !important; }
+            .io-items > tbody > tr > td:nth-child(1) { display: none !important; }
+            body #inventory_orders_body .io-items > tbody > tr > td:nth-child(2) { flex: 0 0 100%; margin-bottom: 4px; text-align: left !important; font-size: 12px !important; font-weight: 600 !important; }
+            .io-items > tbody > tr > td:nth-child(3), .io-items > tbody > tr > td:nth-child(4), .io-items > tbody > tr > td:nth-child(5) { flex: 0 0 100%; }
+            .io-items > tbody > tr > td:nth-child(3)::before, .io-items > tbody > tr > td:nth-child(4)::before, .io-items > tbody > tr > td:nth-child(5)::before { float: left; margin-right: 12px; color: #8A9198; }
+            .io-items > tbody > tr > td:nth-child(3)::before { content: "Inventory Type"; }
+            .io-items > tbody > tr > td:nth-child(4)::before { content: "Size"; }
+            .io-items > tbody > tr > td:nth-child(5)::before { content: "Color"; }
+            body #inventory_orders_body .io-items > tbody > tr > td:nth-child(n+6) { flex: 1 1 0; min-width: 0; margin-top: 4px; padding: 5px 8px !important; border-radius: 4px; background: #F4F5F6 !important; text-align: left !important; font-size: 12px !important; }
+            .io-items > tbody > tr > td:nth-child(n+6)::before { display: block; font-size: 10px; color: #8A9198; }
+            .io-items > tbody > tr > td:nth-child(6)::before { content: "Quantity"; }
+            .io-items > tbody > tr > td:nth-child(7)::before { content: "Unit Price ($)"; }
+            .io-items > tbody > tr > td:nth-child(8)::before { content: "Total ($)"; }
+
+            /* pagination */
+            .io-pagination { justify-content: center !important; }
+            .io-pagination nav { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        }
     </style>
 
     @section('topic')
@@ -143,8 +266,18 @@
     </a>
     @endsection
 
+    {{-- ===== Mobile only: page title + Add Inventory Order (opens the same popup) ===== --}}
+    <div class="io-mobile-head">
+        <span class="io-mobile-title">Inventory Orders</span>
+        @can('manage inventory orders')
+            <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addInventoryOrderModal">
+                <i class="fa fa-plus"></i> Add Inventory Order
+            </button>
+        @endcan
+    </div>
+
     {{-- ===== Filters ===== --}}
-    <div class="op-card">
+    <div class="op-card io-filter-card">
         <div class="op-filters">
             <label class="op-chip" for="start_date">
                 Start Date | <input type="date" id="start_date" name="start_date" value="{{ request('start_date') }}">
@@ -182,23 +315,25 @@
             <div id="clear_filters_container" style="display: {{ (request('start_date') || request('end_date') || request('type') !== null && request('type') !== '' || request('inventory_type_id') !== null && request('inventory_type_id') !== '' || request('status') !== null && request('status') !== '' || request('search_input') !== null && request('search_input') !== '') ? 'block' : 'none' }};">
                 <span id="clear_filters_btn" title="Clear Filters"><i class="fa-solid fa-xmark me-1"></i><span class="op-clear-text">Clear Filters</span></span>
             </div>
+            {{-- mobile only: runs the same search with the chosen filters --}}
+            <button type="button" class="io-mobile-filter" id="io_mobile_filter"><i class="fa-solid fa-filter me-1"></i>Filter</button>
         </div>
     </div>
 
     {{-- ===== Orders list ===== --}}
     <div class="op-card op-list">
-        <div class="row g-2 align-items-center pb-3">
-            <div class="col-6 col-md-4">
+        <div class="row g-2 align-items-center pb-3 io-toolbar">
+            <div class="col-6 col-md-4 io-count-col">
                 <span class="io-count">{{ $inventoryOrders->total() }} Inventory Orders</span>
             </div>
-            <div class="col-12 col-md-4 order-last order-md-0 d-flex justify-content-center">
+            <div class="col-12 col-md-4 order-last order-md-0 d-flex justify-content-center io-search-col">
                 <div class="op-search">
                     <i class="fa fa-search"></i>
                     <input type="text" id="search_input" name="search_input" placeholder="Inventory Order Search"
                         value="{{ request('search_input') }}" autocomplete="off">
                 </div>
             </div>
-            <div class="col-6 col-md-4 d-flex justify-content-end">
+            <div class="col-6 col-md-4 d-flex justify-content-end io-add-col">
                 @can('manage inventory orders')
                     <button type="button" class="green_button" data-bs-toggle="modal" data-bs-target="#addInventoryOrderModal">
                         <i class="fa fa-plus"></i> Add Inventory Order
@@ -391,6 +526,22 @@
                     clearTimeout(searchTimer);
                     filterOrders();
                 }
+            });
+
+            // ===== Mobile only (UI) =====
+            // The filter name shows inside an empty filter box, like a placeholder
+            function ioMarkFilledFilters() {
+                $('.io-filter-card .op-chip').each(function () {
+                    var v = $(this).find('input, select').val();
+                    $(this).toggleClass('op-has-value', !!v);
+                });
+            }
+            ioMarkFilledFilters();
+            $('#start_date, #end_date, #type, #inventory_type_id, #status').on('change input', ioMarkFilledFilters);
+            // Filter: run the same search with the chosen filters
+            $('#io_mobile_filter').on('click', function () {
+                toggleClearFilters();
+                filterOrders();
             });
 
             $('#clear_filters_btn').on('click', function () {

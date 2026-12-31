@@ -567,53 +567,62 @@ class OrderService
 
     public function getSubProdctIdsBySalesChannel($salesChannel)
     {
-        $subProductIds = $this->sales_channel_sub_product->where('sales_channel_id', $salesChannel)
-                                                            ->where('is_active', 1)
-                                                            ->pluck('sub_product_id')
-                                                            ->toArray();
-        return $subProductIds;
+        return SalesChannelSubProduct::getAllowedForSalesChannel((int) $salesChannel)['sub_product_ids'];
     }
 
     public function getAvailableSubProductsBySalesChannel($salesChannel)
     {
-        $subProductIds = $this->getSubProdctIdsBySalesChannel($salesChannel);
-        $availableSubProductIds = $this->master_stock->whereIn('sub_product_id', $subProductIds)
-                                                        ->where('is_active', 1)
-                                                        ->where('stock_qty', '>', 0)
-                                                        ->pluck('sub_product_id')
-                                                        ->toArray();
-        return $availableSubProductIds;
+        return SalesChannelSubProduct::getInStockForSalesChannel((int) $salesChannel, true)['sub_product_ids'];
     }
 
-    public function getAvailableSizeIdsBySubProductId($subProductId)
+    public function getAvailableSizeIdsBySubProductId($subProductId, $salesChannel = null)
     {
-       $availableSizeIds = $this->master_stock->where('sub_product_id', $subProductId)
-                                                        ->where('is_active', 1)
-                                                        ->where('stock_qty', '>', 0)
-                                                        ->pluck('size_id')
-                                                        ->toArray();
-        return $availableSizeIds;
+        $query = $this->master_stock->where('sub_product_id', $subProductId)
+            ->where('is_active', 1)
+            ->where('stock_qty', '>', 0);
+
+        if ($salesChannel !== null && $salesChannel !== '') {
+            $allowed = SalesChannelSubProduct::getAllowedForSalesChannel((int) $salesChannel, (int) $subProductId);
+            $query->whereIn('inventory_type_id', $allowed['inventory_type_ids']);
+        }
+
+        return $query->pluck('size_id')
+            ->unique()
+            ->values()
+            ->toArray();
     }
 
-    public function getAvailableColorIdsBySubProductAndSizeId($subProductId, $sizeId)
+    public function getAvailableColorIdsBySubProductAndSizeId($subProductId, $sizeId, $salesChannel = null)
     {
-       $availableSizeIds = $this->master_stock->where('sub_product_id', $subProductId)
-                                                        ->where('size_id', $sizeId)
-                                                        ->where('is_active', 1)
-                                                        ->where('stock_qty', '>', 0)
-                                                        ->pluck('color_master_id')
-                                                        ->toArray();
-        return $availableSizeIds;
+        $query = $this->master_stock->where('sub_product_id', $subProductId)
+            ->where('size_id', $sizeId)
+            ->where('is_active', 1)
+            ->where('stock_qty', '>', 0);
+
+        if ($salesChannel !== null && $salesChannel !== '') {
+            $allowed = SalesChannelSubProduct::getAllowedForSalesChannel((int) $salesChannel, (int) $subProductId);
+            $query->whereIn('inventory_type_id', $allowed['inventory_type_ids']);
+        }
+
+        return $query->pluck('color_master_id')
+            ->unique()
+            ->values()
+            ->toArray();
     }
 
-    public function getAvailableQty($subProductId, $sizeId, $colorId)
+    public function getAvailableQty($subProductId, $sizeId, $colorId, $salesChannel = null)
     {
-        $availableQty = $this->master_stock->where('sub_product_id', $subProductId)
-                                                        ->where('size_id', $sizeId)
-                                                        ->where('color_master_id', $colorId)
-                                                        ->where('is_active', 1)
-                                                        ->sum('stock_qty');
-        return $availableQty;
+        $query = $this->master_stock->where('sub_product_id', $subProductId)
+            ->where('size_id', $sizeId)
+            ->where('color_master_id', $colorId)
+            ->where('is_active', 1);
+
+        if ($salesChannel !== null && $salesChannel !== '') {
+            $allowed = SalesChannelSubProduct::getAllowedForSalesChannel((int) $salesChannel, (int) $subProductId);
+            $query->whereIn('inventory_type_id', $allowed['inventory_type_ids']);
+        }
+
+        return $query->sum('stock_qty');
     }
 
     public function getProduct($salesChannel, $request)
@@ -669,9 +678,9 @@ class OrderService
             return $subProducts;
     }
 
-    public function getSizes($subProductId, $request)
+    public function getSizes($subProductId, $request, $salesChannel = null)
     {
-        $availableSizeIds = $this->getAvailableSizeIdsBySubProductId($subProductId);
+        $availableSizeIds = $this->getAvailableSizeIdsBySubProductId($subProductId, $salesChannel);
         $search = $request->get('search', '');
         $query = $this->size;
 
@@ -695,9 +704,9 @@ class OrderService
         return $sizes;
     }
 
-    public function getColors($subProductId, $sizeId, $request)
+    public function getColors($subProductId, $sizeId, $request, $salesChannel = null)
     {
-        $availableColorIds = $this->getAvailableColorIdsBySubProductAndSizeId($subProductId, $sizeId);
+        $availableColorIds = $this->getAvailableColorIdsBySubProductAndSizeId($subProductId, $sizeId, $salesChannel);
         $search = $request->get('search', '');
         $query = $this->color_master->whereIn('id', $availableColorIds);
 

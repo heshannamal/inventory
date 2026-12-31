@@ -34,23 +34,24 @@ class PosOrderReturnController extends Controller
             ->all();
 
         // Load available POS sub-products for quick exchange product selection
-        $allowedSubProductIds = SalesChannelSubProduct::where('sales_channel_id', DailyBalanceService::getPosSalesChannelId())
-            ->where('is_active', 1)
-            ->whereHas('masterStock', function ($query) {
-                $query->where('stock_qty', '>', 0);
-            })
-            ->pluck('sub_product_id')
-            ->toArray();
+        $allowed = SalesChannelSubProduct::getInStockForSalesChannel(DailyBalanceService::getPosSalesChannelId());
+        $allowedSubProductIds = $allowed['sub_product_ids'];
+        $allowedInventoryTypeIds = $allowed['inventory_type_ids'];
+        $inventoryTypesBySubProduct = $allowed['inventory_types_by_sub_product'];
 
         $subProducts = SubProductDbModel::with([
             'productDetails',
-            'masterStock' => function ($q) {
-                $q->where('stock_qty', '>', 0)->with(['size', 'color']);
+            'masterStock' => function ($q) use ($allowedInventoryTypeIds) {
+                $q->whereIn('inventory_type_id', $allowedInventoryTypeIds)
+                    ->where('stock_qty', '>', 0)
+                    ->with(['size', 'color']);
             },
         ])
             ->where('active', 1)
             ->whereIn('id', $allowedSubProductIds)
             ->get();
+
+        SalesChannelSubProduct::filterLoadedMasterStocks($subProducts, $inventoryTypesBySubProduct);
 
         $exchangeCatalog = $subProducts->map(function ($sub) {
             $stocks = $sub->masterStock->map(function ($st) {

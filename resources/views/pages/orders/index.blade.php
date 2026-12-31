@@ -81,7 +81,124 @@
         /* phones: 2 per row, then 1 per row */
         @media (max-width: 767.98px) { .op-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 479.98px) { .op-filters { grid-template-columns: 1fr; } .op-filters #clear_filters { justify-self: stretch; } }
+
+        /* Desktop: mobile-only parts stay hidden */
+        .op-mobile-head, .op-mobile-filter { display: none; }
+
+        /* =====================================================================
+           MOBILE ONLY (up to 767px) 
+           ===================================================================== */
+        @media (max-width: 767.98px) {
+            /* page side space (the mobile layout removes the page padding) */
+            .op-mobile-head, .content-div > .op-card.op-filters, .content-div > .op-card.op-list { margin-left: 12px; margin-right: 12px; }
+
+            /* title + Create Order */
+            .op-mobile-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 0 12px; }
+            .op-mobile-title { font-size: 18px; font-weight: 600; color: #14191D; }
+            body .op-mobile-head .op-mobile-create { padding: 6px 12px !important; border-radius: 4px !important; font-size: 12px !important; text-transform: none; }
+            body .op-btn-col .op-desktop-create { display: none !important; }
+
+            /* filter card: 2 boxes per row, name shown inside the empty box */
+            .op-card.op-filters { padding: 10px; border-radius: 8px; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            .op-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+            .op-field { position: relative; }
+            .op-field > label {
+                position: absolute; left: 1px; top: 1px; bottom: 1px; right: 26px; z-index: 1;
+                display: flex; align-items: center; padding: 0 8px; border-radius: 4px 0 0 4px;
+                background: #fff; font-size: 12px; font-weight: 400; color: #8A9198; pointer-events: none;
+            }
+            .op-field.op-has-value > label { display: none; }
+            .op-field input, .op-field select { height: 30px; padding: 0 8px; border-radius: 4px; font-size: 12px; }
+            .op-field select { padding-right: 24px; background-position: right 8px center; }
+            .op-filters #clear_filters, .op-filters .op-mobile-filter {
+                grid-column: auto !important; justify-self: stretch !important; width: 100%;
+                display: inline-flex; align-items: center; justify-content: center; height: 32px; border-radius: 4px !important;
+                font-size: 12px !important; text-transform: none !important;
+            }
+            .op-filters #clear_filters { color: #14191D !important; }
+            .op-filters .op-mobile-filter { margin: 0; padding: 0 12px; border: 1px solid #14191D; background: #14191D; color: #fff; font-weight: 600; }
+
+            /* list area: no white box; search sits in its own card */
+            .content-div > .op-card.op-list { margin-top: 12px; padding: 0; background: transparent; min-height: 0; }
+            .op-toolbar { margin: 0 !important; padding-bottom: 0 !important; --bs-gutter-x: 0; }
+            .op-toolbar > [class*="col"] { padding: 0 !important; }
+            .op-toolbar > .op-search-col { order: 1 !important; padding: 12px !important; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            .op-count-col { order: 2 !important; flex: 0 0 100%; max-width: 100%; margin-top: 12px; }
+            .op-count-col .orders_count { font-size: 12px !important; color: #5C656D !important; }
+            .op-btn-col { order: 3 !important; flex: 0 0 100%; max-width: 100%; justify-content: flex-start !important; }
+            .op-btn-col:not(:has(button:not([style*="display: none"]))) { display: none !important; }
+            .op-search { width: 100%; }
+            .op-search i { left: 12px; font-size: 13px; color: #5C656D; }
+            .op-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #F4F5F6; font-size: 12px; }
+
+            /* orders: table becomes one card per order */
+            .op-list .recent_order { overflow: visible !important; margin-top: 8px; }
+            .op-table, .op-table tbody { display: block; width: 100%; }
+            .op-table thead { display: none; }
+            #orders_table_body > tr {
+                display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+                margin-bottom: 10px; padding: 12px; border: 0 !important; border-radius: 8px;
+                background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08);
+            }
+            body #orders_table_body > tr > td { display: block; width: auto !important; padding: 0 !important; border: 0 !important; background: none !important; font-size: 12px !important; white-space: normal; text-align: left !important; }
+            body #orders_table_body > tr > td[colspan] { flex: 1 1 100%; padding: 8px !important; text-align: center !important; }
+            /* order cell and customer cell are split into their own rows */
+            #orders_table_body > tr > td:nth-child(2), #orders_table_body > tr > td:nth-child(3) { display: contents; }
+
+            #orders_table_body > tr > td:nth-child(1) { order: 1; }
+            #orders_table_body > tr > td:nth-child(1) input { display: block; }
+            #orders_table_body > tr > td:nth-child(2) > a { order: 2; flex: 1 1 auto; font-size: 14px; }
+            #orders_table_body > tr > td:nth-child(6) { order: 3; }
+            #orders_table_body > tr > td:nth-child(7) { order: 4; }
+            body #orders_table_body > tr > td:nth-child(6) span, body #orders_table_body > tr > td:nth-child(7) span, body #orders_table_body > tr > td:nth-child(9) span { min-width: 0 !important; padding: 1px 8px !important; font-size: 10px !important; }
+
+            /* label (left) + value (right) rows */
+            #orders_table_body > tr > td:nth-child(2) > .cell-sub,
+            #orders_table_body > tr > td:nth-child(3) > div,
+            #orders_table_body > tr > td:nth-child(8),
+            #orders_table_body > tr > td:nth-child(9) {
+                flex: 0 0 100%; display: flex !important; justify-content: space-between; align-items: center; gap: 10px;
+                margin: 0; font-size: 12px; color: #14191D !important; text-align: right !important; word-break: break-all;
+            }
+            #orders_table_body > tr > td:nth-child(2) > .cell-sub::before,
+            #orders_table_body > tr > td:nth-child(3) > div::before,
+            #orders_table_body > tr > td:nth-child(8)::before,
+            #orders_table_body > tr > td:nth-child(9)::before { flex: 0 0 auto; color: #5C656D; text-align: left; word-break: normal; }
+            #orders_table_body > tr > td:nth-child(2) > .cell-sub { order: 5; }
+            #orders_table_body > tr > td:nth-child(2) > .cell-sub::before { content: "Date"; }
+            #orders_table_body > tr > td:nth-child(3) > div:nth-child(2) { order: 6; }
+            #orders_table_body > tr > td:nth-child(3) > div:nth-child(2)::before { content: "Sales Channel"; }
+            #orders_table_body > tr > td:nth-child(3) > div:nth-child(1) { order: 7; }
+            #orders_table_body > tr > td:nth-child(3) > div:nth-child(1)::before { content: "Customer"; }
+            #orders_table_body > tr > td:nth-child(8) { order: 8; }
+            #orders_table_body > tr > td:nth-child(8)::before { content: "Delivery Method"; }
+            #orders_table_body > tr > td:nth-child(9) { order: 9; }
+            #orders_table_body > tr > td:nth-child(9)::before { content: "Shipment"; }
+
+            /* Total Amount + Item Quantity: two gray boxes */
+            #orders_table_body > tr > td:nth-child(4) { order: 10; }
+            #orders_table_body > tr > td:nth-child(5) { order: 11; }
+            body #orders_table_body > tr > td:nth-child(4),
+            body #orders_table_body > tr > td:nth-child(5) { flex: 1 1 0; min-width: 0; margin-top: 4px; padding: 6px 8px !important; border-radius: 4px; background: #F4F5F6 !important; color: #14191D !important; }
+            #orders_table_body > tr > td:nth-child(4)::before,
+            #orders_table_body > tr > td:nth-child(5)::before { display: block; margin-bottom: 2px; font-size: 11px; color: #5C656D; }
+            #orders_table_body > tr > td:nth-child(4)::before { content: "Total Amount ($)"; }
+            #orders_table_body > tr > td:nth-child(5)::before { content: "Item Quantity"; }
+
+            #pagination_container { justify-content: center !important; }
+        }
     </style>
+
+    {{-- ===== Mobile only: page title + Create Order (opens the same popup) ===== --}}
+    <div class="op-mobile-head">
+        <span class="op-mobile-title">Orders</span>
+        @can('manage orders')
+            <button type="button" class="green_button op-btn op-mobile-create" data-bs-toggle="modal"
+                data-bs-target="#createOrderModal">
+                <i class="fa fa-plus"></i> Create Order
+            </button>
+        @endcan
+    </div>
 
     {{-- ===== Filters: label on top, field below ===== --}}
     <div class="op-card op-filters">
@@ -134,23 +251,27 @@
             class="btn btn-link link_btn text-dark text-uppercase fw-bold text-decoration-none">
             <i class="fa-solid fa-xmark me-1"></i><span class="op-clear-text">Clear Filters</span>
         </button>
+        {{-- mobile only: runs the same order search with the chosen filters --}}
+        <button type="button" id="op_mobile_filter" class="op-mobile-filter">
+            <i class="fa-solid fa-filter me-1"></i>Filter
+        </button>
     </div>
 
     {{-- ===== Orders list ===== --}}
     <div class="op-card op-list">
-        <div class="row g-2 align-items-center pb-3">
-            <div class="col-6 col-md-4">
+        <div class="row g-2 align-items-center pb-3 op-toolbar">
+            <div class="col-6 col-md-4 op-count-col">
                 <span class="orders_count text-secondary" style="font-size: 15px;">0 Orders</span>
             </div>
 
-            <div class="col-12 col-md-4 order-last order-md-0 d-flex justify-content-center">
+            <div class="col-12 col-md-4 order-last order-md-0 d-flex justify-content-center op-search-col">
                 <div class="op-search">
                     <i class="fa fa-search"></i>
                     <input type="text" id="search_input" placeholder="Order Search" autocomplete="off">
                 </div>
             </div>
 
-            <div class="col-6 col-md-4 d-flex justify-content-end flex-wrap gap-2">
+            <div class="col-6 col-md-4 d-flex justify-content-end flex-wrap gap-2 op-btn-col">
                 @can('manage orders')
                     <button type="button" id="btn_create_shipment" class="shipping_label_button op-btn create_shipment_btn text-uppercase"
                         style="display: none;">
@@ -159,7 +280,7 @@
                     {{-- <button type="button" id="btn_export_shippo_csv" class="gray_button export_shippo_csv_btn" style="display: none;">
                         <i class="fa fa-download"></i> Export Shippo <span class="checked_order_count">(0)</span>
                     </button> --}}
-                    <button type="button" class="green_button op-btn text-uppercase" data-bs-toggle="modal"
+                    <button type="button" class="green_button op-btn text-uppercase op-desktop-create" data-bs-toggle="modal"
                         data-bs-target="#createOrderModal">
                         <i class="fa fa-plus"></i> Create Order
                     </button>
@@ -568,6 +689,18 @@
                 $('#search_input').val('');
                 loadOrders(1);
             });
+
+            // Mobile only (UI): the field name shows inside an empty filter box, like a placeholder
+            function markFilledFilters() {
+                $('.op-filters .op-field').each(function () {
+                    var v = $(this).find('input, select').val();
+                    $(this).toggleClass('op-has-value', !!v && v !== 'all');
+                });
+            }
+            $('#start_date, #end_date, #payment_status, #sales_channel, #status, #delivery_method').on('change input', markFilledFilters);
+            $('#clear_filters').on('click', function () { setTimeout(markFilledFilters, 0); });
+            $('#op_mobile_filter').on('click', function () { loadOrders(1); });
+            markFilledFilters();
 
             // Initial load
             loadOrders(1);

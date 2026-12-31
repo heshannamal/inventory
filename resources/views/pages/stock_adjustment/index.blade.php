@@ -355,6 +355,83 @@
             .op-filters #clear_filters i, .op-filters #clear_filters_btn i, .op-filters .sa-clear i { margin: 0 !important; }
             .op-filters #clear_filters:hover, .op-filters #clear_filters_btn:hover, .op-filters .sa-clear:hover { border-color: #E5484D !important; }
         }
+
+        /* Desktop: mobile-only parts hidden */
+        .sa-mobile-head, .sa-mobile-filter { display: none; }
+
+        /* =====================================================================
+           MOBILE ONLY (up to 767px) — Figma "Stock Adjustment" mobile design.
+           ===================================================================== */
+        @media (max-width: 767.98px) {
+            .sa-mobile-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 12px; padding: 16px 0 12px; }
+            .sa-mobile-title { font-size: 18px; font-weight: 600; color: #14191D; }
+            .sa-mobile-head .green_button { padding: 6px 12px; font-size: 12px; text-transform: none !important; }
+            .sa-toolbar > .sa-add-col, .sa-toolbar > .sa-empty-col { display: none !important; }
+            .content-div > .op-card { margin-left: 12px; margin-right: 12px; }
+
+            /* filter card: 2 date boxes, inventory type full width, then Clear Filters + Filter */
+            body .sa-filter-card { padding: 10px; border-radius: 8px; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            body .sa-filter-card .op-filters { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; overflow: visible !important; }
+            body .sa-filter-card .op-filters .op-chip {
+                position: relative; display: flex; min-width: 0 !important; height: 30px; margin: 0; padding: 0 !important;
+                border: 1px solid #D6D8DA; border-radius: 4px; background: #fff; font-size: 0 !important; overflow: hidden;
+            }
+            body .sa-filter-card .op-filters .op-chip[for="filter_inventory_type_id"] { grid-column: 1 / -1; }
+            body .sa-filter-card .op-filters .op-chip input,
+            body .sa-filter-card .op-filters .op-chip select {
+                field-sizing: fixed; flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 100%;
+                padding: 0 8px !important; font-size: 12px !important; color: #14191D;
+            }
+            body .sa-filter-card .op-filters .op-chip select { padding-right: 24px !important; background-position: right 8px center !important; background-size: 9px !important; }
+            body .sa-filter-card .op-filters .op-chip::before {
+                position: absolute; left: 1px; top: 1px; bottom: 1px; right: 26px; z-index: 1; display: flex; align-items: center;
+                padding: 0 8px; background: #fff; font-size: 12px; color: #8A9198; pointer-events: none;
+            }
+            body .sa-filter-card .op-chip[for="start_date"]::before { content: "Start Date"; }
+            body .sa-filter-card .op-chip[for="end_date"]::before { content: "End Date"; }
+            body .sa-filter-card .op-chip[for="filter_inventory_type_id"]::before { content: "Inventory Type"; }
+            body .sa-filter-card .op-chip.op-has-value::before { display: none; }
+            body .sa-filter-card .op-filters .sa-clear, body .sa-filter-card .sa-mobile-filter {
+                display: flex !important; align-items: center; justify-content: center; width: 100% !important; height: 32px !important; margin: 0 !important; padding: 0 10px !important;
+                position: static !important; border-radius: 4px !important; font-size: 12px !important; font-weight: 400; text-transform: none;
+            }
+            body .sa-filter-card .op-filters .sa-clear { border: 1px solid #D6D8DA !important; background: #fff !important; color: #14191D; }
+            body .sa-filter-card .op-filters .sa-clear .op-clear-text { display: inline !important; }
+            body .sa-filter-card .op-filters .sa-clear i { margin-right: 6px !important; }
+            body .sa-filter-card .sa-mobile-filter { border: 1px solid #14191D; background: #14191D; color: #fff; font-weight: 600; }
+
+            /* list area: search card, then one card per adjustment */
+            body .content-div > .op-card.op-list { min-height: 0; margin-top: 12px; padding: 0; background: transparent; }
+            .sa-toolbar { margin: 0 !important; padding-bottom: 0 !important; --bs-gutter-x: 0; }
+            .sa-toolbar > [class*="col"] { padding: 0 !important; }
+            .sa-toolbar > .sa-search-col { padding: 12px !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            .sa-search-col .op-search { width: 100%; }
+            .sa-search-col .op-search i { left: 12px; font-size: 13px; color: #5C656D; }
+            .sa-search-col .op-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #F4F5F6; font-size: 12px; }
+
+            .op-list .recent_order { overflow: visible !important; margin-top: 12px; }
+            body #adj-table { display: block; min-width: 0; }
+            #adj-table > thead { display: none; }
+            #adj-table > tbody { display: block; }
+            body #adj-table-body > tr { display: block; margin-bottom: 10px; padding: 10px 12px; border: 0 !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            body #adj-table-body > tr > td { display: block; max-width: none !important; padding: 3px 0 !important; border: 0 !important; font-size: 12px !important; text-align: right; word-break: break-word; }
+            body #adj-table-body > tr > td[colspan] { text-align: center; }
+            #adj-table-body > tr > td:not([colspan])::before { float: left; margin-right: 12px; color: #8A9198; text-align: left; }
+            #adj-table-body > tr > td:nth-child(1)::before { content: "Date"; }
+            #adj-table-body > tr > td:nth-child(2)::before { content: "Product Name"; }
+            #adj-table-body > tr > td:nth-child(3)::before { content: "Inventory Type"; }
+            #adj-table-body > tr > td:nth-child(4)::before { content: "Size"; }
+            #adj-table-body > tr > td:nth-child(5)::before { content: "Color"; }
+            #adj-table-body > tr > td:nth-child(6)::before { content: "Qty Adjust"; }
+            #adj-table-body > tr > td:nth-child(7)::before { content: "Reason"; }
+            #adj-table-body > tr > td:nth-child(8)::before { content: "Adjusted By"; }
+            body #adj-table-body > tr > td:nth-child(6) { padding-right: 0 !important; }
+            #adj-table-body > tr > td:nth-child(6) span { display: inline; min-width: 0 !important; padding: 0 !important; text-align: right !important; }
+
+            /* pagination */
+            #adj-pagination-container { flex-direction: column; gap: 8px; }
+            #adj-pagination-controls { flex-wrap: wrap; justify-content: center; }
+        }
     </style>
 
     @section('back')
@@ -363,8 +440,18 @@
     </a>
     @endsection
 
+    {{-- ===== Mobile only: page title + Adjust Stock (same action as the toolbar button) ===== --}}
+    <div class="sa-mobile-head">
+        <span class="sa-mobile-title">Stock Adjustment</span>
+        @can('manage stock adjustment')
+            <button class="green_button" id="btn-open-create-modal-mobile" type="button">
+                <i class="fa-solid fa-sliders"></i> Adjust Stock
+            </button>
+        @endcan
+    </div>
+
     {{-- ===== Filters ===== --}}
-    <div class="op-card">
+    <div class="op-card sa-filter-card">
         <div class="op-filters">
             <label class="op-chip" for="start_date">Start Date | <input type="date" id="start_date" name="start_date"></label>
             <label class="op-chip" for="end_date">End Date | <input type="date" id="end_date" name="end_date"></label>
@@ -378,20 +465,22 @@
                 </select>
             </label>
             <button type="button" class="sa-clear" id="sa_clear_filters" title="Clear Filters"><i class="fa-solid fa-xmark me-1"></i><span class="op-clear-text">Clear Filters</span></button>
+            {{-- mobile only: load the list again with the chosen filters --}}
+            <button type="button" class="sa-mobile-filter" id="sa_mobile_filter"><i class="fa-solid fa-filter me-1"></i>Filter</button>
         </div>
     </div>
 
     {{-- ===== Adjustments list ===== --}}
     <div class="op-card op-list">
-        <div class="row g-2 align-items-center pb-3">
-            <div class="col-12 col-md-4"></div>
-            <div class="col-12 col-md-4 d-flex justify-content-center">
+        <div class="row g-2 align-items-center pb-3 sa-toolbar">
+            <div class="col-12 col-md-4 sa-empty-col"></div>
+            <div class="col-12 col-md-4 d-flex justify-content-center sa-search-col">
                 <div class="op-search">
                     <i class="fa fa-search"></i>
                     <input type="text" id="search_input" placeholder="Search by Product Name" autocomplete="off">
                 </div>
             </div>
-            <div class="col-12 col-md-4 d-flex justify-content-md-end">
+            <div class="col-12 col-md-4 d-flex justify-content-md-end sa-add-col">
                 @can('manage stock adjustment')
                     <button class="green_button sa-main-btn mobile-btn-12" id="btn-open-create-modal" type="button">
                         <i class="fa-solid fa-sliders"></i> Adjust Stock
@@ -1144,6 +1233,25 @@
             $('#sa_clear_filters').on('click', function () {
                 $('#start_date, #end_date, #filter_inventory_type_id, #search_input').val('');
                 $('#filter_inventory_type_id').trigger('change');
+            });
+
+            // ===== Mobile only (UI) =====
+            // The filter name shows inside an empty filter box, like a placeholder
+            function saMarkFilledFilters() {
+                $('.sa-filter-card .op-chip').each(function () {
+                    var v = $(this).find('input, select').val();
+                    $(this).toggleClass('op-has-value', !!v);
+                });
+            }
+            $('#start_date, #end_date, #filter_inventory_type_id').on('change input', saMarkFilledFilters);
+            saMarkFilledFilters();
+            // Filter: reuse the page's own change handler to reload the list
+            $('#sa_mobile_filter').on('click', function () {
+                $('#filter_inventory_type_id').trigger('change');
+            });
+            // Adjust Stock in the mobile title row does the same as the toolbar button
+            $('#btn-open-create-modal-mobile').on('click', function () {
+                $('#btn-open-create-modal').trigger('click');
             });
         });
     </script>

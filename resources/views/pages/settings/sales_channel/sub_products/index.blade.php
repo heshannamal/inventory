@@ -174,8 +174,9 @@
         <table class="table align-items-center rp-table" id="recent_pending_table" style="min-width: 100%;">
             <thead>
                 <tr>
-                    <th scope="col" class="table_header_text" style="width: 25%;">Sub Product No</th>
+                    <th scope="col" class="table_header_text" style="width: 22%;">Sub Product No</th>
                     <th scope="col" class="table_header_text">Product Name</th>
+                    <th scope="col" class="table_header_text" style="width: 22%;">Inventory Type</th>
                     @if (Gate::check('edit sales channel sub product') || Gate::check('delete sales channel sub product'))
                     <th scope="col" class="table_header_text" style="width: 110px; text-align: center;">Actions</th>
                     @endif
@@ -190,6 +191,7 @@
                     <tr class="ug-row" style="border-bottom: 1px solid #ECEDEE;">
                         <td scope="col" class="table_body_text_2">{{ $subProduct ? $subProduct->sub_product_no : 'N/A' }}</td>
                         <td scope="col" class="table_body_text_2">{{ $subProduct ? ($subProduct->product_name ?? 'N/A') : 'N/A' }}</td>
+                        <td scope="col" class="table_body_text_2">{{ $subProductItem->inventoryType ? $subProductItem->inventoryType->name : 'N/A' }}</td>
                         {{-- <td scope="col" class="table_body_text_2">
                             <input type="checkbox" class="togelcheck changeStatus" data-id="{{ $subProductItem->id }}"{{ $subProductItem->is_active == 1 ? 'checked' : '' }} />
                         </td> --}}
@@ -210,7 +212,7 @@
                     </tr>
                 @endforeach
                 <tr id="sub_products_no_match" style="display: none;">
-                    <td colspan="3" class="table_body_text_2 text-center p-3">No sub products found</td>
+                    <td colspan="4" class="table_body_text_2 text-center p-3">No sub products found</td>
                 </tr>
             </tbody>
         </table>
@@ -258,6 +260,7 @@
             data: function (params) {
                 return {
                     search: params.term,
+                    inventory_type_id: $('#inventory_type_id').val(),
                     page: params.page || 1
                 };
             },
@@ -266,9 +269,13 @@
                     results: data.results
                 };
             },
-            cache: true
+            cache: false
         },
         minimumInputLength: 0
+    });
+
+    $('#inventory_type_id').on('change', function () {
+        $('#sub_product_id').val(null).trigger('change');
     });
 
     $('body').on('change', '.changeStatus', function(){
@@ -318,6 +325,8 @@
                     // Set sub product in edit modal (read-only display)
                     $('#edit_sub_product_display').text(response.data.sub_product_name + ' (' + response.data.sub_product_no + ')');
                     $('#edit_sub_product_id').val(response.data.sub_product_id);
+                    $('#edit_inventory_type_display').text(response.data.inventory_type_name || 'N/A');
+                    $('#edit_inventory_type_id').val(response.data.inventory_type_id || '');
 
                     // Set status
                     $('#edit_is_active').prop('checked', response.data.is_active == 1);

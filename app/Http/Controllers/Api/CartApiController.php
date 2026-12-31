@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Cart;
 use App\Models\ColorMaster;
 use App\Models\MasterStock;
+use App\Models\SalesChannelSubProduct;
 use App\Models\Size;
 use App\Models\SubProduct;
 use domain\Facades\ProductMasterFacade\ProductMasterFacade;
@@ -50,18 +51,9 @@ class CartApiController extends Controller
             $userId = $request->header('x-user-id');
         }
 
-        $stockQuery = MasterStock::where('sub_product_id', $request->product_id)
-            ->where('size_id', $request->size_id);
+        $stockInfo = $this->getAvailableStockForRequest($request, (int) $request->product_id, $request->size_id, $request->filled('color_id') ? $request->color_id : null);
 
-        if($request->filled('color_id')){
-            $stockQuery->where('color_master_id', $request->color_id);
-        } else {
-            $stockQuery->whereNull('color_master_id');
-        }
-
-        $stock = $stockQuery->first();
-
-        if(!$stock){
+        if(!$stockInfo['exists']){
             return response()->json([
                 'success' => false,
                 'message' => 'Stock not found for selected options'
@@ -69,7 +61,7 @@ class CartApiController extends Controller
         }
 
         // ❗ Check available qty
-        if($stock->stock_qty < $request->quantity){
+        if($stockInfo['stock_qty'] < $request->quantity){
             return response()->json([
                 'success' => false,
                 'message' => 'Insufficient stock'
@@ -134,19 +126,10 @@ class CartApiController extends Controller
                 ], 404);
             }
 
-            // 🔹 Fetch real stock from master_stocks
-            $stockQuery = MasterStock::where('sub_product_id', $request->product_id)
-                ->where('size_id', $request->size_id);
+            // 🔹 Fetch real stock from master_stocks scoped by sales channel's allowed inventory types
+            $stockInfo = $this->getAvailableStockForRequest($request, (int) $request->product_id, $request->size_id, $request->color_id ?: null);
 
-            if($request->color_id){
-                $stockQuery->where('color_master_id', $request->color_id);
-            } else {
-                $stockQuery->whereNull('color_master_id');
-            }
-
-            $stock = $stockQuery->first();
-
-            if(!$stock){
+            if(!$stockInfo['exists']){
                 return response()->json([
                     'success' => false,
                     'message' => 'Stock not found for selected options'
@@ -154,7 +137,7 @@ class CartApiController extends Controller
             }
 
             // ❗ Check available qty
-            if($stock->stock_qty < $request->quantity){
+            if($stockInfo['stock_qty'] < $request->quantity){
                 return response()->json([
                     'success' => false,
                     'message' => 'Insufficient stock'
@@ -221,19 +204,10 @@ class CartApiController extends Controller
             $newQty = intval($request->quantity);
             $oldQty = $cartItem->quantity;
 
-            // 🔹 Fetch real stock from master_stocks
-            $stockQuery = MasterStock::where('sub_product_id', $cartItem->sub_product_id)
-                ->where('size_id', $cartItem->size_id);
+            // 🔹 Fetch real stock from master_stocks scoped by sales channel's allowed inventory types
+            $stockInfo = $this->getAvailableStockForRequest($request, (int) $cartItem->sub_product_id, $cartItem->size_id, $cartItem->color_id ?: null);
 
-            if($cartItem->color_id){
-                $stockQuery->where('color_master_id', $cartItem->color_id);
-            } else {
-                $stockQuery->whereNull('color_master_id');
-            }
-
-            $stock = $stockQuery->first();
-
-            if(!$stock){
+            if(!$stockInfo['exists']){
                 return response()->json([
                     'status' => false,
                     'message' => 'Stock not found'
@@ -243,11 +217,11 @@ class CartApiController extends Controller
             $qtyDiff = $newQty - $oldQty;
 
             // 🔹 Check availability
-            if($qtyDiff > 0 && $newQty > $stock->stock_qty){
+            if($qtyDiff > 0 && $newQty > $stockInfo['stock_qty']){
                 return response()->json([
                     'status' => false,
-                    'message' => $stock->stock_qty > 0
-                        ? 'Insufficient stock. Max available: '.$stock->stock_qty
+                    'message' => $stockInfo['stock_qty'] > 0
+                        ? 'Insufficient stock. Max available: '.$stockInfo['stock_qty']
                         : 'Out of stock'
                 ], 400);
             }
@@ -295,7 +269,7 @@ class CartApiController extends Controller
                 $productIds = $cartItems->pluck('sub_product_id')->unique()->toArray();
                 $products = SubProduct::whereIn('id', $productIds)->get()->keyBy('id');
 
-                $cartProducts = $cartItems->map(function ($cartItem) use ($products, $inventoryTypeId) {
+                $cartProducts = $cartItems->map(function ($cartItem) use ($products, $inventoryTypeId, $request) {
 
                     $product = $products->get($cartItem->sub_product_id);
                     if (!$product) return null;
@@ -317,17 +291,8 @@ class CartApiController extends Controller
                     }
 
                     // Get stock for this combination
-                    $stockQuery = MasterStock::where('sub_product_id', $cartItem->sub_product_id)
-                                            ->where('size_id', $cartItem->size_id);
-
-                    if($cartItem->color_id){
-                        $stockQuery->where('color_master_id', $cartItem->color_id);
-                    } else {
-                        $stockQuery->whereNull('color_master_id');
-                    }
-
-                    $stock = $stockQuery->first();
-                    $productClone->stock_qty = $stock ? $stock->stock_qty : 0;
+                    $stockInfo = $this->getAvailableStockForRequest($request, (int) $cartItem->sub_product_id, $cartItem->size_id, $cartItem->color_id ?: null);
+                    $productClone->stock_qty = $stockInfo['stock_qty'];
                     $productClone->cart_id = $cartItem->id;
                     ProductMasterFacade::bindProductDisplayDetails([$productClone], $inventoryTypeId);
 
@@ -380,7 +345,7 @@ class CartApiController extends Controller
                 $productIds = $cartItems->pluck('sub_product_id')->unique()->toArray();
                 $products = SubProduct::whereIn('id', $productIds)->get()->keyBy('id');
 
-                $cartProducts = $cartItems->map(function ($cartItem) use ($products, $inventoryTypeId) {
+                $cartProducts = $cartItems->map(function ($cartItem) use ($products, $inventoryTypeId, $request) {
                     $product = $products->get($cartItem->sub_product_id);
                     if (!$product) return null;
 
@@ -401,17 +366,8 @@ class CartApiController extends Controller
                     }
 
                     // 🔹 Get available stock for this combination
-                    $stockQuery = MasterStock::where('sub_product_id', $cartItem->sub_product_id)
-                                    ->where('size_id', $cartItem->size_id);
-
-                    if($cartItem->color_id){
-                        $stockQuery->where('color_master_id', $cartItem->color_id);
-                    } else {
-                        $stockQuery->whereNull('color_master_id');
-                    }
-
-                    $stock = $stockQuery->first();
-                    $productClone->stock_qty = $stock ? $stock->stock_qty : 0;
+                    $stockInfo = $this->getAvailableStockForRequest($request, (int) $cartItem->sub_product_id, $cartItem->size_id, $cartItem->color_id ?: null);
+                    $productClone->stock_qty = $stockInfo['stock_qty'];
                     $productClone->cart_id = $cartItem->id;
                     // $productClone->inventory_id = $stock->inventory_type_id;
                     // $productClone->inventory_name = $stock->inventoryType->name ?? 'N/A';
@@ -495,6 +451,43 @@ class CartApiController extends Controller
                 'message' => $th->getMessage(),
             ], 500);
         }
+    }
+
+    private function resolveSalesChannelId(Request $request): ?int
+    {
+        if ($request->header('sales-channel-id') && $request->header('sales-channel-id') != null) {
+            return (int) $request->header('sales-channel-id');
+        }
+
+        return null;
+    }
+
+    private function getAvailableStockForRequest(Request $request, int $subProductId, $sizeId, $colorId): array
+    {
+        $stockQuery = MasterStock::where('sub_product_id', $subProductId)
+            ->where('size_id', $sizeId)
+            ->where('is_active', 1);
+
+        if ($colorId) {
+            $stockQuery->where('color_master_id', $colorId);
+        } else {
+            $stockQuery->whereNull('color_master_id');
+        }
+
+        $salesChannelId = $this->resolveSalesChannelId($request);
+        if ($salesChannelId) {
+            $allowed = SalesChannelSubProduct::getAllowedForSalesChannel($salesChannelId, $subProductId);
+            $stockQuery->whereIn('inventory_type_id', $allowed['inventory_type_ids']);
+        } elseif ($inventoryTypeId = $this->resolveInventoryTypeId($request)) {
+            $stockQuery->where('inventory_type_id', $inventoryTypeId);
+        }
+
+        $stocks = $stockQuery->get(['stock_qty']);
+
+        return [
+            'exists' => $stocks->isNotEmpty(),
+            'stock_qty' => (int) $stocks->sum('stock_qty'),
+        ];
     }
 
     private function resolveInventoryTypeId(Request $request): ?int

@@ -55,4 +55,19 @@
     #addShippingLabelModal .select2-selection__rendered { line-height: 34px !important; font-size: 14px; }
     #addShippingLabelModal .select2-selection__arrow { height: 34px !important; }
     #addShippingLabelModal .select2-results__option { font-size: 14px; }
+
+    /* ===== MOBILE ONLY (up to 767px)  ===== */
+    @media (max-width: 767.98px) {
+        #addShippingLabelModal .modal-dialog { max-width: none !important; margin: 16px; }
+        #addShippingLabelModal .cs-modal { padding: 0 14px 14px; }
+        #addShippingLabelModal .modal-header { padding: 12px 0 10px; }
+        #addShippingLabelModal .modal-title { font-size: 15px; }
+        #addShippingLabelModal .modal-body { padding: 12px 0 0; }
+        #addShippingLabelModal .cs-label { margin-bottom: 4px; font-size: 12px; }
+        #addShippingLabelModal .cs-help { margin-top: 10px; font-size: 11px; line-height: 1.45; color: #8A9198; }
+        #addShippingLabelModal .select2-selection--single { height: 32px; border-radius: 4px; }
+        #addShippingLabelModal .select2-selection__rendered { line-height: 30px !important; font-size: 12px; }
+        #addShippingLabelModal .select2-selection__arrow { height: 30px !important; }
+        #addShippingLabelModal .cs-btn { min-width: 0; padding: 7px 14px; font-size: 12px; text-transform: none; }
+    }
 </style>

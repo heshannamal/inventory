@@ -20,8 +20,9 @@
 <div class="modal-body">
 
     {{-- ===== Order Information ===== --}}
-    <div class="od-title">Order Information</div>
-    <div class="row g-3 mb-4">
+    <div class="od-section od-sec-info">
+    <div class="od-title od-sec-head">Order Information <i class="fa-solid fa-chevron-right od-chev"></i></div>
+    <div class="row g-3 mb-4 od-sec-body">
         <div class="col-md-4">
             <div class="od-info">
                 <span class="od-label">Billing Name:</span>
@@ -45,7 +46,7 @@
                     <span class="od-status"><span class="od-pill od-pill-done">Not Required</span></span>
                 @elseif ($order->shipping_method_id == 2)
                     <span class="od-label">Shipping Status:</span>
-                    <div>
+                    <div class="od-ship-wrap">
                         <span class="od-status">
                             @if (isset($order->shippingLabel))
                                 @if ($order->shippingLabel->is_shipped == 1)
@@ -60,7 +61,7 @@
                                 <span class="od-pill od-pill-muted">Shipment Not Ready</span>
                             @endif
                         </span>
-                        <div>
+                        <div class="od-ship-links">
                             @if (isset($order->shippingLabel))
                                 <a href="{{ route('usps.label.manage', ['id' => $order->shippingLabel->id]) }}" class="od-link">
                                     <i class="fa fa-plus me-1"></i>{{ empty($order->shippingLabel->tracking_number) ? 'Create/Edit Label' : 'Manage Label' }}
@@ -88,11 +89,13 @@
             </div>
         </div>
     </div>
+    </div>
 
     {{-- ===== Order Items ===== --}}
-    <div class="od-title">Order Items</div>
-    <div class="overflow-auto">
-        <table class="table od-table">
+    <div class="od-section od-sec-items">
+    <div class="od-title od-sec-head">Order Items <i class="fa-solid fa-chevron-right od-chev"></i></div>
+    <div class="overflow-auto od-items-wrap">
+        <table class="table od-table od-items-table">
             <thead>
                 <tr>
                     <th>Product</th>
@@ -114,7 +117,7 @@
                             $imageUrl = asset('assets/product_img/test_product.png');
                         }
                     @endphp
-                    <tr class="od-row">
+                    <tr class="od-row od-item{{ $loop->last ? ' od-item-last' : '' }}">
                         <td>
                             <div class="d-flex align-items-center">
                                 <img src="{{ $imageUrl }}" alt="image">
@@ -141,7 +144,7 @@
                     </tr>
                 @endforeach
 
-                <tr class="od-row">
+                <tr class="od-row od-sum-first">
                     <td colspan="2"></td>
                     <td class="text-end">Original Item Total</td>
                     <td class="text-end">{{ $order->items_count }}</td>
@@ -222,6 +225,7 @@
                 @endif
             </tbody>
         </table>
+    </div>
     </div>
 
     {{-- ===== Return & Exchange History ===== --}}
@@ -307,7 +311,7 @@
     @endif
 
     {{-- ===== Buttons ===== --}}
-    <div class="d-flex justify-content-end gap-2 pt-4">
+    <div class="d-flex justify-content-end gap-2 pt-4 od-footer">
         <button type="button" class="od-btn od-btn-gray" data-bs-dismiss="modal">Cancel</button>
         @if ($hasReturnableItems && ((int) ($order->payment_status ?? 0) === 1 || (float) ($order->paid_amount ?? 0) > 0))
             <a href="{{ route('admin.returns.create', $order->id) }}" class="od-btn od-btn-red">

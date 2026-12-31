@@ -184,3 +184,40 @@ body .filter_card #selected-range { font-size: 13px !important; color: #333F48 !
 /* Select2 chip: extra room for the small "x" only when a value is chosen */
 body .filter_card .select2-selection--single:has(.select2-selection__clear) .select2-selection__rendered,
 body .op-chip .select2-selection--single:has(.select2-selection__clear) .select2-selection__rendered { padding-right: 32px !important; }
+
+/* =====================================================================
+   FILTER BOX DESIGN (all pages, like Returns & Refunds):
+   white rectangle, thin border, small rounded corners,
+   dark label  "Channel |"  +  gray value  "All Channels"  +  arrow on the right.
+   (Orders page uses its own label-on-top filters and is not affected.)
+   ===================================================================== */
+body .op-chip, body .filter_card, body .sh-chip {
+    display: inline-flex !important; align-items: center; gap: 6px !important;
+    min-height: 30px; padding: 4px 10px !important; margin: 0;
+    background: #fff !important; border: 1px solid #D6D8DA !important; border-radius: 4px !important;
+    font-size: 12px !important; color: #14191D !important; white-space: nowrap; box-shadow: none !important;
+}
+body .op-chip:focus-within, body .filter_card:focus-within, body .sh-chip:focus-within { border-color: #47D6B6 !important; }
+/* label part */
+body .filter_card > .filter_text, body .filter_card > span:not(.select2):not(.select2-container) { font-size: 12px !important; color: #14191D !important; }
+/* value part (normal selects) */
+body .op-chip select, body .filter_card select, body .sh-chip select {
+    -webkit-appearance: none !important; appearance: none !important;
+    min-width: 90px !important; max-width: 220px !important; padding: 0 22px 0 2px !important;
+    border: 0 !important; outline: 0 !important; box-shadow: none !important;
+    font-size: 12px !important; color: #5C656D !important; text-align: left !important; text-align-last: left !important;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A9198' stroke-width='1.4'/%3E%3C/svg%3E") right 2px center / 9px no-repeat !important;
+}
+/* value part (date inputs) */
+body .op-chip input, body .filter_card input:not([type="hidden"]), body .sh-chip input {
+    font-size: 12px !important; color: #5C656D !important; border: 0 !important; outline: 0; background-color: transparent !important; box-shadow: none !important;
+}
+body .op-chip .or-date, body .filter_card #selected-range { font-size: 12px !important; color: #5C656D !important; }
+/* value part (Select2 searchable filters) */
+body .op-chip .select2-selection--single .select2-selection__rendered,
+body .filter_card .select2-selection--single .select2-selection__rendered,
+body .op-chip .select2-selection__placeholder, body .filter_card .select2-selection__placeholder { font-size: 12px !important; color: #5C656D !important; }
+body .op-chip .select2-container, body .filter_card .select2-container { min-width: 90px !important; }
+@media (max-width: 1440px) {
+    body .op-chip select, body .filter_card select, body .sh-chip select { min-width: 70px !important; }
+}

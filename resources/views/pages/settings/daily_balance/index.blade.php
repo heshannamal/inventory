@@ -68,6 +68,126 @@
     #history_pagination .pagination { gap: 4px; }
     #history_pagination .page-link { min-width: 30px; height: 30px; padding: 0 8px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 2px !important; color: #8A9198; font-size: 13px; box-shadow: none; }
     #history_pagination .page-item.active .page-link { background: #F4F5F6; border-color: #D6D8DA; color: #14191D; }
+
+    /* Desktop: mobile-only title hidden */
+    .db-mobile-head { display: none; }
+
+    /* =====================================================================
+       MOBILE ONLY (up to 767px) 
+       ===================================================================== */
+    @media (max-width: 767.98px) {
+        .db-mobile-head { display: block; margin: 0 12px; padding: 16px 0 10px; font-size: 18px; font-weight: 600; color: #14191D; }
+
+        /* 4 small cards, 2 per row */
+        .db-stats { margin: 0 12px 12px !important; --bs-gutter-x: 8px; --bs-gutter-y: 8px; }
+        .db-stats > [class*="col-"] { flex: 0 0 50%; max-width: 50%; padding-left: 4px !important; padding-right: 4px !important; }
+        .db-stats > [class*="col-"]:nth-child(odd) { padding-left: 0 !important; }
+        .db-stats > [class*="col-"]:nth-child(even) { padding-right: 0 !important; }
+        .db-stat-card { padding: 8px 10px; border-radius: 6px; }
+        .db-stat-label { font-size: 12px; font-weight: 400; text-transform: none; }
+        .db-stat-label span { font-size: 10px; }
+        .db-stat-value { margin-top: 2px; font-size: 16px; }
+        .db-stat-note { font-size: 10px; margin-top: 2px !important; }
+        .db-stat-card .mt-2 { margin-top: 4px !important; }
+        .db-stat-card .status-pill { padding: 1px 8px; font-size: 10px; gap: 4px; }
+
+        /* tabs card */
+        body .db-card { min-height: 0; margin: 0 12px; padding: 10px; border-radius: 8px; }
+        .db-tabs { gap: 0; }
+        .db-tab-btn { flex: 1 1 0; padding: 6px 2px 8px; font-size: 12px; text-transform: none; }
+        .db-help { margin: 8px 0 10px; font-size: 11px; line-height: 1.45; }
+
+        /* permissions: search + full-width button */
+        .db-perm-tools { flex-direction: column; align-items: stretch !important; gap: 10px !important; }
+        .db-perm-tools .op-search { max-width: none; }
+        .db-perm-tools .op-search i { left: 12px; font-size: 13px; color: #5C656D; }
+        .db-perm-tools .op-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #F4F5F6; font-size: 12px; }
+        body .db-card .db-perm-tools .db-btn-green { justify-content: center; height: 36px; font-size: 13px !important; text-transform: none; }
+
+        /* permissions: one card per user, tap to open */
+        #permissionsTab .overflow-auto, #historyTab .overflow-auto { overflow: visible !important; }
+        .db-table { display: block; min-width: 0; }
+        .db-table thead { display: none; }
+        .db-table tbody { display: block; }
+        #daily_balance_perm_table tbody tr.perm-user-row {
+            display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 0; align-items: center;
+            margin-bottom: 8px; padding: 10px 12px; border: 1px solid #E1E3E5 !important; border-radius: 8px; cursor: pointer;
+        }
+        #daily_balance_perm_table tbody tr.perm-user-row::after {
+            content: ""; grid-column: 3; grid-row: 1 / span 2; width: 8px; height: 8px; margin-right: 4px;
+            border-right: 1.5px solid #14191D; border-bottom: 1.5px solid #14191D; transform: rotate(-45deg); transition: transform .2s;
+        }
+        #daily_balance_perm_table tbody tr.perm-user-row.db-open::after { transform: rotate(45deg); }
+        body #daily_balance_perm_table tbody tr.perm-user-row > td { display: block; padding: 0 !important; font-size: 12px !important; }
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(1),
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(1) > div { display: contents !important; }
+        #daily_balance_perm_table .user-avatar { grid-column: 1; grid-row: 1 / span 2; }
+        #daily_balance_perm_table .db-user { grid-column: 2; grid-row: 1; font-size: 13px; }
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(2) { grid-column: 2; grid-row: 2; word-break: break-all; }
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(n+3) {
+            grid-column: 1 / -1; display: none; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px;
+            margin-top: 8px; text-align: right !important; max-width: none !important;
+        }
+        #daily_balance_perm_table tbody tr.perm-user-row.db-open > td:nth-child(n+3) { display: flex; }
+        #daily_balance_perm_table tbody tr.perm-user-row.db-open > td:nth-child(3) { padding-top: 8px !important; border-top: 1px solid #ECEDEE !important; }
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(n+3)::before { margin-right: auto; color: #8A9198; text-align: left; }
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(3)::before { content: "Role"; }
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(4) { display: none; }
+        #daily_balance_perm_table tbody tr.perm-user-row.db-open > td:nth-child(4) { display: block; }
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(4)::before { content: "Inventory"; float: left; margin-right: 12px; }
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(5)::before { content: "Can Open Daily Balance"; }
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(6)::before { content: "Can Close Daily Balance"; }
+        #daily_balance_perm_table tbody tr.perm-user-row > td:nth-child(3) > div { width: auto; }
+        #daily_balance_perm_table .db-pill { padding: 1px 8px; font-size: 10px; }
+        #daily_balance_perm_table .form-check { margin: 0 !important; padding-left: 2.6em; }
+        #daily_balance_perm_table tbody tr:not(.perm-user-row) { display: block; }
+        #daily_balance_perm_table tbody tr:not(.perm-user-row) > td { display: block; }
+
+        /* history filters: 2 boxes, Status full width, then Clear + Filter */
+        .db-hfilters { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; margin: 10px 0 !important; }
+        body .db-hfilters .op-chip {
+            position: relative; display: flex; height: 30px; min-height: 0 !important; padding: 0 !important; border: 1px solid #D6D8DA; border-radius: 4px; background: #fff;
+            font-size: 0 !important; overflow: hidden;
+        }
+        .db-hfilters .op-chip:nth-child(3) { grid-column: 1 / -1; }
+        body .db-hfilters .op-chip input { flex: 1 1 auto !important; width: 100% !important; max-width: none !important; }
+        .db-hfilters .op-chip input, .db-hfilters .op-chip select { flex: 1 1 auto; width: 100%; min-width: 0; height: 100%; padding: 0 8px; font-size: 12px; color: #14191D; }
+        body .db-hfilters .op-chip select { field-sizing: fixed; width: 100% !important; flex: 1 1 auto !important; min-width: 0 !important; max-width: none !important; padding: 0 24px 0 8px !important; background-position: right 8px center !important; background-size: 9px !important; }
+        .db-hfilters .op-chip::before {
+            position: absolute; left: 1px; top: 1px; bottom: 1px; right: 26px; z-index: 1; display: flex; align-items: center;
+            padding: 0 8px; background: #fff; font-size: 12px; color: #8A9198; pointer-events: none;
+        }
+        .db-hfilters .op-chip:nth-child(1)::before { content: "From Date"; }
+        .db-hfilters .op-chip:nth-child(2)::before { content: "To Date"; }
+        .db-hfilters .op-chip:nth-child(3)::before { content: "Status"; }
+        .db-hfilters .op-chip.op-has-value::before { display: none; }
+        .db-hbtns { grid-column: 1 / -1; display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; margin: 0 !important; }
+        .db-hbtns #reset_history_btn { order: -1; }
+        .db-hbtns #reset_history_btn, .db-hbtns #filter_history_btn {
+            display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 4px; font-size: 12px; text-transform: none;
+        }
+        .db-hbtns #reset_history_btn { border: 1px solid #D6D8DA; background: #fff; color: #14191D; }
+        .db-hbtns #filter_history_btn { border: 1px solid #14191D; background: #14191D; color: #fff; }
+
+        /* history: one card per day */
+        #history_table_body > tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; padding: 10px 12px; border: 1px solid #E1E3E5 !important; border-radius: 8px; }
+        body #history_table_body > tr > td { display: block; padding: 0 !important; font-size: 12px !important; text-align: right !important; }
+        body #history_table_body > tr > td[colspan] { flex: 1 1 100%; padding: 8px !important; text-align: center !important; }
+        #history_table_body > tr > td:nth-child(1) { flex: 1 1 auto; text-align: left !important; font-size: 14px; }
+        #history_table_body > tr > td:nth-child(2) .status-pill { padding: 1px 8px; font-size: 10px; }
+        #history_table_body > tr > td:nth-child(n+3) { flex: 0 0 100%; }
+        #history_table_body > tr > td:nth-child(n+3)::before { float: left; margin-right: 12px; color: #8A9198; font-weight: 400; }
+        #history_table_body > tr > td:nth-child(3)::before { content: "Opening"; }
+        #history_table_body > tr > td:nth-child(4)::before { content: "Cash Sales"; }
+        #history_table_body > tr > td:nth-child(5)::before { content: "Expected"; }
+        #history_table_body > tr > td:nth-child(6)::before { content: "Closing"; }
+        #history_table_body > tr > td:nth-child(7)::before { content: "Variance"; }
+        #history_table_body > tr > td:nth-child(8)::before { content: "Opened By / Auth"; }
+        #history_table_body > tr > td:nth-child(9)::before { content: "Closed By / Auth"; }
+        #history_table_body > tr > td:nth-child(10)::before { content: "Notes"; }
+        #history_table_body > tr > td small { font-size: 10px; }
+        #history_pagination { justify-content: center !important; }
+    }
 </style>
 
 @section('topic')
@@ -82,8 +202,11 @@
     </a>
 @endsection
 
+{{-- Mobile only: page title (the top bar hides it on phones) --}}
+<div class="db-mobile-head">POS Daily Balance</div>
+
 {{-- ===== Today's Snapshot ===== --}}
-<div class="row g-3 mb-3" style="margin: unset;">
+<div class="row g-3 mb-3 db-stats" style="margin: unset;">
     <div class="col-md-3 col-sm-6 ps-0">
         <div class="db-stat-card">
             <div class="db-stat-label">Today <span class="fw-normal text-secondary">({{ $todayStatus['date'] }})</span></div>
@@ -149,7 +272,7 @@
     <div id="permissionsTab">
         <div class="db-help">Users granted access can open/close directly or approve POS staff with their account &amp; password.</div>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 db-perm-tools">
             <div class="op-search">
                 <i class="fa fa-search"></i>
                 <input type="text" id="perm_user_search" placeholder="Search by name, email or role" autocomplete="off">
@@ -244,7 +367,7 @@
 
     <!-- TAB 2: HISTORY -->
     <div id="historyTab" style="display: none;">
-        <div class="d-flex flex-wrap align-items-center gap-2 my-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 my-3 db-hfilters">
             <label class="op-chip" for="history_start_date">From Date | <input type="date" id="history_start_date"></label>
             <label class="op-chip" for="history_end_date">To Date | <input type="date" id="history_end_date"></label>
             <label class="op-chip" for="history_status">
@@ -255,7 +378,7 @@
                     <option value="closed">Closed</option>
                 </select>
             </label>
-            <div class="ms-auto d-flex align-items-center gap-2">
+            <div class="ms-auto d-flex align-items-center gap-2 db-hbtns">
                 <button type="button" id="filter_history_btn" class="db-btn-outline"><i class="fas fa-filter"></i> Filter</button>
                 <button type="button" id="reset_history_btn" class="db-link"><i class="fa-solid fa-xmark me-1"></i>Clear Filters</button>
             </div>
@@ -446,6 +569,23 @@
             $('#history_status').val('all');
             loadHistory(1);
         });
+
+        // Mobile only (UI): open / close a user card (taps on the switches do not close it)
+        $(document).on('click', '#daily_balance_perm_table .perm-user-row', function (e) {
+            if ($(e.target).closest('td:nth-child(n+3)').length) return;
+            $(this).toggleClass('db-open');
+        });
+
+        // Mobile only (UI): the field name shows inside an empty history filter box
+        function markFilledHistoryFilters() {
+            $('.db-hfilters .op-chip').each(function () {
+                var v = $(this).find('input, select').val();
+                $(this).toggleClass('op-has-value', !!v && v !== 'all');
+            });
+        }
+        $('#history_start_date, #history_end_date, #history_status').on('change input', markFilledHistoryFilters);
+        $('#reset_history_btn').on('click', function () { setTimeout(markFilledHistoryFilters, 0); });
+        markFilledHistoryFilters();
     });
 </script>
 

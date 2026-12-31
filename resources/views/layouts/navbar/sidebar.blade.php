@@ -1105,7 +1105,7 @@
       @can('manage dashboard')
       <li class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
         <a class="nav-link" href="{{ route('dashboard') }}">
-          <i class="fa-solid fa-tachograph-digital"></i>
+          <i class="fa-solid fa-chart-column"></i>
           <span>Dashboard</span>
         </a>
       </li>
@@ -1113,7 +1113,7 @@
       @can('manage orders')
       <li class="nav-item {{ request()->routeIs('orders') ? 'active' : '' }}">
         <a class="nav-link" href="{{ route('orders') }}">
-          <i class="fa-solid fa-chart-column"></i>
+          <i class="fa-solid fa-bag-shopping"></i>
           <span>Orders</span>
         </a>
       </li>
@@ -1121,7 +1121,7 @@
       @can('manage returns')
       <li class="nav-item {{ request()->routeIs('admin.returns.*') ? 'active' : '' }}">
         <a class="nav-link" href="{{ route('admin.returns.index') }}">
-          <i class="fa-solid fa-rotate-left"></i>
+          <i class="fa-solid fa-hand-holding-dollar"></i>
           <span>Returns &amp; Refunds</span>
         </a>
       </li>
@@ -1129,7 +1129,7 @@
       @can('manage shipping labels')
       <li class="nav-item {{ request()->routeIs('shipping_labels.*', 'usps.*') ? 'active' : '' }}">
         <a class="nav-link" href="{{ route('shipping_labels.index') }}">
-          <i class="fa-solid fa-tag"></i>
+          <i class="fa-solid fa-tags"></i>
           <span>Shipping Labels</span>
         </a>
       </li>
@@ -1145,7 +1145,7 @@
       @can('manage pos orders')
       <li class="nav-item {{ request()->routeIs('pos') ? 'active' : '' }}">
         <a class="nav-link" href="{{ route('pos') }}">
-          <i class="fa-solid fa-bag-shopping"></i>
+          <i class="fa-solid fa-basket-shopping"></i>
           <span>POS Orders</span>
         </a>
       </li>
@@ -1169,7 +1169,7 @@
       @can('manage product display settings')
       <li class="nav-item {{ request()->routeIs('product_display_settings.*') ? 'active' : '' }}">
         <a class="nav-link" href="{{ route('product_display_settings.index') }}">
-          <i class="fa-solid fa-layer-group"></i>
+          <i class="fa-solid fa-shirt"></i>
           <span>Product Display Settings</span>
         </a>
       </li>
@@ -1203,7 +1203,7 @@
       @can('manage payments')
       <li class="nav-item {{ request()->routeIs('payments') ? 'active' : '' }}">
         <a class="nav-link" href="{{ route('payments') }}">
-          <i class="fas fa-circle-dollar-to-slot"></i>
+          <i class="fa-solid fa-dollar-sign"></i>
           <span>Received Payments</span>
         </a>
       </li>
@@ -1211,7 +1211,7 @@
       @can('manage customers')
       <li class="nav-item {{ request()->routeIs('customers') ? 'active' : '' }}">
         <a class="nav-link" href="{{ route('customers') }}">
-          <i class="fas fa-user"></i>
+          <i class="fa-solid fa-user-group"></i>
           <span>Customers</span>
         </a>
       </li>
@@ -1222,7 +1222,7 @@
         <a class="nav-link{{ request()->routeIs('order_report', 'product_report', 'payment_report', 'sales_tax_report', 'inventory_report', 'inside_report') ? '' : ' collapsed' }}" href="#report-panel" data-sidebar-collapse="true" role="button" aria-expanded="{{ request()->routeIs('order_report', 'product_report', 'payment_report', 'sales_tax_report', 'inventory_report', 'inside_report') ? 'true' : 'false' }}"
           aria-controls="report-panel">
           <div>
-            <i class="fas fa-clipboard-list"></i>
+            <i class="fa-solid fa-file-waveform"></i>
             <span>Reports</span>
           </div>
           <i class="fas fa-chevron-down menu-arrow" aria-hidden="true"></i>
@@ -1236,7 +1236,7 @@
               <a class="nav-link {{ request()->routeIs('order_report') ? 'active' : '' }}"
                 href="{{ route('order_report') }}" style="padding-left: 2rem;">
                 <div>
-                  <i class="fa-regular fa-newspaper"></i>
+                  <i class="fa-solid fa-square-poll-vertical"></i>
                   <span>Order Reports</span>
                 </div>
               </a>
@@ -1247,7 +1247,7 @@
               <a class="nav-link {{ request()->routeIs('payment_report') ? 'active' : '' }}"
                 href="{{ route('payment_report') }}" style="padding-left: 2rem;">
                 <div>
-                  <i class="fa-regular fa-newspaper"></i>
+                  <i class="fa-solid fa-square-poll-vertical"></i>
                   <span>Payment Reports</span>
                 </div>
               </a>
@@ -1258,7 +1258,7 @@
               <a class="nav-link {{ request()->routeIs('sales_tax_report') ? 'active' : '' }}"
                 href="{{ route('sales_tax_report') }}" style="padding-left: 2rem;">
                 <div>
-                  <i class="fa-regular fa-newspaper"></i>
+                  <i class="fa-solid fa-square-poll-vertical"></i>
                   <span>Sales Tax Reports</span>
                 </div>
               </a>
@@ -1269,7 +1269,7 @@
                 <a class="nav-link {{ request()->routeIs('inventory_report') ? 'active' : '' }}"
                   href="{{ route('inventory_report') }}" style="padding-left: 2rem;">
                   <div>
-                    <i class="fa-regular fa-newspaper"></i>
+                    <i class="fa-solid fa-square-poll-vertical"></i>
                     <span>Inventory Reports</span>
                   </div>
                 </a>
@@ -1303,7 +1303,7 @@
         <a class="nav-link{{ request()->routeIs('user_roles.*', 'user_permissions.*', 'user_groups.*', 'role_permissions.*', 'users.*') ? '' : ' collapsed' }}" href="#user-management-panel" data-sidebar-collapse="true" role="button" aria-expanded="{{ request()->routeIs('user_roles.*', 'user_permissions.*', 'user_groups.*', 'role_permissions.*', 'users.*') ? 'true' : 'false' }}"
           aria-controls="user-management-panel">
           <div>
-            <i class="fas fa-users"></i>
+            <i class="fa-solid fa-users-gear"></i>
             <span>User Management</span>
           </div>
           <i class="fas fa-chevron-down menu-arrow" aria-hidden="true"></i>
@@ -1316,7 +1316,7 @@
               <a class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}"
                 href="{{ route('users.index') }}" style="padding-left: 2rem;">
                 <div>
-                  <i class="fa-solid fa-user-tie"></i>
+                  <i class="fa-solid fa-user-gear"></i>
                   <span>Users</span>
                 </div>
               </a>
@@ -1349,7 +1349,7 @@
               <a class="nav-link {{ request()->routeIs('user_permissions.*') ? 'active' : '' }}"
                 href="{{ route('user_permissions.index') }}" style="padding-left: 2rem;">
                 <div>
-                  <i class="fa-solid fa-key"></i>
+                  <i class="fa-solid fa-user-shield"></i>
                   <span>User Permissions</span>
                 </div>
               </a>
@@ -1375,7 +1375,7 @@
         <a class="nav-link{{ request()->routeIs('inventory_type.*', 'sales_channel.*') ? '' : ' collapsed' }}" href="#settings-panel" data-sidebar-collapse="true" role="button" aria-expanded="{{ request()->routeIs('inventory_type.*', 'sales_channel.*') ? 'true' : 'false' }}"
           aria-controls="settings-panel">
           <div>
-            <i class="fas fa-cog"></i>
+            <i class="fa-solid fa-screwdriver-wrench"></i>
             <span>Settings</span>
           </div>
           <i class="fas fa-chevron-down menu-arrow" aria-hidden="true"></i>
@@ -1449,7 +1449,7 @@
               <a class="nav-link {{ request()->routeIs('system_api.*') ? 'active' : '' }}"
                 href="{{ route('system_api.index') }}" style="padding-left: 2rem;">
                 <div>
-                  <i class="fa-solid fa-gears"></i>
+                  <i class="fa-solid fa-laptop-code"></i>
                   <span>System API</span>
                 </div>
               </a>
@@ -1485,10 +1485,10 @@
           @foreach([
               'products'=>['Products','fa-solid fa-shirt','products'],
               'inventory'=>['Inventory','fa-solid fa-boxes-stacked','unsynced_inventory'],
-              'orders'=>['POS Orders','fa-solid fa-receipt',null],
+              'orders'=>['POS Orders','fa-solid fa-basket-shopping',null],
               'synchronization'=>['Synchronization','fa-solid fa-arrows-rotate',null],
               'auto-sync'=>['Auto Sync Logs','fa-solid fa-list-check',null],
-              'comparison'=>['Inventory Comparison','fa-solid fa-scale-balanced',null],
+              'comparison'=>['Inventory Comparison','fa-solid fa-arrow-right-arrow-left',null],
               'activity'=>['Activity History','fas fa-history',null],
           ] as $key=>[$label,$icon,$countKey])
           <li class="nav-item" title="{{ $label }}">

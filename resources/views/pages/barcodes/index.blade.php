@@ -40,6 +40,83 @@
         #pagination_container button { min-width: 30px; height: 30px; padding: 0 8px !important; background: none !important; border: 1px solid transparent !important; border-radius: 2px; box-shadow: none !important; color: #8A9198 !important; font-size: 13px; cursor: pointer; }
         #pagination_container button.green_button { background: #F4F5F6 !important; border-color: #D6D8DA !important; color: #14191D !important; cursor: default; }
         #pagination_container button:disabled { opacity: .4; cursor: default; }
+
+        /* Desktop: mobile-only parts hidden */
+        .bc-mobile-head, .bc-mobile-clear, .bc-mobile-filter { display: none; }
+
+        /* =====================================================================
+           MOBILE ONLY (up to 767px) — Figma "Barcode Generator" mobile design.
+           ===================================================================== */
+        @media (max-width: 767.98px) {
+            .bc-mobile-head { display: block; margin: 0 12px; padding: 16px 0 12px; font-size: 18px; font-weight: 600; color: #14191D; }
+            body .bc-card { min-height: 0; margin: 0 12px; padding: 0; background: transparent; }
+            .bc-toolbar { margin: 0 !important; padding-bottom: 0 !important; --bs-gutter-x: 0; --bs-gutter-y: 12px; }
+            .bc-toolbar > [class*="col"] { padding: 0 !important; }
+
+            /* filter card: 2 boxes, then Clear Filters + Filter */
+            body .bc-card .bc-toolbar > .bc-filters {
+                display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important;
+                padding: 10px !important; border-radius: 8px; background: #fff !important; box-shadow: 0 2px 8px rgba(20, 25, 29, .08);
+            }
+            body .bc-card .bc-filters .op-chip {
+                position: relative; display: flex; min-width: 0 !important; height: 30px; margin: 0; padding: 0 !important;
+                border: 1px solid #D6D8DA; border-radius: 4px; background: #fff; font-size: 0 !important; overflow: hidden;
+            }
+            body .bc-card .bc-filters .op-chip select {
+                field-sizing: fixed; flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 100%;
+                padding: 0 24px 0 8px !important; font-size: 12px !important; color: #14191D;
+                background-position: right 8px center !important; background-size: 9px !important;
+            }
+            body .bc-card .bc-filters .op-chip::before {
+                position: absolute; left: 1px; top: 1px; bottom: 1px; right: 26px; z-index: 1; display: flex; align-items: center;
+                padding: 0 8px; background: #fff; font-size: 12px; color: #8A9198; pointer-events: none;
+            }
+            body .bc-card .bc-filters .bc-chip-type::before { content: "Inventory Type"; }
+            body .bc-card .bc-filters .bc-chip-stock::before { content: "Stock Filter"; }
+            body .bc-card .bc-filters .op-chip.op-has-value::before { display: none; }
+            .bc-filters .bc-mobile-clear, .bc-filters .bc-mobile-filter {
+                display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 4px; font-size: 12px;
+            }
+            .bc-filters .bc-mobile-clear { border: 1px solid #D6D8DA; background: #fff; color: #14191D; }
+            .bc-filters .bc-mobile-filter { border: 1px solid #14191D; background: #14191D; color: #fff; font-weight: 600; }
+
+            /* search card */
+            .bc-toolbar > .bc-search-col { padding: 12px !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+            .bc-search-col .op-search { max-width: none; }
+            .bc-search-col .op-search i { left: 12px; font-size: 13px; color: #5C656D; }
+            .bc-search-col .op-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #F4F5F6; font-size: 12px; }
+
+            /* products: one card each */
+            .bc-card > .overflow-auto { overflow: visible !important; margin-top: 12px; }
+            body .bc-table { display: block; min-width: 0; }
+            .bc-table > thead { display: none; }
+            .bc-table > tbody { display: block; }
+            body #barcode_products > tr.main-row {
+                display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center;
+                margin-bottom: 10px; padding: 10px 12px; border: 0 !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08);
+            }
+            body #barcode_products > tr.main-row:hover > td { background-color: transparent !important; }
+            body #barcode_products > tr.main-row > td { display: block; padding: 0 !important; font-size: 12px !important; }
+            #barcode_products > tr.main-row > td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
+            #barcode_products > tr.main-row .bc-img { width: 44px; height: 44px; }
+            #barcode_products > tr.main-row > td:nth-child(2) { grid-column: 2; grid-row: 1; line-height: 1.35; font-weight: 600 !important; }
+            #barcode_products > tr.main-row > td:nth-child(3) { grid-column: 2; grid-row: 2; align-self: start; }
+            #barcode_products > tr.main-row > td:nth-child(7) { grid-column: 3; grid-row: 1; align-self: start; }
+            #barcode_products .action-link { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid #47D6B6; border-radius: 4px; color: #2fb698; font-size: 12px; }
+            /* label (left) + value (right) rows */
+            #barcode_products > tr.main-row > td:nth-child(n+4):nth-child(-n+6) { grid-column: 1 / -1; margin-top: 6px; text-align: right; word-break: break-word; }
+            #barcode_products > tr.main-row > td:nth-child(4) { margin-top: 10px !important; }
+            #barcode_products > tr.main-row > td:nth-child(n+4):nth-child(-n+6)::before { float: left; margin-right: 12px; color: #8A9198; }
+            #barcode_products > tr.main-row > td:nth-child(4)::before { content: "Inventory"; }
+            #barcode_products > tr.main-row > td:nth-child(5)::before { content: "Category"; }
+            #barcode_products > tr.main-row > td:nth-child(6)::before { content: "Inventory Type"; }
+            #barcode_products > tr:not(.main-row) { display: block; }
+            #barcode_products > tr:not(.main-row) > td { display: block; }
+
+            /* pagination */
+            #pagination_container { flex-direction: column; gap: 8px; }
+            #pagination_pages { flex-wrap: wrap; justify-content: center; }
+        }
     </style>
 
     @section('topic')
@@ -53,11 +130,14 @@
         </a>
     @endsection
 
+    {{-- Mobile only: page title (the top bar hides it on phones) --}}
+    <div class="bc-mobile-head">Barcode Generator</div>
+
     <div class="bc-card">
         {{-- ===== Toolbar ===== --}}
-        <div class="row g-2 align-items-center pb-3">
-            <div class="col-12 col-md-7 d-flex flex-wrap align-items-center gap-2">
-                <label class="op-chip" for="inventory_type">
+        <div class="row g-2 align-items-center pb-3 bc-toolbar">
+            <div class="col-12 col-md-7 d-flex flex-wrap align-items-center gap-2 bc-filters">
+                <label class="op-chip bc-chip-type" for="inventory_type">
                     Inventory Type |
                     <select name="inventory_type" id="inventory_type">
                         <option value="">All Inventory</option>
@@ -66,7 +146,7 @@
                         @endforeach
                     </select>
                 </label>
-                <label class="op-chip" for="stock_filter">
+                <label class="op-chip bc-chip-stock" for="stock_filter">
                     Stock Filter |
                     <select name="stock_filter" id="stock_filter">
                         <option value="all">All Products</option>
@@ -74,8 +154,11 @@
                         <option value="out_of_stock">No Stock Products</option>
                     </select>
                 </label>
+                {{-- mobile only: clear the filters / run the search again --}}
+                <button type="button" class="bc-mobile-clear" id="bc_mobile_clear"><i class="fa-solid fa-xmark me-1"></i>Clear Filters</button>
+                <button type="button" class="bc-mobile-filter" id="bc_mobile_filter"><i class="fa-solid fa-filter me-1"></i>Filter</button>
             </div>
-            <div class="col-12 col-md-5 d-flex justify-content-md-end">
+            <div class="col-12 col-md-5 d-flex justify-content-md-end bc-search-col">
                 <div class="op-search">
                     <i class="fa fa-search"></i>
                     <input type="text" id="search_input" placeholder="Product Search" autocomplete="off">
@@ -146,6 +229,27 @@
                 if (paginationData && paginationData.has_more_pages) {
                     loadProducts(paginationData.current_page + 1);
                 }
+            });
+
+            // ===== Mobile only (UI) =====
+            // The filter name shows inside an empty filter box, like a placeholder
+            function bcMarkFilledFilters() {
+                $('.bc-filters .op-chip').each(function () {
+                    var v = $(this).find('select').val();
+                    $(this).toggleClass('op-has-value', !!v && v !== 'all');
+                });
+            }
+            $('#inventory_type, #stock_filter').on('change', bcMarkFilledFilters);
+            bcMarkFilledFilters();
+            // Filter: load the list again with the chosen filters
+            $('#bc_mobile_filter').on('click', function () { loadProducts(1); });
+            // Clear Filters: back to the page's starting filters
+            $('#bc_mobile_clear').on('click', function () {
+                $('#inventory_type').val('');
+                $('#stock_filter').val('in_stock');
+                $('#search_input').val('');
+                bcMarkFilledFilters();
+                loadProducts(1);
             });
         });
 

@@ -20,8 +20,17 @@ class ShopifyReadinessService
         $pagination = $this->pagination;
             $matches = $sync->matches()->get()->keyBy('product_gid');
             $localIds = \App\Models\SubProduct::where('active',1)->whereIn('id',$matches->pluck('sub_product_id'))->pluck('id')->flip();
-            $channelIds = \App\Models\SalesChannelSubProduct::where('sales_channel_id',2)->where('is_active',1)->whereIn('sub_product_id',$matches->pluck('sub_product_id'))->pluck('sub_product_id')->flip();
-            $validMatches = $matches->filter(fn ($match) => (int)$match->sales_channel_id===2 && $localIds->has($match->sub_product_id) && $channelIds->has($match->sub_product_id));
+            $channelEntries = \App\Models\SalesChannelSubProduct::where('sales_channel_id',2)->where('is_active',1)->whereIn('sub_product_id',$matches->pluck('sub_product_id'))->get();
+            $channelIds = $channelEntries->pluck('sub_product_id')->unique()->flip();
+            $channelInventoryPairs = $channelEntries
+                ->filter(fn ($entry) => $entry->inventory_type_id !== null)
+                ->map(fn ($entry) => $entry->sub_product_id.'|'.(int)$entry->inventory_type_id)
+                ->flip();
+            $validMatches = $matches->filter(fn ($match) => (int)$match->sales_channel_id===2
+                && $localIds->has($match->sub_product_id)
+                && ($match->default_inventory_type_id
+                    ? $channelInventoryPairs->has($match->sub_product_id.'|'.(int)$match->default_inventory_type_id)
+                    : $channelIds->has($match->sub_product_id)));
             $saved = DB::table('shopify_stock_matches')->whereIn('product_match_id',$matches->pluck('id'))->get()
                 ->keyBy(fn ($row) => $row->variant_gid.'|'.$row->location_gid);
             $products = $pagination->records(['products','status:active'],fn ($cursor) => $sync->api->listing('products',$cursor,'status:active',100),!$fresh)
@@ -43,7 +52,7 @@ class ShopifyReadinessService
                     $stockRows = $mapping ? $localStocks->get($mapping->target_key,collect()) : collect();
                     $validMatch = $validMatches->get($variant['product']['id']);
                     $localQty = $stockRows->count()===1 && (bool)$stockRows->first()->is_active ? (int)$stockRows->first()->stock_qty : null;
-                    $mapped = $mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0;
+                    $mapped = $mapping && $validMatch && (int)$mapping->product_match_id===(int)$validMatch->id && $channelInventoryPairs->has($validMatch->sub_product_id.'|'.(int)$mapping->inventory_type_id) && $stockRows->count()===1 && (bool)$stockRows->first()->is_active && is_int($qty) && $qty>=0;
                     $comparison->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'options'=>$variant['selectedOptions']??[],'qty'=>$qty,'local'=>$localQty,'location'=>$location,'mapping'=>$mapping,'mapped'=>(bool)$mapped]);
                     if ($stockRows->count()===1 && !(bool)$stockRows->first()->is_active) {
                         $blockedStock->push(['id'=>$variant['id'],'product'=>$variant['product'],'title'=>$variant['title'],'qty'=>$qty,'location'=>$location,'issue'=>'Local stock inactive']);

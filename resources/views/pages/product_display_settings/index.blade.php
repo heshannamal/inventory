@@ -95,6 +95,103 @@
     #displayDetailFormModal .select2-selection--single { height: 36px; border-color: #D6D8DA; border-radius: 0; }
     #displayDetailFormModal .select2-selection__rendered { line-height: 34px !important; font-size: 14px; }
     #displayDetailFormModal .select2-selection__arrow { height: 34px !important; }
+
+    /* Desktop: mobile-only head hidden */
+    .pd-mobile-head { display: none; }
+
+    /* =====================================================================
+       MOBILE ONLY (up to 767px) — Figma "Product Display Settings" mobile design.
+       ===================================================================== */
+    @media (max-width: 767.98px) {
+        .pd-mobile-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 12px; padding: 16px 0 12px; }
+        .pd-mobile-title { font-size: 18px; font-weight: 600; line-height: 1.25; color: #14191D; }
+        .pd-mobile-head .green_button { flex: 0 0 auto; padding: 6px 10px; font-size: 12px; text-transform: none; }
+        .pd-btns-col .pd-desktop-add, .pd-btns-col .pd-divider { display: none !important; }
+
+        body .pd-card { min-height: 0; margin: 0 12px; padding: 0; background: transparent; }
+        .pd-toolbar { display: flex; flex-direction: column; margin: 0 !important; padding-bottom: 0 !important; --bs-gutter-x: 0; --bs-gutter-y: 0; }
+        .pd-toolbar > [class*="col"] { width: 100%; padding: 0 !important; }
+
+        /* filter card = inventory type box + Clear Filters / Filter */
+        .pd-toolbar > .pd-chip-col { order: 1; padding: 10px 10px 0 !important; border-radius: 8px 8px 0 0; background: #fff; box-shadow: 0 -1px 6px rgba(20, 25, 29, .05); }
+        .pd-toolbar > .pd-btns-col { order: 2; display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; margin-bottom: 12px; padding: 8px 10px 10px !important; border-radius: 0 0 8px 8px; background: #fff; box-shadow: 0 4px 8px rgba(20, 25, 29, .06); }
+        .pd-toolbar > .pd-chip-col:not(:has(.op-chip)) { display: none; }
+        .pd-toolbar > .pd-chip-col:not(:has(.op-chip)) ~ .pd-btns-col { padding-top: 10px !important; border-radius: 8px; }
+        .pd-toolbar > .pd-search-col { order: 3; padding: 12px !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+
+        body .pd-card .pd-chip-col .op-chip {
+            position: relative; display: flex; width: 100% !important; max-width: none !important; min-width: 0 !important; height: 30px; margin: 0; padding: 0 !important;
+            border: 1px solid #D6D8DA; border-radius: 4px; background: #fff; font-size: 0 !important; overflow: hidden;
+        }
+        body .pd-card .pd-chip-col .op-chip select {
+            field-sizing: fixed; flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 100%;
+            padding: 0 24px 0 8px !important; font-size: 12px !important; color: #14191D;
+            background-position: right 8px center !important; background-size: 9px !important;
+        }
+        body .pd-card .pd-chip-col .op-chip::before {
+            content: "Inventory Type"; position: absolute; left: 1px; top: 1px; bottom: 1px; right: 26px; z-index: 1; display: flex; align-items: center;
+            padding: 0 8px; background: #fff; font-size: 12px; color: #8A9198; pointer-events: none;
+        }
+        body .pd-card .pd-chip-col .op-chip.op-has-value::before { display: none; }
+        .pd-btns-col .pd-link, .pd-btns-col .pd-btn-outline { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 4px; font-size: 12px; text-transform: none; }
+        .pd-btns-col .pd-link { order: -1; border: 1px solid #D6D8DA; background: #fff; color: #14191D; font-weight: 400; }
+        .pd-btns-col .pd-btn-outline { border: 1px solid #14191D; background: #14191D; color: #fff; }
+
+        .pd-search-col .op-search { width: 100%; }
+        .pd-search-col .op-search i { left: 12px; font-size: 13px; color: #5C656D; }
+        .pd-search-col .op-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #F4F5F6; font-size: 12px; text-overflow: ellipsis; }
+
+        /* products: one card each */
+        .pd-card .recent_order { overflow: visible !important; margin-top: 12px; }
+        body #product_display_table { display: block; min-width: 0; }
+        #product_display_table > thead { display: none; }
+        #product_display_table > tbody { display: block; }
+        body #table_body > tr.main-row {
+            display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center;
+            margin-top: 10px; padding: 10px 12px; border: 0 !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08);
+        }
+        body #table_body > tr.main-row.expanded { border-radius: 8px 8px 0 0; }
+        body #table_body > tr.main-row:hover > td { background: transparent; }
+        body #table_body > tr.main-row > td { display: block; padding: 0 !important; font-size: 12px !important; }
+        #table_body > tr.main-row > td.pd-col-icon { grid-column: 2; grid-row: 1; align-self: start; width: auto; }
+        #table_body > tr.main-row > td.pd-c-name { grid-column: 1; grid-row: 1; }
+        #table_body > tr.main-row > td.pd-c-name small { display: block; margin: 2px 0 0 !important; font-size: 12px; color: #14191D !important; }
+        #table_body > tr.main-row > td.pd-col-count { grid-column: 1; grid-row: 2; width: auto; margin-top: 2px; font-size: 11px !important; color: #8A9198 !important; }
+        #table_body > tr.main-row .expand-icon { font-size: 14px; }
+        #table_body > tr:not(.main-row):not(.expandable-row) { display: block; }
+        #table_body > tr:not(.main-row):not(.expandable-row) > td { display: block; }
+
+        /* opened product: display details inside the same card */
+        body #table_body > tr.expandable-row:not([style*="none"]) { display: block !important; }
+        body #table_body > tr.expandable-row > td { display: block; padding: 0 12px 4px !important; border-radius: 0 0 8px 8px; background: #fff !important; box-shadow: 0 4px 8px rgba(20, 25, 29, .06); }
+        .pd-nested, .pd-nested > tbody { display: block; }
+        .pd-nested > thead { display: none; }
+        body #table_body .pd-nested > tbody > tr.variant-row {
+            display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; align-items: center;
+            padding: 10px 0; border-top: 1px solid #ECEDEE;
+        }
+        body #table_body .pd-nested > tbody > tr.variant-row > td { display: block; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 12px !important; }
+        #table_body .pd-nested tr.variant-row > td.pd-col-icon { display: none; }
+        #table_body .pd-nested tr.variant-row > td.pd-c-img { grid-column: 1; grid-row: 1; width: auto !important; }
+        #table_body .pd-nested tr.variant-row .img-thumbnail-custom { width: 34px; height: 34px; }
+        #table_body .pd-nested tr.variant-row > td.pd-c-title { grid-column: 2; grid-row: 1; }
+        #table_body .pd-nested tr.variant-row > td.pd-c-title::before { content: "Display Title"; display: block; font-size: 11px; color: #8A9198; }
+        #table_body .pd-nested tr.variant-row > td.pd-c-act { grid-column: 3; grid-row: 1; }
+        #table_body .pd-nested tr.variant-row > td.pd-c-inv,
+        #table_body .pd-nested tr.variant-row > td.pd-c-price { grid-column: 1 / -1; text-align: right !important; }
+        #table_body .pd-nested tr.variant-row > td.pd-c-inv::before,
+        #table_body .pd-nested tr.variant-row > td.pd-c-price::before { float: left; color: #8A9198; }
+        #table_body .pd-nested tr.variant-row > td.pd-c-inv::before { content: "Inventory Name"; }
+        #table_body .pd-nested tr.variant-row > td.pd-c-price::before { content: "Display Price"; }
+        /* actions: small outlined buttons (green view / edit, red delete) */
+        #table_body .pd-icons { gap: 6px; }
+        #table_body .pd-icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid #47D6B6 !important; border-radius: 4px; color: #2fb698; font-size: 12px; }
+        #table_body .pd-icon.pd-icon-red { border-color: #E5484D !important; color: #E5484D; }
+
+        /* pagination */
+        #pagination_container { gap: 8px; }
+        #pagination_info { font-size: 11px; }
+    }
 </style>
 @section('back')
   <a href="{{ route('dashboard') }}" class="back-link">
@@ -102,12 +199,22 @@
   </a>
 @endsection
 
+{{-- ===== Mobile only: page title + Add Display Detail (opens the same popup) ===== --}}
+<div class="pd-mobile-head">
+    <span class="pd-mobile-title">Product Display Settings</span>
+    @if (auth()->user()->can('create product display settings') || auth()->user()->can('manage product display settings'))
+        <button type="button" class="green_button" onclick="openCreateModal()">
+            <i class="fas fa-plus"></i> Add Display Detail
+        </button>
+    @endif
+</div>
+
 <div class="pd-card">
     {{-- ===== Toolbar ===== --}}
-    <div class="row g-2 align-items-center pb-3">
-        <div class="col-12 col-xl-3">
+    <div class="row g-2 align-items-center pb-3 pd-toolbar">
+        <div class="col-12 col-xl-3 pd-chip-col">
             @if ($canManageInventoryType)
-                <label class="op-chip" for="filter_inventory_type">
+                <label class="op-chip pd-chip-type" for="filter_inventory_type">
                     Inventory Type |
                     <select name="inventory_type" id="filter_inventory_type">
                         <option value="all">{{ ($canManageAllInventory ?? false) ? 'All Inventory' : 'All My Inventories' }}</option>
@@ -119,14 +226,14 @@
             @endif
         </div>
 
-        <div class="col-12 col-xl-4 d-flex justify-content-center">
+        <div class="col-12 col-xl-4 d-flex justify-content-center pd-search-col">
             <div class="op-search">
                 <i class="fa fa-search"></i>
                 <input type="text" id="search_input" placeholder="Search by sub-product name or display title" autocomplete="off">
             </div>
         </div>
 
-        <div class="col-12 col-xl-5 d-flex justify-content-end align-items-center flex-wrap gap-2">
+        <div class="col-12 col-xl-5 d-flex justify-content-end align-items-center flex-wrap gap-2 pd-btns-col">
             <button type="button" class="pd-btn-outline" onclick="fetchTableData(1)">
                 <i class="fas fa-filter"></i> Filter
             </button>
@@ -135,7 +242,7 @@
             </button>
             @if (auth()->user()->can('create product display settings') || auth()->user()->can('manage product display settings'))
                 <span class="pd-divider"></span>
-                <button type="button" class="green_button" onclick="openCreateModal()">
+                <button type="button" class="green_button pd-desktop-add" onclick="openCreateModal()">
                     <i class="fas fa-plus"></i> Add Display Detail
                 </button>
             @endif
@@ -466,19 +573,19 @@
                     : `<span class="text-muted">-</span>`;
 
                 const inventoryColHtml = canManageInventory
-                    ? `<td scope="col" class="table_body_text_2">${detail.inventory_name}</td>`
+                    ? `<td scope="col" class="table_body_text_2 pd-c-inv">${detail.inventory_name}</td>`
                     : '';
 
                 childRowsHtml += `
                     <tr class="variant-row" onclick="viewDetailModal(${detail.id}, event)">
                         <td scope="col" class="table_body_text_2 pd-col-icon"></td>
-                        <td scope="col" class="table_body_text_2" style="width: 70px;">
+                        <td scope="col" class="table_body_text_2 pd-c-img" style="width: 70px;">
                             <img src="${detail.product_main_image}" class="img-thumbnail-custom" alt="Thumbnail">
                         </td>
-                        <td scope="col" class="table_body_text_2">${detail.product_name}</td>
+                        <td scope="col" class="table_body_text_2 pd-c-title">${detail.product_name}</td>
                         ${inventoryColHtml}
-                        <td scope="col" class="table_body_text_2 text-end">${priceBadge}</td>
-                        <td scope="col" class="table_body_text_2 text-center" onclick="event.stopPropagation();">
+                        <td scope="col" class="table_body_text_2 text-end pd-c-price">${priceBadge}</td>
+                        <td scope="col" class="table_body_text_2 text-center pd-c-act" onclick="event.stopPropagation();">
                             <span class="pd-icons">
                                 <button type="button" class="pd-icon" title="View Detail" onclick="viewDetailModal(${detail.id}, event)">
                                     <i class="fa-regular fa-eye"></i>
@@ -506,7 +613,7 @@
                     <td scope="col" class="table_body_text_2 pd-col-icon">
                         <span class="expand-icon" id="expand_icon_${subProductId}"><i class="fa-solid fa-angle-right"></i></span>
                     </td>
-                    <td scope="col" class="table_body_text_2">
+                    <td scope="col" class="table_body_text_2 pd-c-name">
                         <span class="pd-name">${item.sub_product_name}</span>
                         ${item.sub_product_no ? `<small class="text-muted ms-2">(${item.sub_product_no})</small>` : ''}
                     </td>
@@ -590,8 +697,21 @@
     function resetFilters() {
         $('#filter_inventory_type').val('all');
         $('#search_input').val('');
+        pdMarkFilledFilter();
         fetchTableData(1);
     }
+
+    // Mobile only (UI): the filter name shows inside the empty filter box, like a placeholder
+    function pdMarkFilledFilter() {
+        $('.pd-chip-type').each(function () {
+            var v = $(this).find('select').val();
+            $(this).toggleClass('op-has-value', !!v && v !== 'all');
+        });
+    }
+    $(function () {
+        $('#filter_inventory_type').on('change', pdMarkFilledFilter);
+        pdMarkFilledFilter();
+    });
 
     // Swap Main Image in Modal
     function swapMainImage(src) {

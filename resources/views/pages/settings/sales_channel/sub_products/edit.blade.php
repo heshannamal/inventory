@@ -22,6 +22,15 @@
                         </div>
                         <div class="col-md-12">
                             <div class="form-group">
+                                <label class="form-label" style="font-size: 13px;">Inventory Type</label>
+                                <input type="hidden" id="edit_inventory_type_id" name="inventory_type_id">
+                                <div class="form-control" style="font-size: 11px; background-color: #f5f5f5;" id="edit_inventory_type_display" readonly>
+                                    <!-- Inventory type name will be displayed here -->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="form-group">
                                 <label class="form-label" style="font-size: 13px;">Status</label>
                                 <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox" id="edit_is_active" name="is_active" value="1" checked>

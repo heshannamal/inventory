@@ -84,6 +84,101 @@
     .modal_details_2 { font-size: 12px; padding: 10px 0px; }
     .modal_table_header_text { border: unset; background-color: #D6D8DA !important; color: #0A0A0A !important; font-size: 13px; font-weight: 400; }
     address { margin-bottom: 0; }
+
+    /* Desktop: mobile-only parts hidden */
+    .rp-mobile-head, .rp-mobile-filter { display: none; }
+
+    /* =====================================================================
+       MOBILE ONLY (up to 767px) — Figma "Received Payments" mobile design.
+       ===================================================================== */
+    @media (max-width: 767.98px) {
+        .rp-mobile-head { display: block; margin: 0 12px; padding: 16px 0 12px; font-size: 18px; font-weight: 600; color: #14191D; }
+        body .main_content > .content-div > .rp-filter-wrap.col-lg-12 { padding: 0 12px !important; }
+        body .content-div > .op-card { margin-left: 12px; margin-right: 12px; }
+
+        /* filter card: 2 boxes per row, then Clear Filters + Filter */
+        .rp-filter-wrap .main_filter_card { padding: 10px !important; border: 0; border-radius: 8px; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+        body .rp-filter-row { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 !important; }
+        body .rp-filter-row > [class*="col"] { width: auto; max-width: none; flex: none; margin: 0 !important; padding: 0 !important; }
+        body .rp-filter-row .filter_card:not(#clear_filters_btn) {
+            position: relative; display: flex !important; height: 30px; margin: 0; padding: 0 !important; gap: 0 !important;
+            border: 1px solid #D6D8DA !important; border-radius: 4px !important; background: #fff !important; overflow: hidden;
+        }
+        body .rp-filter-row .filter_card:not(#clear_filters_btn) > span.filter_text { display: none !important; }
+        body .rp-filter-row .filter_card input, body .rp-filter-row .filter_card select {
+            flex: 1 1 auto; width: 100% !important; max-width: none !important; height: 100%; padding: 0 8px !important; font-size: 12px !important; color: #14191D;
+        }
+        body .rp-filter-row .filter_card::before {
+            position: absolute; left: 1px; top: 1px; bottom: 1px; right: 26px; z-index: 1; display: flex; align-items: center;
+            padding: 0 8px; background: #fff; font-size: 12px; color: #8A9198; pointer-events: none;
+        }
+        body .rp-filter-row > :nth-child(1) .filter_card::before { content: "Start Date"; }
+        body .rp-filter-row > :nth-child(2) .filter_card::before { content: "End Date"; }
+        body .rp-filter-row > :nth-child(3) .filter_card::before { content: "Status"; }
+        body .rp-filter-row > :nth-child(4) .filter_card::before { content: "Payment Method"; }
+        body .rp-filter-row .filter_card.op-has-value::before { display: none; }
+        body .rp-filter-row #clear_filters_container { display: block !important; }
+        body .rp-filter-row #clear_filters_btn, body .rp-filter-row .rp-mobile-filter {
+            display: flex !important; align-items: center; justify-content: center; width: 100%; height: 32px; margin: 0; padding: 0 10px !important;
+            border-radius: 4px !important; font-size: 12px;
+        }
+        body .rp-filter-row #clear_filters_btn { border: 1px solid #D6D8DA !important; background: #fff !important; }
+        body .rp-filter-row #clear_filters_btn .filter_text { font-size: 12px !important; color: #14191D !important; }
+        body .rp-filter-row .rp-mobile-filter { border: 1px solid #14191D; background: #14191D; color: #fff; font-weight: 600; }
+
+        /* list area: search card, count, then one card per payment */
+        body .content-div > .op-card.rp-list { min-height: 0; margin-top: 12px; padding: 0; background: transparent; }
+        .rp-toolbar { margin: 0 !important; padding-bottom: 0 !important; border-bottom: 0 !important; --bs-gutter-x: 0; --bs-gutter-y: 10px; }
+        .rp-toolbar > [class*="col"] { padding: 0 !important; }
+        .rp-toolbar > .rp-search-col { order: 1 !important; padding: 12px !important; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08); }
+        .rp-toolbar > .rp-count-col { order: 2 !important; flex: 1 1 auto; max-width: none; width: auto; }
+        .rp-toolbar > .rp-qb-col { order: 3 !important; flex: 0 0 auto; width: auto; max-width: none; }
+        .rp-count { font-size: 12px; }
+        .rp-search-col .op-search { max-width: none; }
+        .rp-search-col .op-search i { left: 12px; font-size: 13px; color: #5C656D; }
+        .rp-search-col .op-search input { height: 36px; padding: 0 10px 0 32px; border: 1px solid #E1E3E5; border-radius: 6px; background: #F4F5F6; font-size: 12px; }
+
+        .rp-list .recent_order { overflow: visible !important; padding-top: 0 !important; }
+        body #recent_pending_table { display: block; min-width: 0 !important; margin-top: 8px; }
+        #recent_pending_table > thead { display: none; }
+        #recent_pending_table > tbody { display: block; }
+        body #pending_orders > tr {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px;
+            margin-bottom: 10px; padding: 12px; border: 0 !important; border-radius: 8px; background-color: #fff; box-shadow: 0 2px 8px rgba(20, 25, 29, .08);
+        }
+        body #pending_orders > tr:hover { background-color: #fff; }
+        body #pending_orders > tr > td { display: block; width: auto !important; padding: 0 !important; border: 0 !important; font-size: 12px !important; white-space: normal; text-align: right !important; }
+        body #pending_orders > tr > td[colspan] { flex: 1 1 100%; padding: 8px !important; text-align: center !important; }
+        /* top line: checkbox, date, status */
+        #pending_orders > tr > td:nth-child(1) { order: 1; }
+        #pending_orders > tr > td:nth-child(2) { order: 2; flex: 1 1 auto; text-align: left !important; font-size: 14px !important; font-weight: 600 !important; }
+        #pending_orders > tr > td:nth-child(3) { order: 3; }
+        body #pending_orders > tr > td:nth-child(3) span { min-width: 0 !important; padding: 1px 8px !important; font-size: 10px !important; }
+        /* label (left) + value (right) rows */
+        #pending_orders > tr > td:nth-child(n+4):nth-child(-n+9) { flex: 0 0 100%; }
+        #pending_orders > tr > td:nth-child(4) { order: 4; margin-top: 4px; }
+        #pending_orders > tr > td:nth-child(5) { order: 5; }
+        #pending_orders > tr > td:nth-child(6) { order: 6; }
+        #pending_orders > tr > td:nth-child(7) { order: 7; }
+        #pending_orders > tr > td:nth-child(8) { order: 8; }
+        #pending_orders > tr > td:nth-child(9) { order: 9; }
+        #pending_orders > tr > td:nth-child(n+4):nth-child(-n+9)::before { float: left; margin-right: 12px; color: #8A9198; }
+        #pending_orders > tr > td:nth-child(4)::before { content: "Order ID"; }
+        #pending_orders > tr > td:nth-child(5)::before { content: "Sales Channel"; }
+        #pending_orders > tr > td:nth-child(6)::before { content: "Payment Method"; }
+        #pending_orders > tr > td:nth-child(7)::before { content: "Sub Total ($)"; }
+        #pending_orders > tr > td:nth-child(8)::before { content: "Shipping Fee ($)"; }
+        #pending_orders > tr > td:nth-child(9)::before { content: "Tax ($)"; }
+        /* Invoice Total, Processing Fee, Paid Amount: three gray boxes */
+        body #pending_orders > tr > td:nth-child(n+10) { order: 10; flex: 1 1 0; min-width: 0; margin-top: 4px; padding: 5px 8px !important; border-radius: 4px; background: #F4F5F6 !important; text-align: left !important; }
+        #pending_orders > tr > td:nth-child(n+10)::before { display: block; font-size: 10px; color: #8A9198; }
+        #pending_orders > tr > td:nth-child(10)::before { content: "Invoice Total ($)"; }
+        #pending_orders > tr > td:nth-child(11)::before { content: "Processing Fee ($)"; }
+        #pending_orders > tr > td:nth-child(12)::before { content: "Paid Amount ($)"; }
+
+        /* footer */
+        .rp-footer { flex-direction: column; align-items: center !important; gap: 8px; }
+    }
 </style>
 
     @section('topic')
@@ -97,9 +192,12 @@
         </a>
     @endsection
 
-    <div class="col-lg-12">
+    {{-- Mobile only: page title (the top bar hides it on phones) --}}
+    <div class="rp-mobile-head">Received Payments</div>
+
+    <div class="col-lg-12 rp-filter-wrap">
         <div class="card main_filter_card" style="padding: 10px;" >
-            <div class="row" style="margin: unset">
+            <div class="row rp-filter-row" style="margin: unset">
                 <div class="col-md-3 col-sm-12 justify-content-center mb-1 mt-1 d-flex align-items-center padding_5px_lr">
                     <div class="filter_card w-100" style="display: flex; align-items: center; gap: 6px;">
                         <span class="filter_text col-sm-5 p-0 text-end">Start Date | </span>
@@ -140,6 +238,8 @@
 
                     </div>
                 </div>
+                {{-- mobile only: load the list again with the chosen filters --}}
+                <button type="button" class="rp-mobile-filter" id="rp_mobile_filter"><i class="fa-solid fa-filter me-1"></i>Filter</button>
 
                 {{-- <div class="col-auto ml-auto">
                     <div class=""  style="display: flex; align-items: center; gap: 6px;">
@@ -154,16 +254,16 @@
     {{-- ===== Payments list ===== --}}
     <div class="op-card rp-list">
         <div class="row g-2 align-items-center rp-toolbar">
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-3 rp-count-col">
                 <span class="rp-count payments_count">0 Payments</span>
             </div>
-            <div class="col-12 col-md-6 order-3 order-md-2">
+            <div class="col-12 col-md-6 order-3 order-md-2 rp-search-col">
                 <div class="op-search">
                     <i class="fa fa-search"></i>
                     <input type="text" id="search_input" placeholder="Search by Order ID">
                 </div>
             </div>
-            <div class="col-6 col-md-3 order-2 order-md-3 text-end">
+            <div class="col-6 col-md-3 order-2 order-md-3 text-end rp-qb-col">
                 <button type="button" id="btn_add_to_quickbook" class="btn text-white" style="display: none; background-color: #2CA01C; border-color: #2CA01C; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); cursor: pointer; white-space: nowrap;">
                     <i class="fa fa-plus mr-1" style="font-size: 11px;"></i> Add to Quickbook
                 </button>
@@ -505,6 +605,23 @@
                     $('#clear_filters_container').hide();
                 }
             }
+
+            // ===== Mobile only (UI) =====
+            // The filter name shows inside an empty filter box, like a placeholder
+            function rpMarkFilledFilters() {
+                $('.rp-filter-row .filter_card').each(function () {
+                    var v = $(this).find('input, select').val();
+                    $(this).toggleClass('op-has-value', !!v && v !== 'all');
+                });
+            }
+            $('#start_date, #end_date, #status, #payment_method').on('change input', rpMarkFilledFilters);
+            $('#clear_filters_btn').on('click', function () { setTimeout(rpMarkFilledFilters, 0); });
+            rpMarkFilledFilters();
+            // Filter: load the list again with the chosen filters
+            $('#rp_mobile_filter').on('click', function () {
+                toggleClearFilters();
+                loadPayments(1);
+            });
 
             // Initial load
             loadPayments(1);

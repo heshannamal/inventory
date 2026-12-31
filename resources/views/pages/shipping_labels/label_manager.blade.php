@@ -501,6 +501,9 @@
     }
 
     @media(max-width: 767px) {
+        /* the mobile layout removes the page padding: give this page its own side space */
+        body .main_content .content-div > .label-page { padding: 12px 12px 40px !important; }
+
         .label-summary,
         .label-grid,
         .label-grid-3 {
